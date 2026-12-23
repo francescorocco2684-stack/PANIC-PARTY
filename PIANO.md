@@ -73,6 +73,7 @@ Sta in un solo punto (`GAME_NAME` in `config.py`). La cartella resta `party-game
 - **Tabellone**: si parte da 50 caselle, da allargare dopo le prove. La mappa sta in un file dati separato dal motore,
   così ingrandirla o aggiungerne altre non richiede modifiche al codice; la vista TV si adatta alla dimensione.
   Grafo orientato con bivi e scorciatoie, sempre percorribile; più caselle danno sulle scorciatoie. Dado da 1 a 6.
+- **Due mappe a scelta** nelle impostazioni: 50 caselle (predefinita) e 75.
 - **Caselle [default]**, a tabellone da 50:
 
 | Casella | Quante | Effetto |

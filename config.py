@@ -37,7 +37,7 @@ CHEST_MIN_START_DIST = 8     # primo forziere lontano dalla partenza
 CHEST_MIN_DIST = 8           # il nuovo forziere dista almeno tanto dal precedente
 DIE_SIDES = 6
 
-MAP = "classic"              # file in maps/
+MAP = "classic"              # mappa predefinita: file in maps/, si cambia dalle impostazioni
 SQUARE_COINS = 3
 SQUARE_DAMAGE = 5
 SQUARE_HEAL = 10

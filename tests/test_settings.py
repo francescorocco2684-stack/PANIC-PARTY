@@ -26,6 +26,20 @@ def test_valid_changes():
         ("trophies", 3, 50, ["potion"], False)
 
 
+def test_map_can_be_chosen():
+    assert [(m["id"], m["size"]) for m in settings.catalog()["maps"]] == [("classic", 50), ("large", 75)]
+    base = settings.defaults()
+    assert base["map"] == "classic"
+    for bad in ("nope", "../config", 75, None, ["large"]):
+        assert settings.apply(base, {"map": bad})["map"] == "classic"
+    room, _ = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "settings", "set": {"map": "large"}})
+    room.receive(a, {"t": "start"})
+    assert len(room.match.game.board) == 75
+
+
 def test_only_host_changes_settings_and_they_lock_and_persist():
     room, _ = make_room()
     a = join(room, "Ada", "gatto", "#e6394a")

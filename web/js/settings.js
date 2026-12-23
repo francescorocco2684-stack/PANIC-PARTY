@@ -3,7 +3,9 @@ import { h, fill, keyed } from './dom.js';
 
 export function summary(settings, catalog) {
   const active = catalog.minigames.filter(m => settings.minigames.includes(m.id) && !(settings.noMotion && m.motion));
+  const map = catalog.maps.find(m => m.id === settings.map);
   return [
+    `Mappa: ${map.name}, ${map.size} caselle`,
     settings.mode === 'rounds' ? `${settings.target} round: vince chi ha più trofei` : `Vince chi arriva a ${settings.target} trofei`,
     `${active.length} minigiochi su ${catalog.minigames.length}${settings.noMotion ? ' · senza movimento' : ''}`,
     `${settings.maxHp} HP · ${settings.startCoins} monete · forziere ${settings.chestCost}`,
@@ -26,6 +28,7 @@ export function settingsPanel(send, onClose) {
       const numbers = [['maxHp', 'HP'], ['startCoins', 'Monete iniziali'], ['chestCost', 'Costo del forziere'], ['turnTimeout', 'Secondi per turno']];
       fill(body,
         h('h1', null, 'Impostazioni partita'),
+        group('Mappa', c.maps.map(m => chip(s.map === m.id, `${m.name} · ${m.size} caselle`, () => patch({ map: m.id }), { 'data-map': m.id }))),
         group('A turni (round)', c.rounds.map(v => chip(s.mode === 'rounds' && s.target === v, v, () => patch({ mode: 'rounds', target: v }), { 'data-mode': 'rounds', 'data-target': v }))),
         group('A trofei', c.trophies.map(v => chip(s.mode === 'trophies' && s.target === v, v, () => patch({ mode: 'trophies', target: v }), { 'data-mode': 'trophies', 'data-target': v }))),
         group('Minigiochi',

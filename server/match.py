@@ -4,6 +4,7 @@ Il motore (game/) decide le regole, i minigiochi (minigames/) il loro gioco;
 qui ci sono i tempi, le attese e quello che ogni schermo può vedere.
 """
 import config
+from game.board import Board
 from game.engine import Game, GameError
 from game.items import ITEMS
 from minigames import Bag
@@ -23,6 +24,7 @@ class Match:
         self.rng = room.rng
         self.settings = settings
         self.game = Game(list(room.players), settings["mode"], settings["target"], rng=room.rng,
+                         board=Board.load(settings["map"]),
                          max_hp=settings["maxHp"], start_coins=settings["startCoins"],
                          chest_cost=settings["chestCost"], items=settings["items"])
         self.bag = Bag(room.rng, room.minigame_order, active_minigames(settings))

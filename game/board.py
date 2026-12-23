@@ -13,6 +13,16 @@ MAPS = Path(__file__).resolve().parent.parent / "maps"
 TYPES = ("empty", "coins", "damage", "item", "heal", "event", "duel")
 
 
+def available():
+    """Le mappe della cartella maps/, dalla più piccola: [{id, name, size}]."""
+    found = []
+    for path in MAPS.glob("*.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        found.append({"id": path.stem, "name": data.get("name", path.stem),
+                      "size": len(data["squares"])})
+    return sorted(found, key=lambda m: (m["size"], m["id"]))
+
+
 class Board:
     def __init__(self, points, edges, types=None, start=0, name=""):
         types = types or {}

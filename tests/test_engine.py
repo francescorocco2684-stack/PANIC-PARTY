@@ -32,9 +32,10 @@ def kinds(game):
 
 
 # ----------------------------------------------------------------- tabellone
-def test_board_is_always_walkable():
-    board = Board.load()
-    assert len(board) == 50
+@pytest.mark.parametrize("name, size", [("classic", 50), ("large", 75)])
+def test_board_is_always_walkable(name, size):
+    board = Board.load(name)
+    assert len(board) == size
     assert sum(len(v) > 1 for v in board.next.values()) >= 3
     assert all(board.next[i] and board.prev[i] for i in range(len(board)))
     # da ogni casella si può tornare alla partenza, in avanti e all'indietro
@@ -49,12 +50,14 @@ def test_board_is_always_walkable():
             assert board.start in seen
 
 
-def test_random_full_games_on_real_board_never_crash():
+@pytest.mark.parametrize("name", ["classic", "large"])
+def test_random_full_games_on_real_board_never_crash(name):
     for seed in range(150):
         rng = random.Random(seed)
         n = rng.randint(2, 10)
         mode = rng.choice(["rounds", "trophies"])
-        game = Game(list(range(n)), mode, 10 if mode == "rounds" else 2, rng=rng)
+        game = Game(list(range(n)), mode, 10 if mode == "rounds" else 2, rng=rng,
+                    board=Board.load(name))
         for _ in range(8000):
             if game.phase == "over":
                 break
@@ -95,6 +98,14 @@ def test_square_counts_follow_the_plan():
     ring = set(range(34))
     short_damage = sum(board.types[s] == "damage" for s in range(34, 50))
     assert short_damage > sum(board.types[s] == "damage" for s in ring)
+
+
+def test_large_map_keeps_the_same_balance():
+    types = list(Board.load("large").types.values())
+    counts = {t: types.count(t) for t in set(types)}
+    assert counts == {"empty": 38, "coins": 14, "damage": 8, "item": 6,
+                      "heal": 3, "event": 3, "duel": 3}
+    assert types[42:].count("damage") > types[:42].count("damage")
 
 
 # --------------------------------------------------------------------- turni

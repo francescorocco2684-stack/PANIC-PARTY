@@ -72,8 +72,8 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 
 - **Nome del gioco**: `GAME_NAME` in `config.py`.
 - **Bilanciamento e tempi**: tutto in `config.py`.
-- **Tabellone**: `maps/classic.json` (caselle con `id`, posizione, `type`, `next`). Per un'altra mappa aggiungi
-  un file in `maps/` e cambia `MAP` in `config.py`.
+- **Tabellone**: si sceglie in Impostazioni → Mappa. Ogni file in `maps/` (caselle con `id`, posizione, `type`,
+  `next`) compare da solo nel menu; `MAP` in `config.py` è quella predefinita.
 - **Nuovo minigioco**: una classe che estende `minigames/base.py`, registrata in `minigames/__init__.py`,
   e la grafica in `web/js/mg/<id>.js` (`demo`, `tv`, `phone`). Il motore non va toccato.
 - **Domande, parole, stime**: in `minigames/data/`.

@@ -167,7 +167,7 @@ async def play_game(bots, host, mode, target, timeout):
         await asyncio.sleep(0.05)
     else:
         raise RuntimeError("la lobby non si è riempita")
-    await host.send({"t": "settings", "set": {"mode": mode, "target": target}})
+    await host.send({"t": "settings", "set": {"mode": mode, "target": target, "map": MAP}})
     await host.send({"t": "start"})
     tv = bots[-1]
     started = changed = time.monotonic()
@@ -249,6 +249,7 @@ def report(log_text):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--map", default="classic")
     parser.add_argument("--players", type=int, default=10)
     parser.add_argument("--speed", type=float, default=15)
     parser.add_argument("--rounds", type=int, default=15)
@@ -256,6 +257,7 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=900, help="secondi reali per partita")
     args = parser.parse_args()
+    MAP = args.map
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]

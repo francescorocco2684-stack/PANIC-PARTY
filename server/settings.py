@@ -1,5 +1,6 @@
 """Impostazioni della partita: predefiniti, scelte possibili e controlli."""
 import config
+from game.board import available
 from game.items import ITEMS
 from minigames import REGISTRY
 
@@ -11,15 +12,19 @@ NUMBERS = {
 }
 
 
+MAPS = available()
+MAP_IDS = [m["id"] for m in MAPS]
+
+
 def defaults():
-    return {"mode": "rounds", "target": config.DEFAULT_ROUNDS,
+    return {"map": config.MAP, "mode": "rounds", "target": config.DEFAULT_ROUNDS,
             "minigames": list(REGISTRY), "noMotion": False, "items": list(ITEMS),
             "maxHp": config.MAX_HP, "startCoins": config.START_COINS,
             "chestCost": config.TROPHY_COST, "turnTimeout": config.TURN_TIMEOUT, "sound": True}
 
 
 def catalog():
-    return {"rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, **NUMBERS,
+    return {"maps": MAPS, "rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, **NUMBERS,
             "minigames": [{"id": i, "name": c.name, "motion": c.motion, "min": c.min_players}
                           for i, c in REGISTRY.items()],
             "items": [{"id": i, "name": v["name"], "icon": v["icon"]} for i, v in ITEMS.items()]}
@@ -55,6 +60,8 @@ def apply(current, patch):
         elif mode != new["mode"]:
             new["mode"] = mode
             new["target"] = config.DEFAULT_ROUNDS if mode == "rounds" else config.DEFAULT_TROPHIES
+    if isinstance(patch.get("map"), str) and patch["map"] in MAP_IDS:
+        new["map"] = patch["map"]
     for key, allowed in NUMBERS.items():
         value = patch.get(key)
         if type(value) is int and value in allowed:
