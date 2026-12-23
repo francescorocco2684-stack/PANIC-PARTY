@@ -31,7 +31,7 @@ export default function boardScreen(root, api) {
     view = fitBoard(data.board, 16, 144, W - 32, H - 156, true);
     spot = freeSpot(view.points, W, H);
     paintGround();
-    iconsReady.then(() => { if (view) paintGround(); });
+    Promise.all([iconsReady, document.fonts.load('600 20px Fredoka').catch(() => {})]).then(() => { if (view) paintGround(); });
   }
 
   function paintGround() {
