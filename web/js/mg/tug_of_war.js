@@ -1,14 +1,14 @@
 import { h, set, fill, keyed } from '../dom.js';
-import { timerBar, pad, drawAnimal, label, box, finger, DEMO } from './kit.js';
+import { timerBar, pad, drawIcon, drawAnimal, label, box, finger, DEMO } from './kit.js';
 
-const TEAM = [{ name: 'Squadra rossa', color: '#e6394a' }, { name: 'Squadra blu', color: '#1d8fe1' }];
+const TEAM = [{ name: 'Squadra rossa', color: '#ff8a7d', edge: '#b53a30' }, { name: 'Squadra blu', color: '#6cc4ff', edge: '#1f7abb' }];
 
 // `shift` va da -1 (vince la sinistra, squadra 0) a 1
 function rope(c, W, y, shift, left, right, size) {
   const mid = W / 2 + shift * W * .22;
-  c.strokeStyle = '#8a5a2b'; c.lineWidth = size * .14; c.beginPath(); c.moveTo(W * .04, y); c.lineTo(W * .96, y); c.stroke();
-  c.strokeStyle = '#2b2233'; c.lineWidth = 6; c.setLineDash([14, 14]); c.beginPath(); c.moveTo(W / 2, y - size * 1.2); c.lineTo(W / 2, y + size * 1.2); c.stroke(); c.setLineDash([]);
-  label(c, '🎀', mid, y, size * .9);
+  c.strokeStyle = '#e7d3a3'; c.lineWidth = size * .14; c.beginPath(); c.moveTo(W * .04, y); c.lineTo(W * .96, y); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 6; c.setLineDash([14, 14]); c.beginPath(); c.moveTo(W / 2, y - size * 1.2); c.lineTo(W / 2, y + size * 1.2); c.stroke(); c.setLineDash([]);
+  drawIcon(c, 'bow', mid, y, size);
   [left, right].forEach((team, side) => team.forEach((p, i) => {
     const col = Math.floor(i / 2), row = team.length > 1 ? i % 2 : .5;
     const x = mid + (side ? 1 : -1) * (size * 1.3 + col * size * 1.15), dy = (row - .5) * size * 1.3;
@@ -49,6 +49,7 @@ export default {
         set(head, team.name);
         head.style.color = team.color;
         button.style.background = team.color;
+        button.style.setProperty('--edge', team.edge);
         set(count, `${d.taps} tocchi`);
       },
       destroy: () => bar.stop(),

@@ -17,7 +17,7 @@ addEventListener('resize', () => { fit(); current?.resize?.(); });
 
 const view = h('div', { class: 'layer' }), hostbar = h('div', { class: 'hostbar' });
 // il browser fa partire l'audio solo dopo un clic
-const sound = h('button', { class: 'soundbtn', onclick: () => { if (unlock()) sound.remove(); else setTimeout(() => unlock() && sound.remove(), 200); } }, '🔊 Attiva audio');
+const sound = h('button', { class: 'soundbtn', onclick: () => { if (unlock()) sound.remove(); else setTimeout(() => unlock() && sound.remove(), 200); } }, 'Attiva audio');
 addEventListener('pointerdown', () => setTimeout(() => unlock() && sound.remove(), 100));
 stage.append(view, hostbar, sound);
 
@@ -26,6 +26,7 @@ fit();
 const screens = { lobby, turn: board, prelobby, minigame: play, results, end };
 const api = { send: m => net.send(m), now: () => net.now(), speed: () => net.speed(), data: () => data };
 
+const theme = p => ['prelobby', 'minigame', 'results'].includes(p) ? 'mg' : 'garden';
 function show(s) {
   state = s;
   if (s.phase !== 'lobby' && !data) return;       // aspetta la mappa
@@ -33,6 +34,7 @@ function show(s) {
     current?.destroy();
     clear(view);
     currentKey = s.phase;
+    document.body.dataset.theme = theme(s.phase);
     current = screens[s.phase](view, api);
   }
   current.update(s);
@@ -47,7 +49,7 @@ function show(s) {
     if (p && confirm(`Togliere ${p.name} dalla partita?`)) net.send({ t: 'host', a: 'remove', pid: p.id });
     who.value = '';
   } }, h('option', { value: '' }, 'Togli giocatore…'), s.players.map(p => h('option', { value: p.id }, p.name)));
-  hostbar.append(h('button', { onclick: () => net.send({ t: 'host', a: 'skip' }) }, '⏭ Salta'), who);
+  hostbar.append(h('button', { onclick: () => net.send({ t: 'host', a: 'skip' }) }, 'Salta'), who);
 }
 
 const net = connect({

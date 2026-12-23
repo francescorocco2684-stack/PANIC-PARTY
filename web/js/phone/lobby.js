@@ -1,18 +1,26 @@
 import { h, fill, keyed, GAME_NAME } from '../dom.js';
 import { avatar, ANIMAL_NAMES } from '../animals.js';
+import { icon } from '../icons.js';
+import { hills, lights, tree } from '../scenery.js';
 import { settingsPanel, summary } from '../settings.js';
 
 export default function lobby(root, api) {
   let state, animal = null, color = null, editing = false;
   const changed = keyed();
-  const name = h('input', { maxlength: 12, placeholder: 'Il tuo nome', autocomplete: 'off', enterkeyhint: 'done' });
+  const name = h('input', { id: 'nome', maxlength: 12, placeholder: 'Scrivi il tuo nome', autocomplete: 'off', enterkeyhint: 'done' });
   const animals = h('div', { class: 'grid' }), colors = h('div', { class: 'grid' });
   const error = h('div', { class: 'error' });
   const join = h('button', { class: 'primary big', onclick: submit }, 'Entra in partita');
-  const form = h('div', { class: 'screen scroll' }, h('h1', null, `🎲 ${GAME_NAME}`), name,
-    h('h2', null, 'Animaletto'), animals, h('h2', null, 'Colore'), colors, error, join);
-  const waiting = h('div', { class: 'screen scroll' });
-  root.append(form, waiting);
+  const scene = h('canvas', { class: 'scene' }), face = h('div', { class: 'face' });
+  const words = GAME_NAME.split(' '), logo = () => h('h1', null, words.slice(0, -1).join(' ') + ' ', h('span', null, words.at(-1)));
+  const form = h('div', { class: 'screen scroll join' }, logo(), face, h('label', { for: 'nome' }, 'Il tuo nome'), name,
+    h('h2', null, 'Animaletto'), animals, h('h2', null, 'Colore'), colors, h('div', { class: 'footer' }, error, join));
+  const waiting = h('div', { class: 'screen scroll waiting' });
+  root.append(scene, form, waiting);
+  // sfondo: colline, due alberi e le lucine
+  scene.width = innerWidth; scene.height = innerHeight;
+  const c = scene.getContext('2d');
+  hills(c, innerWidth, innerHeight); tree(c, innerWidth * .1, 190, .9); tree(c, innerWidth * .9, 200, 1.05); lights(c, innerWidth, 2, 18);
   const panel = settingsPanel(api.send);
 
   function submit() {
@@ -26,6 +34,7 @@ export default function lobby(root, api) {
     const usedA = new Set(taken.map(p => p.animal)), usedC = new Set(taken.map(p => p.color));
     if (!animal || usedA.has(animal)) animal = state.animals.find(a => !usedA.has(a));
     if (!color || usedC.has(color)) color = state.colors.find(c => !usedC.has(c));
+    fill(face, avatar(animal, color, 128));
     fill(animals, ...state.animals.map(a => h('button', {
       class: 'pick' + (a === animal ? ' on' : ''), disabled: usedA.has(a), 'aria-label': ANIMAL_NAMES[a],
       onclick: () => { animal = a; drawChoices(); },
@@ -42,17 +51,17 @@ export default function lobby(root, api) {
     const settings = state.host ? [
       lines,
       h('div', { class: 'footer' },
-      h('button', { class: 'secondary big', onclick: () => { panel.update(state); document.body.append(panel.el); } }, '⚙️ Impostazioni'),
-      h('button', { class: 'good big', disabled: !state.canStart, onclick: () => api.send({ t: 'start' }) },
+      h('button', { class: 'secondary big', onclick: () => { panel.update(state); document.body.append(panel.el); } }, 'Impostazioni'),
+      h('button', { class: 'primary big', disabled: !state.canStart, onclick: () => api.send({ t: 'start' }) },
         state.canStart ? 'Inizia la partita' : 'Servono 2 giocatori')),
     ] : [lines, h('p', { class: 'muted' }, 'In attesa che l\'host avvii la partita…')];
 
     fill(waiting, 
-      h('div', { class: 'grow', style: 'flex:none' }, avatar(me.animal, me.color, 72), h('h1', null, me.name)),
-      h('button', { class: 'small', onclick: () => { editing = true; name.value = me.name; animal = me.animal; color = me.color; update(state); } }, 'Cambia'),
+      h('div', { class: 'grow', style: 'flex:none' }, avatar(me.animal, me.color, 110), h('h1', null, me.name)),
+      h('button', { class: 'small', style: 'align-self:center', onclick: () => { editing = true; name.value = me.name; animal = me.animal; color = me.color; update(state); } }, 'Cambia'),
       h('div', { class: 'list card' }, state.players.map(p => h('div', { class: 'person' + (p.connected ? '' : ' off') },
         avatar(p.animal, p.color, 34), h('span', { class: 'name' }, p.name),
-        p.id === state.hostPid ? h('span', null, '👑') : null,
+        p.id === state.hostPid ? icon('crown', 28) : null,
         state.host && p.id !== state.you ? h('button', { class: 'small', onclick: () => api.send({ t: 'host', a: 'remove', pid: p.id }) }, 'Togli') : null))),
       ...settings);
   }

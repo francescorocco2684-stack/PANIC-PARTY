@@ -1,18 +1,19 @@
 import { h, set } from '../dom.js';
-import { timerBar, pad, drawAnimal, DEMO, label, box, finger } from './kit.js';
+import { FONT } from '../dom.js';
+import { timerBar, pad, drawIcon, drawAnimal, DEMO, label, box, finger } from './kit.js';
 
 function lane(c, x, y, w, progress, animal, color, name, size) {
-  c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(x, y - size * .5, w, size);
-  c.fillStyle = color; c.fillRect(x, y + size * .38, w * progress, size * .12);
+  c.fillStyle = 'rgba(35,20,95,.5)'; c.beginPath(); c.roundRect(x, y - size * .5, w, size, size / 2); c.fill();
+  c.fillStyle = color; c.beginPath(); c.roundRect(x, y - size * .5, size * 1.2 + (w - size * 1.2) * progress, size, size / 2); c.fill();
   drawAnimal(c, animal, x + size * .6 + (w - size * 1.2) * progress, y - Math.abs(Math.sin(progress * 60)) * size * .15, size, color);
-  if (name) { c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = `bold ${Math.min(36, size * .5)}px "Trebuchet MS", system-ui, sans-serif`; c.fillStyle = '#2b2233'; c.fillText(name, x - 16, y); }
+  if (name) { c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = `600 ${Math.min(36, size * .5)}px ${FONT}`; c.fillStyle = '#fff'; c.fillText(name, x - 16, y); }
 }
 
 export default {
   demo(c, t, w, h_) {
     DEMO.forEach(([animal, color], i) => lane(c, 40, 60 + i * 75, 640, (t * (.11 + i * .012)) % 1, animal, color, '', 62));
-    box(c, 720, 140, 140, 140, '#ff7a1a', 70); finger(c, 790, 220, t * 8 % 1 < .5);
-    label(c, '🏁', 690, 370, 60);
+    box(c, 720, 140, 140, 140, '#ff6b5e', 70); finger(c, 790, 220, t * 8 % 1 < .5);
+    drawIcon(c, 'flag', 700, 60, 70);
   },
   tv(root) {
     const canvas = h('canvas', { width: 1800, height: 880 });
@@ -26,7 +27,7 @@ export default {
           const p = players.get(id);
           if (p) lane(c, 320, 20 + (i + .5) * (850 / ids.length), 1380, Math.min(1, d.taps[id] / d.goal), p.animal, p.color, p.name, size);
         });
-        label(c, '🏁', 1750, 440, 80);
+        drawIcon(c, 'flag', 1752, 440, 90);
       },
       destroy() {},
     };

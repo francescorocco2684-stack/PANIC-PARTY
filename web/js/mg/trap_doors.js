@@ -1,14 +1,14 @@
 import { h, set, fill, keyed } from '../dom.js';
-import { timerBar, chip, box, label, finger, drawAnimal } from './kit.js';
+import { icon } from '../icons.js';
+import { INK, COLORS, drawIcon, timerBar, chip, box, label, finger, drawAnimal } from './kit.js';
 import { avatar } from '../animals.js';
 
-const COLORS = ['#e6394a', '#1d8fe1', '#2fb344', '#9b4dca'];
 function door(c, x, y, w, h_, i, open, trapped) {
-  box(c, x, y, w, h_, open ? '#2b2233' : COLORS[i], 16);
+  box(c, x, y, w, h_, open ? '#23145f' : COLORS[i], 16);
   if (!open) {
-    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + w * .8, y + h_ * .55, w * .06, 0, 7); c.fill();
-    label(c, String(i + 1), x + w / 2, y + h_ * .3, w * .35, '#fff');
-  } else label(c, trapped ? '💥' : '✨', x + w / 2, y + h_ / 2, w * .5);
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x + w * .8, y + h_ * .55, w * .06, 0, 7); c.fill();
+    label(c, String(i + 1), x + w / 2, y + h_ * .3, w * .35, INK);
+  } else drawIcon(c, trapped ? 'boom' : 'sparkle', x + w / 2, y + h_ / 2, w * .6);
 }
 
 export default {
@@ -57,11 +57,11 @@ export default {
         if (d.deadline) bar.set(d.deadline);
         bar.el.style.visibility = d.deadline ? 'visible' : 'hidden';
         changed([d.stage, d.round, d.mine, d.isOut, d.traps], () => {
-          if (d.isOut) { set(head, 'Sei caduto in trappola!'); fill(body, h('div', { class: 'huge' }, '💥')); return; }
-          if (d.stage === 'reveal') { set(head, 'Salvo!'); fill(body, h('div', { class: 'huge' }, '✨')); return; }
+          if (d.isOut) { set(head, 'Sei caduto in trappola!'); fill(body, icon('boom', 150)); return; }
+          if (d.stage === 'reveal') { set(head, 'Salvo!'); fill(body, icon('sparkle', 150)); return; }
           set(head, 'Quale porta?');
           fill(body, h('div', { class: 'opts two' }, Array.from({ length: d.doors }, (_, i) => h('button', {
-            class: 'door', style: `background:${COLORS[i]};color:#fff;min-height:130px;font-size:48px;${d.mine === i ? 'outline:8px solid #2b2233' : d.mine !== null && d.mine !== undefined ? 'opacity:.45' : ''}`,
+            class: 'door', style: `background:${COLORS[i]};color:#0b2f2a;--edge:rgba(35,20,95,.6);border-radius:32px;min-height:130px;font-size:48px;${d.mine === i ? 'outline:8px solid #fff' : d.mine !== null && d.mine !== undefined ? 'opacity:.45' : ''}`,
             onclick: () => api.send({ a: 'pick', door: i }),
           }, i + 1))), h('p', { class: 'muted' }, 'Puoi cambiare idea finché non si aprono.'));
         });

@@ -4,9 +4,9 @@ import { pad, chip, box, label, finger } from './kit.js';
 export default {
   demo(c, t, w) {
     const k = t % 3, green = k > 1.6;
-    box(c, 330, 30, 240, 360, '#2b2233', 30);
-    box(c, 345, 55, 210, 300, green ? '#2fbf4a' : '#e03a4e', 12);
-    label(c, green ? 'ORA!' : 'Aspetta…', 450, 190, 44, '#fff');
+    box(c, 330, 30, 240, 360, '#23145f', 30);
+    box(c, 345, 55, 210, 300, green ? '#4fd08a' : '#d8343f', 12);
+    label(c, green ? 'ORA!' : 'Aspetta…', 450, 190, 44, green ? '#0b2f2a' : '#fff');
     finger(c, 500, 320, k > 1.9 && k < 2.3);
     label(c, 'Aspetta il verde', 160, 200, 30); label(c, 'e tocca!', 740, 200, 30);
   },

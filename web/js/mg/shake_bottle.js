@@ -1,11 +1,11 @@
 import { h, set } from '../dom.js';
-import { timerBar, label, finger, drawAnimal } from './kit.js';
+import { timerBar, label, drawIcon, finger, drawAnimal } from './kit.js';
 import { sensorBar, watchShake } from '../sensors.js';
 
 function bottle(c, x, y, s, level, popped, t, color) {
   const shake = popped ? 0 : Math.sin(t * 40) * level * s * .04;
   c.save(); c.translate(x + shake, y);
-  c.lineWidth = Math.max(3, s * .025); c.strokeStyle = '#2b2233'; c.lineJoin = 'round';
+  c.lineWidth = Math.max(3, s * .025); c.strokeStyle = '#fff'; c.lineJoin = 'round';
   const path = () => {
     c.beginPath(); c.moveTo(-s * .1, -s * .52); c.lineTo(s * .1, -s * .52); c.lineTo(s * .1, -s * .3);
     c.quadraticCurveTo(s * .25, -s * .2, s * .25, -s * .02); c.lineTo(s * .25, s * .45);
@@ -13,21 +13,21 @@ function bottle(c, x, y, s, level, popped, t, color) {
     c.quadraticCurveTo(-s * .25, s * .5, -s * .25, s * .45); c.lineTo(-s * .25, -s * .02);
     c.quadraticCurveTo(-s * .25, -s * .2, -s * .1, -s * .3); c.closePath();
   };
-  path(); c.fillStyle = '#d5f5e3'; c.fill();
+  path(); c.fillStyle = 'rgba(255,255,255,.25)'; c.fill();
   c.save(); path(); c.clip(); c.fillStyle = color; c.fillRect(-s * .3, s * .5 - level * s * 1.02, s * .6, s * 1.1); c.restore();
   path(); c.stroke();
   c.fillStyle = '#c47d3a';
   const cork = popped ? -s * .85 : -s * .6;
-  c.fillRect(-s * .08, cork, s * .16, s * .09); c.strokeRect(-s * .08, cork, s * .16, s * .09);
-  if (popped) label(c, '💦', 0, -s * .62, s * .25);
+  c.fillRect(-s * .08, cork, s * .16, s * .09); 
+  if (popped) drawIcon(c, 'splash', 0, -s * .62, s * .3);
   c.restore();
 }
 
 export default {
   demo(c, t) {
     const level = (t % 3) / 2.6;
-    bottle(c, 450, 240, 320, Math.min(1, level), level >= 1, t, '#ff7a1a');
-    c.save(); c.translate(200 + Math.sin(t * 18) * 30, 210); label(c, '📱', 0, 0, 120); c.restore();
+    bottle(c, 450, 240, 320, Math.min(1, level), level >= 1, t, '#ffc93c');
+    c.save(); c.translate(200 + Math.sin(t * 18) * 30, 210); drawIcon(c, 'phone', 0, 0, 150); c.restore();
     finger(c, 700 + Math.sin(t * 14) * 60, 210, true);
   },
   tv(root) {
@@ -57,7 +57,7 @@ export default {
   },
   phone(root, api) {
     const bar = timerBar(api), head = h('h2', null, 'Scuoti o sfrega!');
-    const canvas = h('canvas', { width: 600, height: 760, class: 'pad', style: 'width:100%;height:100%;min-height:0;flex:1;background:#fff;border:3px solid #2b2233;object-fit:contain' });
+    const canvas = h('canvas', { width: 600, height: 760, class: 'pad', style: 'width:100%;height:100%;min-height:0;flex:1;background:#35208a;object-fit:contain' });
     let pending = 0, travelled = 0, last = null, d = null, raf = 0, color = '#ff7a1a', stop = null, sentAt = 0;
     const sensor = sensorBar(() => { stop?.(); stop = watchShake(force => { pending += force; }); });
     root.append(bar.el, head, canvas, sensor);
@@ -91,7 +91,7 @@ export default {
       update(data, { players, you }) {
         d = data; color = players.get(you)?.color || color;
         bar.set(d.deadline);
-        if (d.pressure >= d.goal) set(head, 'BOTTO! 🍾');
+        if (d.pressure >= d.goal) set(head, 'BOTTO!');
       },
       destroy() { cancelAnimationFrame(raf); stop?.(); bar.stop(); },
     };

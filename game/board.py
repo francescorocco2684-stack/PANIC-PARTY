@@ -14,12 +14,14 @@ TYPES = ("empty", "coins", "damage", "item", "heal", "event", "duel")
 
 
 def available():
-    """Le mappe della cartella maps/, dalla più piccola: [{id, name, size}]."""
+    """Le mappe della cartella maps/, dalla più piccola: [{id, name, size, squares}]."""
     found = []
     for path in MAPS.glob("*.json"):
         data = json.loads(path.read_text(encoding="utf-8"))
         found.append({"id": path.stem, "name": data.get("name", path.stem),
-                      "size": len(data["squares"])})
+                      "size": len(data["squares"]),
+                      # per la miniatura nella scelta della mappa
+                      "squares": [{k: s[k] for k in ("id", "x", "y", "type", "next")} for s in data["squares"]]})
     return sorted(found, key=lambda m: (m["size"], m["id"]))
 
 

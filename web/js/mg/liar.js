@@ -1,5 +1,5 @@
 import { h, set, fill, keyed } from '../dom.js';
-import { timerBar, chip, label, box, finger } from './kit.js';
+import { INK, timerBar, chip, label, box, finger } from './kit.js';
 
 export default {
   demo(c, t) {
@@ -7,8 +7,8 @@ export default {
     const k = t % 6;
     ['uno solo', 'tre', 'sette', 'due'].forEach((text, i) => {
       const y = 100 + i * 75;
-      box(c, 250, y, 400, 62, k > 4 && i === 1 ? '#9ce88f' : '#fff');
-      if (k > 1 + i * .25) label(c, text, 450, y + 33, 34);
+      box(c, 250, y, 400, 62, k > 4 && i === 1 ? '#4fd08a' : '#fff');
+      if (k > 1 + i * .25) label(c, text, 450, y + 33, 34, INK);
     });
     finger(c, 640, 215, k > 3 && k < 3.6);
   },
@@ -23,7 +23,7 @@ export default {
         set(question, d.text);
         fill(answers, (d.options || []).map(o => h('div', { class: 'panel answer' + (d.stage === 'reveal' ? (o.true ? ' right' : '') : ''), style: 'flex-direction:column;justify-content:center;min-height:100px;padding:14px' },
           h('span', null, o.text),
-          d.stage === 'reveal' ? h('span', { style: 'font-size:24px;font-weight:normal' }, [o.true ? 'VERA' : 'bugia di ' + names(o.by), o.voters.length ? ' · votata da ' + names(o.voters) : ''].join('')) : null)));
+          d.stage === 'reveal' ? h('small', null, [o.true ? 'VERA' : 'bugia di ' + names(o.by), o.voters.length ? ' · votata da ' + names(o.voters) : ''].join('')) : null)));
         fill(chips, d.pids.map(id => {
           const p = players.get(id);
           if (!p) return null;
@@ -59,7 +59,7 @@ export default {
           const reveal = d.stage === 'reveal';
           fill(body, h('h2', null, reveal ? `${d.points} punti` : d.vote === null ? 'Vota la risposta vera' : 'Voto registrato'),
             h('div', { class: 'opts' }, d.options.map((o, i) => h('button', {
-              class: reveal && o.true ? 'good' : d.vote === i ? 'secondary' : '', disabled: o.own || reveal || d.vote !== null,
+              class: reveal && o.true ? 'good' : d.vote === i ? 'accent' : '', disabled: o.own || reveal || d.vote !== null,
               onclick: () => api.send({ a: 'vote', i }),
             }, o.text + (o.own ? ' (la tua)' : '')))));
         });

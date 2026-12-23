@@ -1,7 +1,7 @@
 import { h, set, fill, keyed } from '../dom.js';
-import { timerBar, chip, box, label, finger } from './kit.js';
+import { INK, timerBar, chip, box, label, finger } from './kit.js';
 
-const COLORS = ['#e6394a', '#1d8fe1', '#f5b700', '#2fb344'];
+const COLORS = ['#ff6b5e', '#4db8ff', '#ffc93c', '#4fd08a'];
 const MARKS = ['▲', '◆', '●', '■'];
 
 export default {
@@ -11,7 +11,7 @@ export default {
     ['3', '4', '5', '22'].forEach((v, i) => {
       const x = 130 + (i % 2) * 340, y = 120 + Math.floor(i / 2) * 130;
       c.globalAlpha = k > 2.2 && i !== 1 ? .3 : 1;
-      box(c, x, y, 300, 100, COLORS[i]); label(c, v, x + 150, y + 52, 46, '#fff');
+      box(c, x, y, 300, 100, COLORS[i]); label(c, v, x + 150, y + 52, 46, INK);
       c.globalAlpha = 1;
     });
     finger(c, 620, 200, k > 1.3 && k < 1.8);
@@ -51,10 +51,10 @@ export default {
           fill(body, h('div', { class: 'opts' }, d.options.map((text, i) => {
             const dim = reveal ? i !== d.right : d.mine !== null && d.mine !== i;
             return h('button', {
-              style: `background:${COLORS[i]};color:#fff;opacity:${dim ? .35 : 1};${d.mine === i ? 'outline:6px solid #2b2233' : ''}`,
+              style: `background:${COLORS[i]};color:#0b2f2a;--edge:rgba(35,20,95,.6);opacity:${dim ? .35 : 1};${d.mine === i ? 'outline:6px solid #fff' : ''}`,
               disabled: reveal || d.mine !== null, onclick: () => api.send({ a: 'answer', q: d.q, c: i }),
             }, `${MARKS[i]} ${text}`);
-          })), h('h2', null, reveal ? (d.mine === d.right ? '✅ Giusto!' : d.mine === null ? '⏱ Tempo!' : '❌ Sbagliato') : `${d.points} punti`));
+          })), h('h2', null, reveal ? (d.mine === d.right ? 'Giusto!' : d.mine === null ? 'Tempo scaduto!' : 'Sbagliato') : `${d.points} punti`));
         });
       },
       destroy: () => bar.stop(),

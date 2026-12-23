@@ -77,7 +77,7 @@ def create_app(room):
     @app.get("/qr.svg")
     def qr():
         out = io.BytesIO()
-        segno.make(room.url, error="m").save(out, kind="svg", scale=10, border=2)
+        segno.make(room.url, error="m").save(out, kind="svg", scale=10, border=2, dark="#0b2f2a")
         return Response(out.getvalue(), media_type="image/svg+xml")
 
     @app.websocket("/ws")

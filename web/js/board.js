@@ -1,14 +1,10 @@
-// Disegno del tabellone, usato dalla TV e dalla mini-mappa del telefono.
+// Disegno del tabellone, usato dalla TV, dalla mini-mappa del telefono e dalle miniature.
+import { drawIcon } from './icons.js';
+
 export const SQUARES = {
-  empty: { color: '#f3e7c9', icon: '' },
-  coins: { color: '#ffd23f', icon: '🪙' },
-  damage: { color: '#ff6b6b', icon: '💥' },
-  item: { color: '#b98cff', icon: '🎁' },
-  heal: { color: '#7ddc7a', icon: '❤️' },
-  event: { color: '#5ec8ff', icon: '❓' },
-  duel: { color: '#ff9f43', icon: '⚔️' },
+  empty: ['#fbf3de', '#c9b58b'], coins: ['#ffc93c', '#c28a10'], damage: ['#ff6b5e', '#b53a30'], item: ['#9d7bff', '#6445c7'],
+  heal: ['#4fd08a', '#23895a'], event: ['#4db8ff', '#1f7abb'], duel: ['#ff9a3d', '#bf6412'],
 };
-const INK = '#2b2233';
 
 // Trasformazione che fa stare tutta la mappa nel rettangolo dato; con `stretch` lo riempie,
 // allontanando le caselle senza deformarle.
@@ -26,51 +22,59 @@ export function fitBoard(board, x, y, w, h, stretch = false) {
   return { points, r: near * k * .39 };
 }
 
+export function segments(board, view) {
+  return board.flatMap(s => s.next.map(n => [...view.points[s.id], ...view.points[n]]));
+}
+
 export function drawBoard(c, board, view) {
-  const { points: p, r } = view;
-  c.lineCap = 'round';
-  for (const pass of [[r * .95, INK], [r * .72, '#e8c98f']]) {
-    c.lineWidth = pass[0]; c.strokeStyle = pass[1];
-    for (const s of board) for (const n of s.next) {
-      c.beginPath(); c.moveTo(...p[s.id]); c.lineTo(...p[n]); c.stroke();
-    }
+  const { points: p, r } = view, roads = segments(board, view);
+  c.lineCap = c.lineJoin = 'round';
+  // un solo tracciato, così le ombre trasparenti non si sommano agli incroci
+  for (const [color, dy, width] of [['rgba(11,47,42,.35)', r * .22, r * .95], ['#e7d3a3', 0, r * .8]]) {
+    c.strokeStyle = color; c.lineWidth = width; c.beginPath();
+    for (const [ax, ay, bx, by] of roads) { c.moveTo(ax, ay + dy); c.lineTo(bx, by + dy); }
+    c.stroke();
   }
   // frecce del verso di marcia
-  c.fillStyle = '#8a6a3b';
-  for (const s of board) for (const n of s.next) {
-    const [ax, ay] = p[s.id], [bx, by] = p[n], a = Math.atan2(by - ay, bx - ax);
-    c.save(); c.translate((ax + bx) / 2, (ay + by) / 2); c.rotate(a);
-    c.beginPath(); c.moveTo(r * .22, 0); c.lineTo(-r * .16, -r * .22); c.lineTo(-r * .16, r * .22); c.fill();
+  c.strokeStyle = '#8c7440'; c.lineWidth = Math.max(1.5, r * .12);
+  for (const [ax, ay, bx, by] of roads) {
+    c.save(); c.translate((ax + bx) / 2, (ay + by) / 2); c.rotate(Math.atan2(by - ay, bx - ax));
+    c.beginPath(); c.moveTo(-r * .12, -r * .18); c.lineTo(r * .12, 0); c.lineTo(-r * .12, r * .18); c.stroke();
     c.restore();
   }
-  c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const s of board) {
-    const [x, y] = p[s.id], kind = SQUARES[s.type] || SQUARES.empty;
-    c.fillStyle = 'rgba(43,34,51,.35)'; c.beginPath(); c.arc(x, y + r * .16, r, 0, 7); c.fill();
-    c.fillStyle = s.id === 0 ? '#fff' : kind.color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
-    c.lineWidth = Math.max(2, r * .1); c.strokeStyle = INK; c.stroke();
-    const icon = s.id === 0 ? '🏁' : kind.icon;
-    if (icon) { c.font = `${r * 1.05}px system-ui`; c.fillStyle = INK; c.fillText(icon, x, y + r * .06); }
+    const [x, y] = p[s.id], [face, edge] = SQUARES[s.type] || SQUARES.empty;
+    c.fillStyle = edge; c.beginPath(); c.arc(x, y + r * .2, r, 0, 7); c.fill();
+    c.fillStyle = face; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    if (s.id === 0) drawIcon(c, 'sq_start', x, y, r * 1.3);
+    else if (s.type !== 'empty') drawIcon(c, 'sq_' + s.type, x, y, r * 1.25);
   }
+}
+
+// miniatura per scegliere la mappa
+export function thumbnail(squares, w, h) {
+  const el = document.createElement('canvas');
+  el.width = w * 2; el.height = h * 2; el.style.width = w + 'px'; el.style.height = h + 'px'; el.className = 'thumb';
+  const c = el.getContext('2d');
+  c.scale(2, 2);
+  const { points } = fitBoard(squares, 8, 8, w - 16, h - 16, true);
+  c.strokeStyle = '#e7d3a3'; c.lineWidth = w / 59; c.lineCap = 'round'; c.beginPath();
+  for (const s of squares) for (const n of s.next) { c.moveTo(...points[s.id]); c.lineTo(...points[n]); }
+  c.stroke();
+  for (const s of squares) { c.fillStyle = SQUARES[s.type][0]; c.beginPath(); c.arc(...points[s.id], w / 45, 0, 7); c.fill(); }
+  return el;
 }
 
 export function drawChest(c, x, y, s) {
-  c.save(); c.translate(x, y); c.lineWidth = s * .07; c.strokeStyle = INK; c.lineJoin = 'round';
-  c.fillStyle = '#a5632b'; c.beginPath(); c.roundRect(-s * .6, -s * .1, s * 1.2, s * .6, s * .08); c.fill(); c.stroke();
-  c.fillStyle = '#c47d3a'; c.beginPath(); c.moveTo(-s * .6, -s * .1); c.quadraticCurveTo(-s * .55, -s * .6, 0, -s * .6);
-  c.quadraticCurveTo(s * .55, -s * .6, s * .6, -s * .1); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = '#ffd23f';
-  for (const dx of [-.38, .3]) { c.fillRect(dx * s, -s * .52, s * .1, s * 1); c.strokeRect(dx * s, -s * .52, s * .1, s * 1); }
-  c.beginPath(); c.arc(0, s * .03, s * .14, 0, 7); c.fill(); c.stroke();
+  const k = s / 50, rect = (color, a, b, w, h, r = 0) => { c.fillStyle = color; c.beginPath(); c.roundRect(a, b, w, h, r); c.fill(); };
+  c.save(); c.translate(x, y); c.scale(k, k);
+  c.fillStyle = 'rgba(11,47,42,.35)'; c.beginPath(); c.ellipse(0, 26, 34, 8, 0, 0, 7); c.fill();
+  rect('#b4682f', -29, -6, 58, 32, 6);
+  rect('#d9853f', -29, -28, 58, 24, [18, 18, 0, 0]);
+  rect('#ffc93c', -29, -7, 58, 6); rect('#ffc93c', -20, -28, 7, 54); rect('#ffc93c', 13, -28, 7, 54);
+  rect('#ffe59a', -8, -11, 16, 17, 4);
+  c.fillStyle = '#7a3a05'; c.beginPath(); c.arc(0, -3, 3.2, 0, 7); c.fill();
   c.restore();
 }
 
-export function drawTrap(c, x, y, s) {
-  c.save(); c.translate(x, y); c.lineWidth = s * .08; c.strokeStyle = INK;
-  c.fillStyle = '#aab2bd'; c.beginPath(); c.ellipse(0, s * .25, s * .6, s * .24, 0, 0, 7); c.fill(); c.stroke();
-  for (let i = -2; i <= 2; i++) {
-    c.beginPath(); c.moveTo(i * s * .22 - s * .11, s * .22); c.lineTo(i * s * .22, -s * .25); c.lineTo(i * s * .22 + s * .11, s * .22);
-    c.closePath(); c.fillStyle = '#e8edf2'; c.fill(); c.stroke();
-  }
-  c.restore();
-}
+export function drawTrap(c, x, y, s) { drawIcon(c, 'trap', x, y, s * 1.35); }

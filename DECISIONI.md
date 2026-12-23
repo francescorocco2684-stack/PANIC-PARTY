@@ -44,3 +44,8 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - La mappa "Il giardino" ha un anello esterno di 34 caselle e tre scorciatoie interne con più danni.
 - "Il grande giardino" (75 caselle, `maps/large.json`): anello esterno di 42 e 33 caselle interne con 8 bivi; stesse
   proporzioni fra i tipi di casella (vuote in maggioranza). La mappa si sceglie nelle impostazioni.
+
+## Aspetto
+- Il giardino è di sera (verde scuro, meno abbagliante in TV); i minigiochi hanno lo sfondo viola.
+- Niente contorni neri; icone disegnate per il gioco al posto delle emoji (restano solo nelle domande di stima).
+- La mappa si sceglie anche dalla sala d'attesa, con le miniature. Sul telefono gli oggetti si usano dal riquadro in basso.

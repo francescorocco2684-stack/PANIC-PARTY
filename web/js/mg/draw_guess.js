@@ -1,8 +1,9 @@
 import { h, set, fill, keyed } from '../dom.js';
 import { timerBar, chip, label, box, finger, drawAnimal } from './kit.js';
+import { icon } from '../icons.js';
 import { avatar } from '../animals.js';
 
-const COLORS = ['#2b2233', '#e6394a', '#1d8fe1', '#2fb344', '#f5b700', '#9b4dca', '#8d5b3f', '#ffffff'];
+const COLORS = ['#1c1c28', '#e6394a', '#1d8fe1', '#2fb344', '#f5b700', '#9b4dca', '#8d5b3f', '#ffffff'];
 const WIDTHS = [8, 20, 48];            // in millesimi di lato
 
 // disegna i punti (0..1000) dal punto `from` in poi
@@ -21,7 +22,7 @@ export default {
   demo(c, t) {
     box(c, 270, 30, 360, 360, '#fff');
     const n = Math.min(60, Math.floor((t % 4) * 24));
-    c.strokeStyle = '#2b2233'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath();
+    c.strokeStyle = '#1c1c28'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath();
     let x = 0, y = 0;
     for (let i = 0; i <= n; i++) {
       const a = i / 60 * Math.PI * 2;
@@ -30,7 +31,7 @@ export default {
     }
     c.stroke();
     finger(c, x + 10, y + 30, true);
-    if (t % 4 > 2.8) label(c, '«il sole!»', 760, 200, 44, '#27a844');
+    if (t % 4 > 2.8) label(c, '«il sole!»', 760, 200, 44, '#ffc93c');
   },
   tv(root) {
     const head = h('h2');
@@ -59,11 +60,11 @@ export default {
         const name = drawer?.name || '?';
         set(head, `Disegno ${d.turn} di ${d.turns} · ` + (d.stage === 'choose' ? `${name} sta scegliendo…` : d.stage === 'draw' ? `${name} sta disegnando` : `Era: ${d.word}`));
         set(blanks, d.stage === 'reveal' ? d.word.toUpperCase() : d.shape.map(n => '_'.repeat(n)).join('   ') + (d.shape.length ? `  (${d.shape.join(' + ')})` : ''));
-        fill(feed, d.feed.map(f => h('div', { style: f.text === null ? 'color:#1c8a34;font-weight:bold' : '' }, `${players.get(f.pid)?.name}: ${f.text === null ? 'ha indovinato! ✔' : f.text}`)),
+        fill(feed, d.feed.map(f => h('div', { style: f.text === null ? 'color:#8df0b8;font-weight:600' : '' }, `${players.get(f.pid)?.name}: ${f.text === null ? 'ha indovinato!' : f.text}`)),
           d.stage === 'reveal' && drawer ? h('div', { style: 'font-weight:bold' }, `${name} (disegno): +${d.drawerPoints}`) : null);
         fill(chips, d.pids.map(id => {
           const p = players.get(id);
-          return p && chip(p, `${d.points[id]}` + (id === d.drawer ? ' ✏️' : ''), d.guessed.includes(id) ? 'done' : '', 44);
+          return p && chip(p, `${d.points[id]}` + (id === d.drawer ? ' disegna' : ''), d.guessed.includes(id) ? 'done' : '', 44);
         }));
       },
       destroy() {},
@@ -76,7 +77,7 @@ export default {
     let color = 0, width = 1, buffer = [], fresh = true, timer = 0, guess = null;
 
     function board() {
-      const canvas = h('canvas', { width: 600, height: 600, class: 'fit draw', style: 'width:100%;background:#fff;border:3px solid #2b2233;border-radius:14px;aspect-ratio:1;max-height:52vh;width:auto' });
+      const canvas = h('canvas', { width: 600, height: 600, class: 'fit draw', style: 'width:100%;background:#fff;border-radius:22px;aspect-ratio:1;max-height:52vh;width:auto' });
       const c = canvas.getContext('2d');
       let down = false, previous = null;
       const at = e => {
@@ -104,9 +105,9 @@ export default {
       const palette = h('div', { style: 'display:grid;grid-template-columns:repeat(8,1fr);gap:6px;width:100%' });
       const sizes = h('div', { style: 'display:flex;gap:6px;justify-content:center' });
       const tools = () => [fill(palette,
-        COLORS.map((col, i) => h('button', { class: 'swatch' + (color === i ? ' on' : ''), style: `background:${col};width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:1;padding:0`, 'aria-label': i === 7 ? 'Gomma' : 'Colore ' + (i + 1), onclick: () => { flush(); color = i; if (i === 7) width = 2; tools(); } }, i === 7 ? '🧽' : ''))), fill(sizes,
+        COLORS.map((col, i) => h('button', { class: 'swatch round' + (color === i ? ' on' : ''), style: `background:${col};width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:1;padding:0;font-size:10px;color:#0b2f2a`, 'aria-label': i === 7 ? 'Gomma' : 'Colore ' + (i + 1), onclick: () => { flush(); color = i; if (i === 7) width = 2; tools(); } }, i === 7 ? 'gomma' : ''))), fill(sizes,
         WIDTHS.map((w, i) => h('button', { class: 'small' + (width === i ? ' primary' : ''), onclick: () => { flush(); width = i; tools(); } }, ['•', '●', '⬤'][i])),
-        h('button', { class: 'small danger', onclick: () => { buffer = []; c.clearRect(0, 0, 600, 600); api.send({ a: 'clear' }); } }, '🗑️'))];
+        h('button', { class: 'small danger', onclick: () => { buffer = []; c.clearRect(0, 0, 600, 600); api.send({ a: 'clear' }); } }, 'Cancella'))];
       tools();
       return [h('div', { style: 'display:flex;justify-content:center' }, canvas), palette, sizes];
     }
@@ -129,8 +130,8 @@ export default {
             return fill(body, h('div', { class: 'grow' }, h('div', { class: 'opts', style: 'width:100%' }, d.options.map((w, i) => h('button', { class: 'primary', onclick: () => api.send({ a: 'choose', i }) }, w)))));
           }
           if (drawing) { set(head, `Disegna: ${d.word}`); color = 0; width = 1; return fill(body, board()); }
-          if (d.stage === 'choose') { set(head, `Tocca a ${who}`); return fill(body, h('div', { class: 'grow' }, h('div', { class: 'huge' }, '✏️'))); }
-          if (d.mine) { set(head, 'Indovinato!'); return fill(body, h('div', { class: 'grow' }, h('div', { class: 'huge' }, `✔ +${d.mine}`))); }
+          if (d.stage === 'choose') { set(head, `Tocca a ${who}`); return fill(body, h('div', { class: 'grow' }, icon('pencil', 130))); }
+          if (d.mine) { set(head, 'Indovinato!'); return fill(body, h('div', { class: 'grow' }, h('div', { class: 'huge' }, `+${d.mine}`))); }
           set(head, `Cosa disegna ${who}?`);
           const input = h('input', { maxlength: 30, placeholder: 'Scrivi qui…', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send' });
           const hint = h('p', { class: 'error' });

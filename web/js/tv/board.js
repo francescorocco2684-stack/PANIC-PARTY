@@ -1,7 +1,9 @@
 // La partita in TV: tabellone animato a sinistra, pannello dei giocatori a destra.
-import { h, clear, fill, keyed, set } from '../dom.js';
+import { h, clear, fill, keyed, set, FONT } from '../dom.js';
 import { avatar, drawAnimal } from '../animals.js';
-import { drawBoard, drawChest, drawTrap, fitBoard } from '../board.js';
+import { drawBoard, drawChest, drawTrap, fitBoard, segments } from '../board.js';
+import { icon, drawIcon, iconsReady } from '../icons.js';
+import { garden, freeSpot } from '../scenery.js';
 import { sfx } from './sound.js';
 
 const SIDE = 468;           // pannello dei giocatori a destra
@@ -10,7 +12,8 @@ export default function boardScreen(root, api) {
   let W = 0, H = 0;
   let state = null, data = null, view = null, raf = 0, step = null, last = 0;
   const queue = [], floats = [], disp = new Map();
-  let die = null, chestShown = null;
+  let die = null, chestShown = null, spot = [0, 0];
+  const time = h('b');
   const background = h('canvas');
   const canvas = h('canvas', { style: 'position:absolute;left:0;top:0' });
   const c = canvas.getContext('2d');
@@ -25,31 +28,35 @@ export default function boardScreen(root, api) {
     const stage = document.getElementById('stage');
     W = stage.offsetWidth - SIDE; H = stage.offsetHeight;
     for (const el of [background, canvas]) { el.width = W; el.height = H; }
-    view = fitBoard(data.board, 16, 108, W - 32, H - 120, true);
+    view = fitBoard(data.board, 16, 144, W - 32, H - 156, true);
+    spot = freeSpot(view.points, W, H);
+    paintGround();
+    iconsReady.then(() => { if (view) paintGround(); });
+  }
+
+  function paintGround() {
     const b = background.getContext('2d');
-    for (let i = 0; i < W * H / 6000; i++) {            // prato con fiori, sempre uguali
-      const x = (i * 397) % W, y = (i * 211 + i * i * 7) % H;
-      b.fillStyle = i % 9 === 0 ? '#fff3a8' : i % 7 === 0 ? '#ffb3d1' : 'rgba(60,140,50,.25)';
-      b.beginPath(); b.arc(x, y, i % 7 === 0 || i % 9 === 0 ? 5 : 9, 0, 7); b.fill();
-    }
+    b.clearRect(0, 0, W, H);
+    garden(b, W, H, segments(data.board, view), view.r, spot);
     drawBoard(b, data.board, view);
   }
 
+  const turnTime = () => state?.turn?.deadline ? Math.max(0, Math.ceil((state.turn.deadline - api.now()) / 1000)) + ' s' : null;
   const player = id => state.players.find(p => p.id === id);
   const name = id => player(id)?.name || '?';
   const at = square => view.points[square];
 
-  function say(text) {
-    log.append(h('div', null, text));
+  function say(text, sign) {
+    log.append(h('div', null, sign && icon(sign, 44), text));
     while (log.children.length > 2) log.firstChild.remove();
     const el = log.lastChild;
     setTimeout(() => el.remove(), 7000);
   }
-  function float(pid, text, color) {
+  function float(pid, text, color, sign) {
     const d = disp.get(pid);
-    if (d) floats.push({ x: d.x, y: d.y - view.r, text, color, t: 0 });
+    if (d) floats.push({ x: d.x, y: d.y - view.r * 1.6, text, color, sign, t: 0 });
   }
-  function big(text, color = '#fff') { floats.push({ x: W / 2, y: H / 2, text, color, t: 0, big: true }); }
+  function big(sign, text = '', color = '#ffc93c') { floats.push({ x: W / 2, y: H / 2, text, color, sign, t: 0, big: true }); }
 
   // Ogni evento diventa un passo di animazione lungo quanto previsto dal server.
   function animate(e) {
@@ -71,12 +78,12 @@ export default function boardScreen(root, api) {
       case 'dice': die = { values: e.values, bonus: e.bonus, back: e.backward, t: 0 }; sfx.dice();
         return { dur: data.dieTime };
       case 'turn': sfx.turn(); return { dur: .2 };
-      case 'item': say(`${item.icon} ${name(e.pid)} usa ${item.name}${e.target ? ' contro ' + name(e.target) : ''}`); big(item.icon); sfx.item();
+      case 'item': say(`${name(e.pid)} usa ${item.name}${e.target ? ' contro ' + name(e.target) : ''}`, e.item); big(e.item); sfx.item();
         return { dur: T };
       case 'teleport': {
         const moves = Object.entries(e.moves).map(([id, sq]) => [disp.get(+id), sq]).filter(m => m[0]);
         const from = moves.map(([d]) => [d.x, d.y]);
-        if (e.tornado) big('🌪️');
+        if (e.tornado) big('tornado');
         sfx.whoosh();
         return { dur: T, run(t) {
           const k = Math.min(1, t / T);
@@ -86,28 +93,28 @@ export default function boardScreen(root, api) {
           });
         } };
       }
-      case 'damage': float(e.pid, `-${e.amount} HP`, '#ff3b50'); sfx.hurt(); return { dur: 0 };
-      case 'heal': float(e.pid, `+${e.amount} HP`, '#2fbf4a'); sfx.heal(); return { dur: 0 };
-      case 'coins': float(e.pid, `${e.amount >= 0 ? '+' : ''}${e.amount} 🪙`, '#f5b700'); sfx.coin(); return { dur: 0 };
-      case 'trap': say(`🪤 ${name(e.pid)} finisce in una trappola!`); sfx.hurt(); return { dur: T };
+      case 'damage': float(e.pid, `-${e.amount} HP`, '#ff8a7d'); sfx.hurt(); return { dur: 0 };
+      case 'heal': float(e.pid, `+${e.amount} HP`, '#7be8a8'); sfx.heal(); return { dur: 0 };
+      case 'coins': float(e.pid, `${e.amount >= 0 ? '+' : ''}${e.amount}`, '#ffc93c', 'coins'); sfx.coin(); return { dur: 0 };
+      case 'trap': say(`${name(e.pid)} finisce in una trappola!`, 'trap'); sfx.hurt(); return { dur: T };
       case 'trap_placed': return { dur: 0 };
-      case 'blocked': say(`🛡️ Lo scudo di ${name(e.pid)} para il colpo!`); float(e.pid, '🛡️', '#fff'); sfx.item(); return { dur: T };
-      case 'bomb': big('💥', '#ff7a1a'); sfx.boom(); return { dur: T };
-      case 'death': say(`☠️ ${name(e.pid)} torna alla partenza e perde ${e.lost} monete`); sfx.lose();
+      case 'blocked': say(`Lo scudo di ${name(e.pid)} para il colpo!`, 'shield'); float(e.pid, '', '#fff', 'shield'); sfx.item(); return { dur: T };
+      case 'bomb': big('boom'); sfx.boom(); return { dur: T };
+      case 'death': say(`${name(e.pid)} torna alla partenza e perde ${e.lost} monete`, 'curse'); sfx.lose();
         { const d = disp.get(e.pid); if (d) { const to = at(e.to); d.x = to[0]; d.y = to[1]; d.square = e.to; } }
         return { dur: T };
-      case 'frozen': say(`🧊 ${name(e.pid)} è congelato e salta il turno`); sfx.item(); return { dur: T };
-      case 'trophy': say(`🏆 ${name(e.pid)} apre il forziere e vince un trofeo!`); big(`🏆 ${name(e.pid)}!`, '#ffd23f'); sfx.fanfare(); return { dur: T };
+      case 'frozen': say(`${name(e.pid)} è congelato e salta il turno`, 'ice'); sfx.item(); return { dur: T };
+      case 'trophy': say(`${name(e.pid)} apre il forziere e vince un trofeo!`, 'trophy'); big('trophy', `${name(e.pid)}!`); sfx.fanfare(); return { dur: T };
       case 'chest': chestShown = e.square; return { dur: T };
-      case 'found': say(`🎁 ${name(e.pid)} trova un oggetto`); float(e.pid, '🎁', '#fff'); sfx.item(); return { dur: T };
+      case 'found': say(`${name(e.pid)} trova un oggetto`, 'sq_item'); float(e.pid, '', '#fff', 'sq_item'); sfx.item(); return { dur: T };
       case 'event': {
-        const texts = { rain: '🌧️ Pioggia di monete', lightning: '⚡ Fulmine', party: '🎉 Festa: monete per tutti', hole: '🕳️ Tasche bucate', picnic: '🧺 Picnic rigenerante' };
-        say(`${texts[e.type]} (${name(e.pid)})`); big(texts[e.type].split(' ')[0]); e.value > 0 ? sfx.heal() : sfx.hurt();
+        const texts = { rain: 'Pioggia di monete', lightning: 'Fulmine', party: 'Festa: monete per tutti', hole: 'Tasche bucate', picnic: 'Picnic rigenerante' };
+        say(`${texts[e.type]} (${name(e.pid)})`, e.type); big(e.type); e.value > 0 ? sfx.heal() : sfx.hurt();
         return { dur: T };
       }
-      case 'duel': say(`⚔️ ${name(e.pid)} sfida ${name(e.target)}!`); sfx.turn(); return { dur: 0 };
-      case 'duel_won': say(`⚔️ Vince ${name(e.pid)}: ruba ${e.coins} monete`); sfx.fanfare(); return { dur: T };
-      case 'duel_draw': say('⚔️ Duello pari: nessuno ruba niente'); return { dur: T };
+      case 'duel': say(`${name(e.pid)} sfida ${name(e.target)}!`, 'sq_duel'); sfx.turn(); return { dur: 0 };
+      case 'duel_won': say(`Vince ${name(e.pid)}: ruba ${e.coins} monete`, 'sq_duel'); sfx.fanfare(); return { dur: T };
+      case 'duel_draw': say('Duello pari: nessuno ruba niente', 'sq_duel'); return { dur: T };
       case 'round': say(`Round ${e.n}`); return { dur: 0 };
       default: return { dur: 0 };
     }
@@ -142,15 +149,16 @@ export default function boardScreen(root, api) {
     const r = view.r;
     c.clearRect(0, 0, W, H);
     for (const sq of state.traps) drawTrap(c, at(sq)[0], at(sq)[1], r * 1.2);
+    const now = turnTime(); if (now !== null) set(time, now);
     if (chestShown !== null) {
       const [x, y] = at(chestShown);
-      c.fillStyle = 'rgba(255,230,80,.55)'; c.beginPath(); c.arc(x, y, r * (1.35 + .15 * Math.sin(t * 4)), 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,201,60,.35)'; c.strokeStyle = '#ffc93c'; c.lineWidth = r * .16; c.beginPath(); c.arc(x, y, r * (1.35 + .1 * Math.sin(t * 4)), 0, 7); c.fill(); c.stroke();
       drawChest(c, x, y - r * .25, r * 1.55);
     }
     const turn = state.turn;
     if (turn && !queue.length && !step && turn.step === 'choice') {
-      c.lineWidth = 10; c.strokeStyle = '#fff';
-      for (const sq of turn.choices) { c.beginPath(); c.arc(at(sq)[0], at(sq)[1], r * (1.3 + .15 * Math.sin(t * 6)), 0, 7); c.stroke(); }
+      c.lineWidth = 10; c.strokeStyle = '#fff'; c.fillStyle = 'rgba(255,255,255,.35)';
+      for (const sq of turn.choices) { c.beginPath(); c.arc(at(sq)[0], at(sq)[1], r * (1.3 + .15 * Math.sin(t * 6)), 0, 7); c.fill(); c.stroke(); }
     }
     // pedine: chi condivide la casella si sposta di lato; quella di turno sopra
     const groups = new Map();
@@ -167,16 +175,17 @@ export default function boardScreen(root, api) {
       if (!d) continue;
       const group = groups.get(d.square), i = group.indexOf(p), n = group.length;
       const spread = n > 1 ? r * (n > 4 ? .85 : .7) : 0, a = i / n * Math.PI * 2 - Math.PI / 2;
-      const size = r * (n > 4 ? 1.35 : n > 1 ? 1.55 : 1.9);
+      const size = r * (n > 4 ? 1.2 : n > 1 ? 1.4 : 1.65) * (p.id === current ? 1.15 : 1);
       const mine = p.id === current;
-      const x = d.x + Math.cos(a) * spread, y = d.y + Math.sin(a) * spread - r * .35 - (mine ? Math.abs(Math.sin(t * 4)) * r * .35 : 0);
+      const x = d.x + Math.cos(a) * spread, y = d.y + Math.sin(a) * spread - size * .78, lift = mine ? Math.abs(Math.sin(t * 4)) * r * .3 : 0, ring = mine ? '#ffc93c' : '#fff';
       c.globalAlpha = p.ghost ? .45 : p.connected ? 1 : .6;
-      drawAnimal(c, p.animal, x, y, size * (mine ? 1.15 : 1), p.color);
+      // segnaposto: ombra a terra, punta e faccia
+      if (mine) { c.strokeStyle = ring; c.lineWidth = r * .18; c.beginPath(); c.arc(d.x, d.y, r * 1.3, 0, 7); c.stroke(); }
+      c.fillStyle = 'rgba(11,47,42,.4)'; c.beginPath(); c.ellipse(x, y + size * .82, size * .4, size * .14, 0, 0, 7); c.fill();
+      c.fillStyle = ring; c.beginPath(); c.moveTo(x - size * .3, y - lift + size * .48); c.lineTo(x + size * .3, y - lift + size * .48); c.lineTo(x, y - lift + size * .84); c.closePath(); c.fill();
+      drawAnimal(c, p.animal, x, y - lift, size, p.color, ring);
       c.globalAlpha = 1;
-      c.font = `${size * .5}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const icons = (p.frozen ? '🧊' : '') + (p.curse ? '💀' : '') + (p.shield ? '🛡️' : '') + (p.ghost ? '👻' : '');
-      if (icons) c.fillText(icons, x + size * .3, y + size * .4);
-      if (mine) { c.fillStyle = '#fff'; c.strokeStyle = '#2b2233'; c.lineWidth = 5; c.beginPath(); c.moveTo(x - 18, y - size * .95); c.lineTo(x + 18, y - size * .95); c.lineTo(x, y - size * .65); c.closePath(); c.fill(); c.stroke(); }
+      [p.frozen && 'ice', p.curse && 'curse', p.shield && 'shield', p.ghost && 'ghost'].filter(Boolean).forEach((sign, k) => drawIcon(c, sign, x + size * .55, y - lift - size * .4 + k * size * .5, size * .6));
     }
     if (die) drawDie(dt);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
@@ -186,11 +195,19 @@ export default function boardScreen(root, api) {
       const life = f.big ? 1.3 : 1.7;
       if (f.t > life) { floats.splice(i, 1); continue; }
       c.globalAlpha = Math.min(1, (life - f.t) * 2);
-      const size = f.big ? (f.text.length > 4 ? 100 : 200) * Math.min(1, .5 + f.t * 2) : 44;
-      c.font = `bold ${size}px "Trebuchet MS", system-ui`;
-      c.lineWidth = size * .18; c.strokeStyle = '#2b2233'; c.fillStyle = f.color;
+      const size = f.big ? 110 * Math.min(1, .5 + f.t * 2) : 46;
+      c.font = `600 ${size}px ${FONT}`;
+      c.lineWidth = size * .18; c.strokeStyle = '#0b2f2a'; c.fillStyle = f.color;
       const y = f.y - (f.big ? 0 : f.t * 70);
-      c.strokeText(f.text, f.x, y); c.fillText(f.text, f.x, y);
+      if (f.big) {
+        if (f.sign) { c.fillStyle = 'rgba(6,30,26,.85)'; c.beginPath(); c.arc(f.x, y, size * 1.5, 0, 7); c.fill(); drawIcon(c, f.sign, f.x, y, size * 2.1); }
+        c.fillStyle = f.color;
+        if (f.text) { c.strokeText(f.text, f.x, y + size * 2.1); c.fillText(f.text, f.x, y + size * 2.1); }
+      } else {
+        const width = f.text ? c.measureText(f.text).width : 0, sign = f.sign ? size * 1.1 : 0, x = f.x - sign / 2;
+        if (f.text) { c.strokeText(f.text, x, y); c.fillText(f.text, x, y); }
+        if (f.sign) drawIcon(c, f.sign, x + width / 2 + sign / 2 + 4, y, size * 1.1);
+      }
       c.globalAlpha = 1;
     }
   }
@@ -198,33 +215,33 @@ export default function boardScreen(root, api) {
   function drawDie(dt) {
     die.t += dt;
     if (die.t > data.dieTime + .9) { die = null; return; }
-    const rolling = die.t < .6, n = die.values.length, s = 150;
+    const rolling = die.t < .6, n = die.values.length, s = n > 1 ? 104 : 124, [cx, cy] = spot;
+    const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
     die.values.forEach((v, i) => {
       const value = rolling ? 1 + Math.floor((die.t * 18 + i * 3) % 6) : v;
-      const x = W / 2 + (i - (n - 1) / 2) * (s + 30), y = H / 2 - 40;
-      c.save(); c.translate(x, y); c.rotate(rolling ? die.t * 9 : 0);
-      c.fillStyle = '#fff'; c.strokeStyle = '#2b2233'; c.lineWidth = 8;
-      c.beginPath(); c.roundRect(-s / 2, -s / 2, s, s, 28); c.fill(); c.stroke();
-      c.fillStyle = '#2b2233';
-      const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
-      for (const [px, py] of P[value]) { c.beginPath(); c.arc(px * s * .26, py * s * .26, s * .085, 0, 7); c.fill(); }
+      c.save(); c.translate(cx + (i - (n - 1) / 2) * (s + 14), cy); c.rotate(rolling ? die.t * 9 : 0);
+      c.fillStyle = '#c9b58b'; c.beginPath(); c.roundRect(-s / 2, -s / 2 + 10, s, s, s * .25); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-s / 2, -s / 2, s, s, s * .25); c.fill();
+      c.fillStyle = '#0b2f2a';
+      for (const [px, py] of P[value]) { c.beginPath(); c.arc(px * s * .25, py * s * .25, s * .095, 0, 7); c.fill(); }
       c.restore();
     });
     if (!rolling && (die.bonus || die.back)) {
-      c.font = 'bold 60px system-ui'; c.textAlign = 'center'; c.lineWidth = 12; c.strokeStyle = '#2b2233'; c.fillStyle = '#fff';
-      const text = `${die.bonus ? '+' + die.bonus + ' 🚀 ' : ''}${die.back ? '⬅ all\'indietro!' : ''}`;
-      c.strokeText(text, W / 2, H / 2 + 90); c.fillText(text, W / 2, H / 2 + 90);
+      c.font = `600 46px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 11; c.strokeStyle = '#0b2f2a'; c.fillStyle = '#ffc93c';
+      const text = [die.bonus && `+${die.bonus} razzo`, die.back && 'all\'indietro!'].filter(Boolean).join(' · ');
+      c.strokeText(text, cx, cy + s * .85); c.fillText(text, cx, cy + s * .85);
     }
   }
 
   function panel() {
     const s = state, turn = s.turn;
-    const head = s.mode === 'rounds' ? `Round ${s.round} di ${s.target}` : `Round ${s.round} · si vince a ${s.target} 🏆`;
-    fill(side, h('div', { class: 'panel roundbox' }, head), ...s.players.map(p => h('div', {
+    const head = s.mode === 'rounds' ? [`Round ${s.round}`, h('span', null, `di ${s.target}`)] : [`Round ${s.round}`, h('span', null, `si vince a ${s.target}`), icon('trophy', 34)];
+    fill(side, h('div', { class: 'roundbox' }, head), ...s.players.map(p => h('div', {
       class: 'prow' + (turn?.pid === p.id ? ' turn' : '') + (p.connected ? '' : ' off'),
     }, avatar(p.animal, p.color, 58), h('div', { class: 'info' },
-      h('div', { class: 'name' }, p.name + (p.connected ? '' : ' 📵')),
-      h('div', { class: 'nums' }, h('span', null, `HP ${p.hp}/${data.maxHp}`), h('span', null, `🪙 ${p.coins}`), h('span', null, `🏆 ${p.trophies}`))))));
+      h('div', { class: 'name' }, p.name),
+      h('div', { class: 'life' }, h('i', null, h('b', { class: p.hp <= data.maxHp / 2 ? 'low' : '', style: `width:${p.hp / data.maxHp * 100}%` })), p.connected ? `${p.hp}/${data.maxHp}` : 'scollegato')),
+      h('div', { class: 'num' }, icon('coins', 28), p.coins), h('div', { class: 'num t' }, icon('trophy', 28), p.trophies))));
   }
 
   function duelView() {
@@ -233,7 +250,7 @@ export default function boardScreen(root, api) {
     banner.classList.toggle('hidden', !!d);
     if (!d) return;
     duel([d.green, d.done, d.winner, d.pids], () => {
-      fill(duelBox, h('h1', { class: 'title' }, '⚔️ Duello!'),
+      fill(duelBox, icon('sq_duel', 130), h('h1', { class: 'title' }, 'Duello!'),
         h('div', { class: 'chips' }, d.pids.map(id => {
           const p = player(id);
           const note = d.early.includes(id) ? ' – in anticipo!' : d.done && d.times[id] ? ` – ${d.times[id]} ms` : '';
@@ -257,7 +274,8 @@ export default function boardScreen(root, api) {
         const p = turn && turn.pid !== null && player(turn.pid);
         if (!p) return;
         const what = { action: 'tocca a te!', choice: 'scegli la strada', duel: 'scegli chi sfidare', dueling: 'duello!', discard: 'scarta un oggetto' }[turn.step];
-        banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`));
+        banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`), h('div', { class: 'time' }, h('span', null, 'Tempo'), time));
+        time.parentNode.classList.toggle('hidden', turnTime() === null);
       });
       duelView();
     },

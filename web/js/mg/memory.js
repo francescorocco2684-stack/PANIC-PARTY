@@ -1,7 +1,6 @@
 import { h, set, fill, keyed } from '../dom.js';
-import { timerBar, chip, box, finger } from './kit.js';
+import { COLORS, timerBar, chip, box, finger } from './kit.js';
 
-const COLORS = ['#e6394a', '#1d8fe1', '#2fb344', '#f5b700'];
 const NAMES = ['rosso', 'blu', 'verde', 'giallo'];
 
 // quale colore della sequenza è acceso adesso (-1 nessuno)
@@ -26,7 +25,7 @@ export default {
   },
   tv(root, api) {
     const head = h('div', { class: 'question' });
-    const squares = COLORS.map(color => h('div', { style: `width:300px;height:220px;border-radius:40px;border:6px solid #2b2233;background:${color};opacity:.3` }));
+    const squares = COLORS.map(color => h('div', { style: `width:300px;height:220px;border-radius:40px;background:${color};opacity:.3` }));
     const chips = h('div', { class: 'chips' });
     root.append(head, h('div', { style: 'display:flex;gap:40px' }, squares), chips);
     let d = null, raf = 0;
@@ -55,7 +54,7 @@ export default {
     const bar = timerBar(api), head = h('h2');
     let d = null, raf = 0, last = -1, flash = -1, flashUntil = 0;
     const buttons = COLORS.map((color, i) => h('button', {
-      'aria-label': NAMES[i], 'data-color': i, style: `background:${color};min-height:130px`,
+      'aria-label': NAMES[i], 'data-color': i, style: `background:${color};min-height:130px;border-radius:32px`,
       onpointerdown: e => {
         e.preventDefault();
         if (d?.stage !== 'input' || d.isOut) return;

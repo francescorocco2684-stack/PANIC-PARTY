@@ -1,6 +1,8 @@
 // Pre-lobby, minigioco, classifica e fine partita in TV.
-import { h, clear, fill, keyed, set, GAME_NAME } from '../dom.js';
+import { h, clear, fill, keyed, set } from '../dom.js';
 import { avatar } from '../animals.js';
+import { icon } from '../icons.js';
+import { hills, lights, tree } from '../scenery.js';
 import { sfx } from './sound.js';
 import { minigame } from '../mg/index.js';
 
@@ -8,7 +10,7 @@ export function prelobby(root, api) {
   let state, stop = 0, module = null, id = null, counted = 0;
   const changed = keyed();
   const title = h('h1', { class: 'title' }), rules = h('ul', { class: 'rules' });
-  const demo = h('canvas', { width: 900, height: 420, class: 'panel', style: 'padding:0' });
+  const demo = h('canvas', { width: 900, height: 420, class: 'demo' });
   const ready = h('div', { class: 'ready' }), count = h('div', { class: 'count hidden' });
   root.append(h('div', { class: 'layer center' }, title, h('div', { style: 'display:flex;gap:30px;align-items:stretch' },
     h('div', { class: 'panel', style: 'width:820px;display:flex;align-items:center' }, rules), demo),
@@ -30,9 +32,9 @@ export function prelobby(root, api) {
       if (s.mg.id !== id) { id = s.mg.id; module = null; minigame(id).then(m => { module = m; }); }
       changed([s.mg, s.ready, s.players], () => {
         title.textContent = s.mg.name;
-        fill(rules, ...s.mg.rules.map(r => h('li', null, '• ' + r)));
-        fill(ready, ...s.players.map(p => h('div', { class: 'r' + (s.ready.includes(p.id) ? '' : ' no') },
-          avatar(p.animal, p.color, 90), h('span', null, p.name), h('span', null, s.ready.includes(p.id) ? '✔' : p.connected ? '…' : '📵'))));
+        fill(rules, ...s.mg.rules.map(r => h('li', null, r)));
+        fill(ready, ...s.players.map(p => h('div', { class: 'r' + (s.ready.includes(p.id) ? ' ok' : ' no') },
+          avatar(p.animal, p.color, 90), h('span', null, p.name), h('small', null, s.ready.includes(p.id) ? 'pronto' : p.connected ? 'aspettiamo' : 'scollegato'))));
       });
     },
     destroy() { cancelAnimationFrame(stop); },
@@ -84,7 +86,7 @@ export function results(root, api) {
             if (!p) return null;
             return h('div', { class: 'rank' + (r.coins ? ' win' : '') }, h('span', { class: 'pl' }, r.rank ? r.rank + '°' : '–'),
               avatar(p.animal, p.color, 70), h('span', { class: 'nm' }, p.name), h('span', { class: 'sc' }, r.score),
-              r.coins ? h('span', null, `+${r.coins}🪙 🎁`) : null);
+              r.coins ? h('span', { class: 'ct' }, `+${r.coins}`, icon('coins', 40), icon('sq_item', 38)) : null);
           })),
           s.results.discarding.length ? h('h2', null, 'Qualcuno sta scegliendo cosa scartare…') : null);
       });
@@ -95,22 +97,29 @@ export function results(root, api) {
 
 export function end(root, api) {
   const changed = keyed();
-  const box = h('div', { class: 'layer center' });
-  root.append(box);
+  const box = h('div', { class: 'layer center finale' }), scene = h('canvas', { class: 'scene' });
+  root.append(scene, box);
+  const paint = () => {
+    const stage = document.getElementById('stage'), W = scene.width = stage.offsetWidth, H = scene.height = stage.offsetHeight, c = scene.getContext('2d');
+    hills(c, W, H); lights(c, W, 5, 34);
+    for (const [x, y, s] of [[.04, .94, 1.6], [.96, .95, 1.5], [.06, .3, 1.1], [.93, .26, 1.2]]) tree(c, x * W, y * H, s);
+  };
+  paint();
   sfx.fanfare();
   return {
+    resize: paint,
     update(s) {
       const byId = new Map(s.players.map(p => [p.id, p]));
       changed([s.standings, s.winners, s.players, s.host], () => {
         const winners = s.winners.map(id => byId.get(id)).filter(Boolean);
-        fill(box, h('h2', null, GAME_NAME), h('h1', { class: 'title' }, winners.length > 1 ? 'Vittoria a pari merito!' : 'Abbiamo un vincitore!'),
-          h('div', { class: 'ready' }, winners.map(p => h('div', { class: 'r', style: 'width:auto' }, avatar(p.animal, p.color, 170), h('span', { style: 'font-size:44px' }, '👑 ' + p.name)))),
+        fill(box, h('h1', { class: 'title' }, winners.length > 1 ? 'Vittoria a pari merito!' : 'Abbiamo un vincitore!'),
+          h('div', { class: 'ready' }, winners.map(p => h('div', { class: 'r', style: 'width:auto' }, icon('crown', 70), avatar(p.animal, p.color, 150), h('span', { style: 'font-size:44px' }, p.name)))),
           h('div', { class: 'ranking' }, s.standings.map((id, i) => {
             const p = byId.get(id);
             return p && h('div', { class: 'rank' + (s.winners.includes(id) ? ' win' : '') }, h('span', { class: 'pl' }, (i + 1) + '°'),
-              avatar(p.animal, p.color, 56), h('span', { class: 'nm' }, p.name), h('span', null, `🏆 ${p.trophies}`), h('span', null, `🪙 ${p.coins}`));
+              avatar(p.animal, p.color, 56), h('span', { class: 'nm' }, p.name), h('span', { class: 'ct' }, icon('trophy', 38), p.trophies), h('span', { class: 'ct' }, icon('coins', 38), p.coins));
           })),
-          s.host ? h('button', { class: 'primary', style: 'font-size:36px', onclick: () => api.send({ t: 'host', a: 'lobby' }) }, 'Nuova partita') : null);
+          s.host ? h('button', { class: 'primary big', onclick: () => api.send({ t: 'host', a: 'lobby' }) }, 'Nuova partita') : null);
       });
     },
     destroy() {},

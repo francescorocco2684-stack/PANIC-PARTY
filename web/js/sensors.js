@@ -25,7 +25,7 @@ export function sensorBar(onReady) {
   const button = h('button', { class: 'secondary', onclick: async () => {
     if (await askPermission()) { button.classList.add('hidden'); onReady?.(); }
     else set(button, 'Permesso negato: usa il tocco');
-  } }, '📱 Attiva il sensore');
+  } }, 'Attiva il sensore');
   return button;
 }
 

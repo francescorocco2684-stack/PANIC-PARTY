@@ -1,5 +1,6 @@
 import { h, set, fill, keyed } from '../dom.js';
-import { drawAnimal, label, box, finger, DEMO } from './kit.js';
+import { icon } from '../icons.js';
+import { drawAnimal, drawIcon, label, box, finger, DEMO } from './kit.js';
 import { avatar } from '../animals.js';
 
 function circle(c, players, ids, out, holder, blown, cx, cy, r, size, t) {
@@ -11,8 +12,8 @@ function circle(c, players, ids, out, holder, blown, cx, cy, r, size, t) {
     drawAnimal(c, p.animal, x, y, size, p.color);
     c.globalAlpha = 1;
     label(c, p.name, x, y + size * .75, size * .25);
-    if (id === holder) label(c, '💣', x + size * .55, y - size * .4 + Math.sin(t * 12) * 6, size * .8);
-    if (id === blown) label(c, '💥', x, y, size * 1.4);
+    if (id === holder) drawIcon(c, 'bomb', x + size * .55, y - size * .4 + Math.sin(t * 12) * 6, size * .95);
+    if (id === blown) drawIcon(c, 'boom', x, y, size * 1.7);
   });
 }
 
@@ -32,7 +33,7 @@ export default {
       raf = requestAnimationFrame(frame);
       if (!d) return;
       c.clearRect(0, 0, 1800, 880);
-      circle(c, players, d.pids, d.out, d.holder, d.blown, 900, 420, 320, 140, now / 1000);
+      circle(c, players, d.pids, d.out, d.holder, d.blown, 900, 420, 320, d.pids.length > 7 ? 114 : 140, now / 1000);
       const p = players.get(d.holder);
       label(c, d.blown !== null ? 'BOOM!' : p ? `La bomba è di ${p.name}` : '', 900, 420, 56);
     };
@@ -51,29 +52,29 @@ export default {
       update(d, { players, you }) {
         const mine = d.holder === you;
         changed([d.holder, d.serial, d.passed, d.isOut, d.alive, d.blasts], () => {
-          root.style.background = mine ? '#ff9b9b' : '';
+          document.body.style.background = mine ? '#a81f3a' : '';
           hits = d.hits || 0;
-          if (d.isOut) { set(head, 'La bomba ti è scoppiata in mano!'); return fill(body, h('div', { class: 'huge' }, '💥')); }
+          if (d.isOut) { set(head, 'La bomba ti è scoppiata in mano!'); return fill(body, icon('boom', 150)); }
           if (!mine) {
             const p = players.get(d.holder);
             set(head, p ? `La bomba è di ${p.name}` : 'BOOM!');
-            return fill(body, h('div', { class: 'huge' }, p ? '😅' : '💥'));
+            return fill(body, p ? avatar(p.animal, p.color, 130) : icon('boom', 150));
           }
           api.vibrate([200, 80, 200]);
           if (d.passed) {
-            set(head, '💣 A chi la passi?');
+            set(head, 'A chi la passi?');
             return fill(body, h('div', { class: 'list' }, d.alive.filter(id => id !== you).map(id => {
               const p = players.get(id);
               return p && h('button', { class: 'person', style: 'min-height:56px', onclick: () => api.send({ a: 'pass', to: id, s: d.serial }) }, avatar(p.animal, p.color, 36), h('span', { class: 'name' }, p.name));
             })));
           }
-          set(head, '💣 Colpisci i 3 bersagli!');
+          set(head, 'Colpisci i 3 bersagli!');
           const area = h('div', { style: 'position:relative;width:100%;height:100%;min-height:300px;touch-action:none' });
           const serial = d.serial;
           const target = i => {
             const [x, y] = d.spots[i];
             area.append(h('button', {
-              class: 'primary target', style: `position:absolute;left:calc(${x}% - 42px);top:calc(${y}% - 42px);width:84px;height:84px;border-radius:50%;font-size:32px;padding:0`,
+              class: 'accent target', style: `position:absolute;left:calc(${x}% - 42px);top:calc(${y}% - 42px);width:84px;height:84px;border-radius:50%;font-size:32px;padding:0`,
               onpointerdown: e => {
                 e.preventDefault();
                 e.currentTarget.remove();
@@ -90,7 +91,7 @@ export default {
           requestAnimationFrame(() => api.send({ a: 'seen', s: serial }));
         });
       },
-      destroy() { root.style.background = ''; },
+      destroy() { document.body.style.background = ''; },
     };
   },
 };

@@ -74,6 +74,8 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 - **Bilanciamento e tempi**: tutto in `config.py`.
 - **Tabellone**: si sceglie in Impostazioni → Mappa. Ogni file in `maps/` (caselle con `id`, posizione, `type`,
   `next`) compare da solo nel menu; `MAP` in `config.py` è quella predefinita.
+- **Aspetto**: colori in cima a `web/css/common.css` (giardino e, per i minigiochi, viola); icone in `web/js/icons.js`;
+  alberi, tendoni e lucine in `web/js/scenery.js`.
 - **Nuovo minigioco**: una classe che estende `minigames/base.py`, registrata in `minigames/__init__.py`,
   e la grafica in `web/js/mg/<id>.js` (`demo`, `tv`, `phone`). Il motore non va toccato.
 - **Domande, parole, stime**: in `minigames/data/`.

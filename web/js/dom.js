@@ -12,6 +12,7 @@ export function h(tag, attrs, ...children) {
   el.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
   return el;
 }
+export const FONT = 'Fredoka, ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
 export const clear = el => { el.textContent = ''; return el; };
 // svuota e riempie, ignorando i pezzi assenti
 export function fill(el, ...children) {

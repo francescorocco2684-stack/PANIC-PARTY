@@ -1,27 +1,38 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --ink: #2b2233; --paper: #fff8ea; --card: #ffffff; --accent: #ff7a1a; --accent2: #7a4de8;
-  --ok: #27a844; --bad: #e03a4e; --muted: #857a92; --gold: #f5b700;
-  font-family: "Trebuchet MS", "Comic Sans MS", "Segoe UI", system-ui, sans-serif;
+/* due ambienti: il giardino di sera e, nei minigiochi, il viola */
+body {
+  --ink: #0b2f2a; --ground: #14513f; --hill: #1b624c; --panel: #0b2f2a; --raise: #1a5244; --edge: #061e1a; --soft: #b4d8cb;
+  --yellow: #ffc93c; --yellow2: #c28a10; --coral: #ff6b5e; --coral2: #b53a30; --green: #4fd08a; --green2: #23895a; --red: #d8343f; --red2: #8f1c27;
+  color: #fff; background: var(--ground); overflow: hidden;
+  font-family: Fredoka, ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
 }
-body { color: var(--ink); overflow: hidden; }
-button {
-  font: inherit; font-weight: bold; border: 3px solid var(--ink); border-radius: 18px;
-  background: var(--card); color: var(--ink); padding: .7em 1em; cursor: pointer;
-  box-shadow: 0 4px 0 var(--ink); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+body[data-theme=mg] { --ground: #5636b8; --hill: #6244c6; --panel: #35208a; --raise: #5a3cc0; --edge: #23145f; --soft: #dccfff; }
+h1, h2, b { font-weight: 600; }
+button, select {
+  font: inherit; font-weight: 600; border: 0; border-radius: 20px;
+  background: var(--panel); color: #fff; padding: .7em 1em; cursor: pointer;
+  box-shadow: 0 5px 0 var(--edge); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-button:disabled { opacity: .4; cursor: default; }
-button.primary { background: var(--accent); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
-button.secondary { background: var(--accent2); color: #fff; }
-button.good { background: var(--ok); color: #fff; }
-button.danger { background: var(--bad); color: #fff; }
-.avatar { display: inline-block; vertical-align: middle; flex: none; }
-.muted { color: var(--muted); }
+button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
+button:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; }
+/* sopra un pannello scuro i pulsanti sono più chiari */
+.card button, .sheet button, .tray button, .seat button { background: var(--raise); }
+button.primary, .card button.primary, .sheet button.primary { background: var(--coral); color: var(--ink); --edge: var(--coral2); }
+button.accent, .sheet button.accent { background: var(--yellow); color: var(--ink); --edge: var(--yellow2); }
+button.secondary { background: var(--panel); }
+button.good, .sheet button.good { background: var(--green); color: var(--ink); --edge: var(--green2); }
+button.danger, .sheet button.danger { background: var(--red); color: #fff; --edge: var(--red2); }
+.avatar, .icon { display: inline-block; vertical-align: middle; flex: none; }
+.muted { color: var(--soft); }
 .hidden { display: none !important; }
+.thumb { display: block; flex: none; border-radius: 16px; background: #1b624c; }
 /* impostazioni */
-.settings { overflow-y: auto; display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; padding: 4px 4px 10px; touch-action: pan-y; overscroll-behavior: contain; }
-.settings h1 { font-size: 1.4em; text-align: center; }
-.settings h2 { font-size: 1.05em; margin-bottom: 6px; }
-.settings .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
-.settings button { font-size: .95em; }
+.settings { overflow-y: auto; display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 0; padding: 4px 4px 14px; touch-action: pan-y; overscroll-behavior: contain; scrollbar-color: var(--raise) transparent; }
+.settings h1 { font-size: 1.6em; text-align: left; }
+.settings h2 { font-size: 1.05em; margin-bottom: 8px; text-align: left; font-weight: 500; color: var(--soft); }
+.settings .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-start; }
+.settings button { font-size: .95em; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.sheet .settings button.primary { background: var(--yellow); --edge: var(--yellow2); }
+.settings .mapchip { padding: 10px 18px 10px 10px; gap: 14px; text-align: left; }
+.settings .mapchip small { display: block; font-size: .85em; font-weight: 500; }

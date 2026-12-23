@@ -1,5 +1,5 @@
 import { h, set, fill, keyed } from '../dom.js';
-import { timerBar, chip, label, box, finger, DEMO, drawAnimal } from './kit.js';
+import { INK, timerBar, chip, label, box, finger, DEMO, drawAnimal } from './kit.js';
 
 // 384400 -> 384.400
 const num = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.');
@@ -8,8 +8,8 @@ export default {
   demo(c, t) {
     label(c, '🦒', 450, 90, 120); label(c, 'Quanto è alta?', 450, 185, 36);
     const k = t % 4;
-    box(c, 300, 220, 300, 80, '#fff'); label(c, k < 1 ? '…' : k < 2 ? '8' : '8 metri', 450, 262, 44);
-    if (k > 2.6) label(c, 'Risposta: 5 metri', 450, 360, 44, '#27a844');
+    box(c, 300, 220, 300, 80, '#fff'); label(c, k < 1 ? '…' : k < 2 ? '8' : '8 metri', 450, 262, 44, INK);
+    if (k > 2.6) label(c, 'Risposta: 5 metri', 450, 360, 44, '#ffc93c');
     finger(c, 620, 280, k > 1 && k < 2.2);
   },
   tv(root) {

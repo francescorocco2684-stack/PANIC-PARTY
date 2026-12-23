@@ -1,22 +1,23 @@
 // Il telefono durante i turni: le proprie statistiche, l'inventario segreto e le azioni.
 import { h, clear, fill, keyed } from '../dom.js';
 import { avatar } from '../animals.js';
+import { icon } from '../icons.js';
 import { drawBoard, drawChest, drawTrap, fitBoard } from '../board.js';
 import { timerBar, pad } from '../mg/kit.js';
 
 export function header(state, data) {
   const me = state.players.find(p => p.id === state.you);
   if (!me) return null;
-  const status = (me.frozen ? '🧊' : '') + (me.curse ? '💀' : '') + (me.shield ? '🛡️' : '') + (me.ghost ? '👻' : '');
-  return h('div', { class: 'card me' }, avatar(me.animal, me.color, 56), h('div', { class: 'who' }, h('div', { class: 'name' }, me.name + ' ' + status),
-    h('div', { class: 'stats' }, h('span', { class: 'stat' }, `HP ${me.hp}/${data.maxHp}`), h('span', { class: 'stat' }, `🪙 ${me.coins}`), h('span', { class: 'stat' }, `🏆 ${me.trophies}`))));
+  const status = [me.frozen && 'ice', me.curse && 'curse', me.shield && 'shield', me.ghost && 'ghost'].filter(Boolean);
+  return h('div', { class: 'me' }, avatar(me.animal, me.color, 54), h('div', { class: 'name' }, me.name, status.map(s => icon(s, 28))),
+    h('div', { class: 'stats' }, h('span', { class: 'stat' }, icon('heart', 24), `${me.hp}/${data.maxHp}`), h('span', { class: 'stat' }, icon('coins', 24), me.coins), h('span', { class: 'stat' }, icon('trophy', 24), me.trophies)));
 }
 
 export function playerButtons(state, data, ids, onPick, disabledIf = () => false) {
   return h('div', { class: 'list' }, state.players.filter(p => ids.includes(p.id)).map(p => h('button', {
     class: 'person', disabled: disabledIf(p), onclick: () => onPick(p.id),
-  }, avatar(p.animal, p.color, 36), h('span', { class: 'name' }, p.name + (p.ghost ? ' 👻' : '')),
-    h('span', { class: 'stats' }, `HP ${p.hp}/${data.maxHp} · 🪙 ${p.coins}`))));
+  }, avatar(p.animal, p.color, 36), h('span', { class: 'name' }, p.name), p.ghost ? icon('ghost', 26) : null,
+    h('span', { class: 'stats' }, icon('heart', 18), `${p.hp}/${data.maxHp}`, icon('coins', 18), p.coins))));
 }
 
 export function itemGrid(data, inventory, onPick) {
@@ -24,14 +25,14 @@ export function itemGrid(data, inventory, onPick) {
     const id = inventory[i];
     if (!id) return h('div', { class: 'item empty' });
     const info = data.items[id];
-    return h('button', { class: 'item', onclick: () => onPick(id, i) }, h('span', { class: 'ico' }, info.icon), info.name);
+    return h('button', { class: 'item', onclick: () => onPick(id, i) }, icon(id, 50), info.name);
   }));
 }
 
 export function discardPanel(data, inventory, send) {
   return [h('h2', null, 'Inventario pieno'), h('p', null, 'Tocca l\'oggetto da buttare via.'),
     h('div', { class: 'list' }, inventory.map((id, i) => h('button', { class: 'person', onclick: () => send({ t: 'act', a: 'discard', index: i }) },
-      h('span', { style: 'font-size:30px' }, data.items[id].icon), h('span', { class: 'name' }, data.items[id].name + (i === inventory.length - 1 ? ' (nuovo)' : '')), h('span', null, '🗑️'))))];
+      icon(id, 38), h('span', { class: 'name' }, data.items[id].name + (i === inventory.length - 1 ? ' (nuovo)' : '')))))];
 }
 
 export default function game(root, api) {
@@ -54,13 +55,13 @@ export default function game(root, api) {
   function itemSheet(id, usable) {
     const data = api.data(), info = data.items[id];
     const me = state.players.find(p => p.id === state.you);
-    const head = [h('h1', null, `${info.icon} ${info.name}`), h('p', null, info.desc)];
+    const head = [h('div', { class: 'bigicon' }, icon(id, 92)), h('h1', null, info.name), h('p', null, info.desc)];
     if (!usable) return sheet(head);
     const use = extra => act({ a: 'use', item: id, ...extra });
     if (info.target === 'player') {
       sheet(head, h('h2', null, 'Contro chi?'), playerButtons(state, data, state.players.map(p => p.id).filter(i => i !== me.id), target => use({ target }), p => p.ghost));
     } else if (info.target === 'value') {
-      sheet(head, h('div', { class: 'values' }, [1, 2, 3, 4, 5, 6].map(value => h('button', { class: 'big primary', onclick: () => use({ value }) }, value))));
+      sheet(head, h('div', { class: 'values' }, [1, 2, 3, 4, 5, 6].map(value => h('button', { class: 'big accent', onclick: () => use({ value }) }, value))));
     } else if (info.target === 'square') {
       sheet(head, squarePicker(square => use({ square })));
     } else sheet(head, h('button', { class: 'good big', onclick: () => use({}) }, 'Usa'));
@@ -83,7 +84,7 @@ export default function game(root, api) {
         const [x, y] = view.points[p.pos];
         c.fillStyle = p.color; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(x + (p.id % 3 - 1) * 6, y - 4, view.r * .6, 0, 7); c.fill(); c.stroke();
       }
-      if (picked !== null) { c.strokeStyle = '#e03a4e'; c.lineWidth = 8; c.beginPath(); c.arc(...view.points[picked], view.r * 1.5, 0, 7); c.stroke(); }
+      if (picked !== null) { c.strokeStyle = '#ffc93c'; c.lineWidth = 9; c.beginPath(); c.arc(...view.points[picked], view.r * 1.5, 0, 7); c.stroke(); }
     }
     canvas.addEventListener('pointerdown', e => {
       const box = canvas.getBoundingClientRect();
@@ -100,7 +101,7 @@ export default function game(root, api) {
   function arrow(from, to) {
     const b = api.data().board;
     const angle = Math.atan2(b[to].y - b[from].y, b[to].x - b[from].x);
-    return h('span', { style: `display:inline-block;transform:rotate(${angle}rad)` }, '➜');
+    return h('span', { style: `display:inline-block;transform:rotate(${angle}rad)` }, icon('arrow', 78));
   }
 
   function render() {
@@ -110,29 +111,28 @@ export default function game(root, api) {
     if (!me) return body.append(h('div', { class: 'grow' }, h('h2', null, 'Partita in corso'), h('p', null, 'Potrai giocare alla prossima.')));
     const mine = turn.pid === state.you;
     const current = state.players.find(p => p.id === turn.pid);
-    const inventory = (usable) => [h('h2', null, 'I tuoi oggetti'), itemGrid(data, me.inventory, id => itemSheet(id, usable))];
+    const inventory = (usable, title = 'I tuoi oggetti') => [h('div', { class: 'tray' }, h('h2', null, title), itemGrid(data, me.inventory, id => itemSheet(id, usable)))];
     if (me.mustDiscard) return body.append(...discardPanel(data, me.inventory, api.send));
     if (mine && turn.busy) body.append(h('div', { class: 'grow' }, h('h2', null, 'Guarda la TV…')), ...inventory(false));
     else if (mine && turn.step === 'action') {
       const usable = !turn.itemUsed;
       body.append(h('h1', null, 'Tocca a te!'), h('div', { class: 'grow' },
-        h('button', { class: 'secondary big', disabled: !usable || !me.inventory.length, onclick: () => sheet(h('h2', null, 'Quale oggetto?'), itemGrid(data, me.inventory, id => itemSheet(id, true))) }, turn.itemUsed ? 'Oggetto usato' : 'Usa oggetto'),
-        h('button', { class: 'primary big', style: 'min-height:130px;font-size:32px', onclick: () => act({ a: 'roll' }) }, '🎲 Lancia il dado')),
-        ...inventory(usable));
+        h('button', { class: 'accent roll', onclick: () => act({ a: 'roll' }) }, icon('die', 128), 'Lancia il dado')),
+        ...inventory(usable, !me.inventory.length ? 'Nessun oggetto per ora' : usable ? 'Vuoi usare un oggetto prima?' : 'Oggetto già usato'));
     } else if (mine && turn.step === 'choice') {
       const from = current.pos;
       body.append(h('h1', null, 'Da che parte?'), h('div', { class: 'grow' }, h('div', { class: 'arrows' },
-        turn.choices.map(square => h('button', { class: 'primary', 'data-square': square, onclick: () => act({ a: 'choose', square }) }, arrow(from, square)))),
+        turn.choices.map(square => h('button', { class: 'accent', 'data-square': square, onclick: () => act({ a: 'choose', square }) }, arrow(from, square)))),
         h('p', { class: 'muted' }, 'Sulla TV le due strade lampeggiano.')));
     } else if (mine && turn.step === 'duel') {
-      body.append(h('h1', null, '⚔️ Chi sfidi?'), h('p', null, 'Il vincitore ruba 5 monete allo sconfitto.'), playerButtons(state, data, turn.choices, target => act({ a: 'duel', target })));
+      body.append(h('h1', null, 'Chi sfidi?'), h('p', null, 'Il vincitore ruba 5 monete allo sconfitto.'), playerButtons(state, data, turn.choices, target => act({ a: 'duel', target })));
     } else {
-      body.append(h('div', { class: 'grow' }, current && avatar(current.animal, current.color, 90),
+      body.append(h('div', { class: 'grow' }, current && avatar(current.animal, current.color, 130),
         h('h2', null, current ? (mine ? 'Il tuo turno' : `Turno di ${current.name}`) : 'Un attimo…')), ...inventory(false));
     }
-    if (state.host && !mine && current) body.append(h('div', { class: 'host row' },
-      h('button', { class: 'small', onclick: () => api.send({ t: 'host', a: 'skip' }) }, '⏭ Salta il turno'),
-      h('button', { class: 'small', onclick: () => sheet(h('h2', null, `Togliere ${current.name}?`), h('button', { class: 'danger big', onclick: () => { close(); api.send({ t: 'host', a: 'remove', pid: current.id }); } }, 'Togli dalla partita')) }, '✖ Togli')));
+    if (state.host && !mine && current) body.querySelector('.tray').before(h('div', { class: 'row', style: 'flex:none' },
+      h('button', { class: 'small', onclick: () => api.send({ t: 'host', a: 'skip' }) }, 'Salta il turno'),
+      h('button', { class: 'small', onclick: () => sheet(h('h2', null, `Togliere ${current.name}?`), h('button', { class: 'danger big', onclick: () => { close(); api.send({ t: 'host', a: 'remove', pid: current.id }); } }, 'Togli dalla partita')) }, 'Togli')));
   }
 
   function duel() {
@@ -170,7 +170,7 @@ function duelController(root, api) {
     api.send({ t: 'mg', d: greenAt ? { a: 'press', ms: Math.round((performance.now() - greenAt) * api.speed()) } : { a: 'press', early: true } });
     button.textContent = greenAt ? 'Fatto!' : 'Troppo presto!';
   }, 'danger');
-  const el = h('div', { class: 'screen' }, h('h1', null, '⚔️ Duello!'), info, button);
+  const el = h('div', { class: 'screen' }, h('h1', null, 'Duello!'), info, button);
   root.append(el);
   return {
     update(d, you) {
@@ -179,7 +179,7 @@ function duelController(root, api) {
         requestAnimationFrame(() => { greenAt = performance.now(); });
         button.className = 'pad good'; button.textContent = 'ORA!'; api.vibrate(60);
       }
-      if (d.done) button.textContent = d.winner === null ? 'Pari!' : d.winner === you ? '🏆 Hai vinto!' : 'Hai perso';
+      if (d.done) button.textContent = d.winner === null ? 'Pari!' : d.winner === you ? 'Hai vinto!' : 'Hai perso';
     },
     destroy() { el.remove(); },
   };

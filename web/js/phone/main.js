@@ -26,6 +26,7 @@ const api = {
   vibrate: pattern => { try { navigator.vibrate?.(pattern); } catch { /* non disponibile */ } },
 };
 
+const theme = p => ['prelobby', 'minigame', 'results'].includes(p) ? 'mg' : 'garden';
 function show(state) {
   last = state;
   if (state.phase !== 'lobby' && !data) return;     // aspetta la mappa
@@ -33,6 +34,7 @@ function show(state) {
     current?.destroy();
     clear(app);
     currentKey = state.phase;
+    document.body.dataset.theme = theme(state.phase);
     current = screens[state.phase](app, api);
   }
   current.update(state);
