@@ -222,6 +222,34 @@ def test_freezing_is_timed_with_the_tv():
     assert freeze["pid"] == 3 - me and freeze["at"] == int((50 + config.EVENT_PAUSE) * 1000)     # dopo l'oggetto in TV
 
 
+def test_phone_scenes_know_what_happened_and_when():
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    b = join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "start"})
+    match, game = room.match, room.match.game
+    clock.t = match.busy_until = 50.0
+    me = game.current
+    thief, robbed = (a, b) if me == a.pid else (b, a)
+    game.players[me].inventory, game.players[robbed.pid].inventory = ["thief"], ["potion"]
+    game.use_item(me, "thief", target=robbed.pid)
+    match._after()
+    after_item = int((50 + config.EVENT_PAUSE) * 1000)
+    for conn, scene in ((thief, "loot"), (robbed, "robbed")):
+        note, = [e for e in last(conn, "events")["list"] if e["k"] == "private"]
+        assert (note["fx"], note["item"], note["at"]) == (scene, "potion", after_item)
+    # lo scudo para la bomba mentre in TV arriva, e dice che cosa ha parato
+    clock.t = match.busy_until = 90.0
+    game._reset_turn()
+    victim = game.players[robbed.pid]
+    victim.shield, game.players[me].inventory = True, ["bomb"]
+    game.use_item(me, "bomb", target=robbed.pid)
+    match._after()
+    parry, = [e for e in last(robbed, "events")["list"] if e["k"] == "blocked"]
+    assert parry["cause"] == "bomb"
+    assert 90 + config.EVENT_PAUSE < parry["at"] / 1000 < 90 + config.EVENT_PAUSE + config.BOMB_TIME
+
+
 def test_host_commands_during_the_match():
     room, clock = make_room()
     a = join(room, "Ada", "gatto", "#e6394a")

@@ -1,15 +1,14 @@
 // Gli effetti sul telefono di chi li subisce (il ghiaccio sta in frost.js): esplosione, sabbiata,
-// tagliola, monete che scappano, pozione; più nebbia della maledizione e colori spenti del fantasma.
+// tagliola, monete che scappano, pozione (gli altri in scenes.js); più nebbia della maledizione e colori spenti del fantasma.
 import { h, FONT } from '../dom.js';
 import { icon } from '../icons.js';
 import { coin, jaws } from '../effects.js';
+import { SCENES as MORE, clamp, rnd, disc, star } from './scenes.js';
 
-const TAU = Math.PI * 2, clamp = k => Math.max(0, Math.min(1, k)), rnd = i => (Math.sin(i * 127.1) * 43758.5453 % 1 + 1) % 1;
-const disc = (c, x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.fill(); };
-const star = (c, x, y, r, spikes, turn, color) => { c.fillStyle = color; c.beginPath(); for (let i = 0; i < spikes * 2; i++) { const a = turn + i * Math.PI / spikes, d = r * (i % 2 ? .62 : 1 + .12 * Math.sin(i * 5)); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.fill(); };
+const TAU = Math.PI * 2;
 
 // ognuno: durata, ritardo (il momento in cui colpisce in TV), vibrazione, disegno all'istante t
-const SCENES = {
+const SCENES = { ...MORE,
   boom: { dur: 1.7, vibrate: [300, 60, 200, 60, 120], shake: .8, draw(c, W, H, t, dur) {
     const grow = 1 - (1 - clamp(t / .22)) ** 3, out = clamp((t - 1.15) / (dur - 1.15)), R = Math.min(W, H) * .62 * grow * (1 + out * .25);
     c.globalAlpha = 1 - out;
@@ -46,18 +45,31 @@ const SCENES = {
 };
 
 export function createEffects({ later, speed, vibrate, app }) {
+  let moving = null;        // l'effetto che sta scuotendo o girando la schermata: solo l'ultimo
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const centre = sel => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r?.width ? [r.left + r.width / 2, r.top + r.height / 2, r.width] : null; };
+  // il contatore toccato dall'effetto fa un saltello o trema
+  function nudge(name, kind) {
+    const el = document.querySelector(`.me [data-stat="${name}"]`);
+    if (!el || still.matches) return;
+    el.animate(kind === 'shake' ? [-5, 5, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })) : [{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 420 / speed(), delay: (kind === 'hop' ? 380 : 0) / speed() });
+  }
   function play(e) {
-    const scene = SCENES[e.k];
+    const scene = SCENES[e.k], total = typeof scene.dur === 'function' ? scene.dur(e) : scene.dur;
+    if (e.k === 'coins') { e.spot = centre('.me [data-stat="coins"]'); nudge('coins', e.amount > 0 ? 'hop' : 'shake'); }
+    if (e.k === 'damage') nudge('heart', 'shake');
+    if (e.k === 'heal') nudge('heart', 'hop');
+    if (e.k === 'blocked') e.face = centre('.me .face');
     const k = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight, el = h('canvas', { class: 'fx', 'data-fx': e.k }), c = el.getContext('2d');
     el.width = W * k; el.height = H * k; document.body.append(el);
-    setTimeout(() => vibrate(scene.vibrate), (scene.wait || 0) * 1000 / speed());
+    setTimeout(() => vibrate(typeof scene.vibrate === 'function' ? scene.vibrate(e) : scene.vibrate), (scene.wait || 0) * 1000 / speed());
+    if (!scene.small) { moving = el; app.style.transform = ''; }
     const start = performance.now();
     const frame = () => {
       const t = (performance.now() - start) / 1000 * speed(), shake = still.matches ? 0 : (scene.shake || 0) - Math.max(0, t - (scene.wait || 0));
-      if (t >= scene.dur) { app.style.transform = ''; return el.remove(); }
-      app.style.transform = shake > 0 && t >= (scene.wait || 0) ? `translate(${(Math.random() - .5) * 26 * shake}px, ${(Math.random() - .5) * 26 * shake}px) rotate(${(Math.random() - .5) * 2.4 * shake}deg)` : '';
-      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H); c.save(); scene.draw(c, W, H, t, scene.dur, e); c.restore();
+      if (t >= total) { if (moving === el) { moving = null; app.style.transform = ''; } return el.remove(); }
+      if (moving === el) app.style.transform = scene.move ? (still.matches ? '' : scene.move(t, total, e)) : shake > 0 && t >= (scene.wait || 0) ? `translate(${(Math.random() - .5) * 26 * shake}px, ${(Math.random() - .5) * 26 * shake}px) rotate(${(Math.random() - .5) * 2.4 * shake}deg)` : '';
+      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H); c.save(); scene.draw(c, W, H, t, total, e); c.restore();
       requestAnimationFrame(frame);
     };
     frame();
@@ -71,10 +83,14 @@ export function createEffects({ later, speed, vibrate, app }) {
     fog.classList.toggle('away', !show);
     if (strong) { fog.classList.remove('strong'); void fog.offsetWidth; fog.classList.add('strong'); }
   }
-  let state = { curse: false, show: false };
+  let state = { curse: false, show: false }, guard = 0;
 
   return {
-    handles: kind => kind in SCENES || kind === 'cursed',
+    handles: kind => kind === 'cursed' || (kind in SCENES && !(kind in MORE)),
+    // le scene nuove non coprono mai un minigioco o un duello
+    show(kind, e) { later(e.at, () => { if (state.show) play({ ...e, k: kind }); }); },
+    // la bollicina attorno alla faccina resta finché il colpo non arriva davvero
+    parry(e) { guard++; app.classList.add('shielded'); later(e.at, () => { guard--; if (!guard) app.classList.remove('shielded'); if (state.show) play(e); }); },
     hit(e) {
       if (e.k === 'trap' && e.blocked) return;
       if (e.k === 'cursed') { waiting++; later(e.at, () => { waiting--; vibrate([120, 80, 120, 80, 120]); curse(true, true, true); }); return; }
@@ -85,6 +101,9 @@ export function createEffects({ later, speed, vibrate, app }) {
       state = { curse: !!me?.curse, show };
       if (!waiting) curse(state.curse, show);
       app.classList.toggle('faded', !!me?.ghost && show);
+      if (!guard) app.classList.toggle('shielded', !!me?.shield);
+      // ghiaccio e maledizione insieme: comanda il ghiaccio, la nebbia resta sotto e aspetta
+      document.body.classList.toggle('iced', !!me?.frozen);
     },
   };
 }

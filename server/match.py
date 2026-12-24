@@ -18,9 +18,12 @@ NOTABLE = {"item", "trap", "trophy", "teleport", "event", "frozen",
            "blocked", "found", "duel_won", "duel_draw", "chest", "cannon", "glitch",
            "treasure", "door", "blackhole", "eruption", "magnet", "skipped"}
 # eventi mostrati anche sul telefono di chi li subisce, nel momento in cui passano in TV
-TIMED = {"death", "glitch", "freeze", "frozen", "boom", "sand", "trap", "magnet", "potion", "cursed"}
+TIMED = {"death", "glitch", "freeze", "frozen", "boom", "sand", "trap", "magnet", "potion", "cursed",
+         "event", "blocked", "teleport", "private", "treasure", "door", "slide", "eruption", "blackhole",
+         "trophy", "coins", "damage", "heal"}
 # il colpo arriva un po' prima che finisca l'animazione della TV: (evento, anticipo)
 EARLY = {"boom": config.BOMB_TIME * 0.34, "sand": config.EVENT_PAUSE * 0.25}
+PARRY = {"bomb": "boom", "cannon": "sand"}
 DICE_TIME = 1.3
 
 
@@ -88,7 +91,9 @@ class Match:
             return
         for event in events:
             if event["k"] in TIMED:
-                event["at"] = ms(start - EARLY.get(event["k"], 0))
+                # lo scudo sul telefono para mentre il colpo arriva in TV
+                kind = PARRY.get(event.get("cause")) if event["k"] == "blocked" else event["k"]
+                event["at"] = ms(start - EARLY.get(kind, 0))
             start += self._animation([event])
         public = [e for e in events if e["k"] != "private"]
         for conn in self.room.conns:

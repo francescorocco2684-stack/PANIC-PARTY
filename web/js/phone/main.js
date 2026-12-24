@@ -69,6 +69,26 @@ function gameOver(e) {
   };
   frame();
 }
+const player = id => last?.players.find(p => p.id === id);
+// le cose da mostrare su questo telefono, anche quando le ha causate un altro: [scena, dettagli]
+function scene(e) {
+  const you = last?.you, me = player(you), mine = e.pid === you;
+  if (!me) return null;
+  if (e.k === 'private') return e.fx ? [e.fx, {}] : null;
+  if (e.k === 'event') return mine || e.type === 'party' ? [e.type, {}] : null;
+  if (e.k === 'teleport') {
+    if (!(you in e.moves)) return null;
+    return e.tornado ? ['tornado', {}] : ['swap', { me, other: player(+Object.keys(e.moves).find(id => +id !== you)) }];
+  }
+  if (!mine) return null;
+  if (e.k === 'blackhole') return ['blackhole', { me, other: player(e.target) }];
+  if (e.k === 'slide') return ['slide', { me, slideTime: data.slideTime }];
+  if (e.k === 'eruption') return ['crater', {}];
+  if (e.k === 'damage') return e.cause === 'lava' ? ['lava', {}] : e.cause === 'square' ? ['damage', {}] : null;
+  // monete e cure hanno la loro scena solo quando non fanno già parte di una più grande
+  if (e.k === 'coins' || e.k === 'heal') return e.cause && e.amount ? [e.k, {}] : null;
+  return ['treasure', 'door', 'trophy'].includes(e.k) ? [e.k, {}] : null;
+}
 function glitch() { app.classList.add('glitching'); api.vibrate([40, 40, 40, 40, 40]); setTimeout(() => app.classList.remove('glitching'), 1200); }
 const frost = createFrost({ later, speed: () => net.speed(), vibrate: api.vibrate });
 const fx = createEffects({ later, speed: () => net.speed(), vibrate: api.vibrate, app });
@@ -80,7 +100,11 @@ const net = connect({
   onMessage: msg => {
     if (msg.t === 'static') { data = msg; if (last) show(last); }
     else if (msg.t === 'events') for (const e of msg.list) {
-      if (e.k === 'private') api.toast(e.text, 4000);
+      const extra = scene(e);
+      if (extra) fx.show(extra[0], { ...e, ...extra[1] });
+      if (e.k === 'private') e.fx ? later(e.at, () => api.toast(e.text, 4000)) : api.toast(e.text, 4000);
+      else if (extra) continue;
+      else if (e.pid === last?.you && e.k === 'blocked') fx.parry(e);
       else if (e.pid === last?.you && e.k === 'death') later(e.at, () => gameOver(e));
       else if (e.pid === last?.you && e.k === 'glitch') later(e.at, glitch);
       else if (e.pid === last?.you && e.k === 'freeze') frost.hit(e.at);

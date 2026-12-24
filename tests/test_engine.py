@@ -901,3 +901,24 @@ def test_only_the_victims_get_the_phone_effects():
     game.players[2].coins = 3
     game.use_item(1, "magnet", target=2)
     assert next(e for e in game.drain() if e["k"] == "magnet") == {"k": "magnet", "pid": 2, "to": 1, "amount": 3}
+
+
+def test_events_tell_what_really_changed():
+    """Il telefono scrive quanto si è perso o guadagnato davvero."""
+    for kind, value, coins, hp, expected in (("hole", -5, 2, 20, 2), ("picnic", 8, 0, 29, 1), ("rain", 8, 0, 20, 8)):
+        game = make(max_hp=30)
+        player = game.players[1]
+        player.coins, player.hp = coins, hp
+        game.rng.choices = lambda *a, **k: [(kind, value, 1)]
+        game._random_event(player)
+        event = next(e for e in game.events if e["k"] == "event")
+        assert event["amount"] == expected
+
+
+def test_small_effects_only_without_a_bigger_one():
+    game = make()
+    player = game.players[1]
+    player.hp -= 10
+    game.heal(player, 3)
+    game.heal(player, 3, "square")
+    assert [e["cause"] for e in game.events if e["k"] == "heal"] == [None, "square"]

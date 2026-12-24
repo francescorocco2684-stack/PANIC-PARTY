@@ -138,15 +138,16 @@ class Game:
         self.emit("death", pid=player.id, lost=lost, to=player.pos, cause=cause)
         return True
 
-    def heal(self, player, amount):
+    def heal(self, player, amount, cause=None):
+        """`cause`: solo se la cura non fa già parte di un effetto più grande."""
         gained = min(amount, self.max_hp - player.hp)
         player.hp += gained
-        self.emit("heal", pid=player.id, amount=gained)
+        self.emit("heal", pid=player.id, amount=gained, cause=cause)
 
-    def add_coins(self, player, amount):
+    def add_coins(self, player, amount, cause=None):
         amount = max(amount, -player.coins)
         player.coins += amount
-        self.emit("coins", pid=player.id, amount=amount)
+        self.emit("coins", pid=player.id, amount=amount, cause=cause)
 
     # ---------------------------------------------------------------- oggetti
     def use_item(self, pid, item, target=None, square=None, value=None):
@@ -179,7 +180,7 @@ class Game:
             return
         if item == "bomb":         # vola anche contro uno scudo, che poi la para
             self.emit("bomb", pid=pid, target=victim.id, blocked=victim.shield)
-        if victim and self._blocked(victim):
+        if victim and self._blocked(victim, item):
             return
         if item == "ice":
             victim.frozen = True
@@ -188,7 +189,7 @@ class Game:
             stolen = min(config.MAGNET_COINS, victim.coins)
             self.emit("magnet", pid=victim.id, to=player.id, amount=stolen)
             self.add_coins(victim, -stolen)
-            self.add_coins(player, stolen)
+            self.add_coins(player, stolen, "magnet")
         elif item == "rocket":
             self.rocket = True
         elif item == "swap":
@@ -217,11 +218,12 @@ class Game:
             victim.curse = config.CURSE_TURNS
             self.emit("cursed", pid=victim.id)
 
-    def _blocked(self, victim):
+    def _blocked(self, victim, cause):
+        """`cause`: il colpo parato, da mostrare sul telefono."""
         if not victim.shield:
             return False
         victim.shield = False
-        self.emit("blocked", pid=victim.id)
+        self.emit("blocked", pid=victim.id, cause=cause)
         return True
 
     def can_trap(self, square):
@@ -237,7 +239,7 @@ class Game:
         self.damage(victim, config.BOMB_DAMAGE, "bomb")
         for other in near:
             # lo scudo non ferma lo schizzo della propria bomba
-            if other is not thrower and self._blocked(other):
+            if other is not thrower and self._blocked(other, "bomb"):
                 continue
             if other is not thrower:
                 self.emit("boom", pid=other.id)
@@ -245,17 +247,17 @@ class Game:
 
     def _steal(self, thief, victim):
         if not victim.inventory:
-            self.emit("private", to=thief.id, text="Aveva le tasche vuote!")
+            self.emit("private", to=thief.id, text="Aveva le tasche vuote!", fx="loot", item=None)
             return
         item = victim.inventory.pop(self.rng.randrange(len(victim.inventory)))
         thief.inventory.append(item)      # c'è sempre posto: il Ladro è appena uscito
         name = ITEMS[item]["name"]
-        self.emit("private", to=thief.id, text=f"Hai rubato: {name}")
-        self.emit("private", to=victim.id, text=f"Ti hanno rubato: {name}")
+        self.emit("private", to=thief.id, text=f"Hai rubato: {name}", fx="loot", item=item)
+        self.emit("private", to=victim.id, text=f"Ti hanno rubato: {name}", fx="robbed", item=item)
 
     def _tornado(self, user):
         moving = [p for p in self.players.values()
-                  if p is user or (not p.ghost and not self._blocked(p))]
+                  if p is user or (not p.ghost and not self._blocked(p, "tornado"))]
         squares = [p.pos for p in moving]
         self.rng.shuffle(squares)
         for p, square in zip(moving, squares):
@@ -326,7 +328,7 @@ class Game:
         """Scatta la trappola sotto i piedi; True se manda alla partenza."""
         self.traps.discard(player.pos)
         self.emit("trap", pid=player.id, square=player.pos, blocked=player.shield)
-        return not self._blocked(player) and self.damage(player, config.TRAP_DAMAGE, "trap")
+        return not self._blocked(player, "trap") and self.damage(player, config.TRAP_DAMAGE, "trap")
 
     def _land(self, player):
         if player.pos in self.lava and not player.ghost:      # la lava copre la casella
@@ -334,11 +336,11 @@ class Game:
             return
         kind = self.board.types[player.pos]
         if kind == "coins":
-            self.add_coins(player, config.SQUARE_COINS)
+            self.add_coins(player, config.SQUARE_COINS, "square")
         elif kind == "damage":
             self.damage(player, config.SQUARE_DAMAGE, "square")
         elif kind == "heal":
-            self.heal(player, config.SQUARE_HEAL)
+            self.heal(player, config.SQUARE_HEAL, "square")
         elif kind == "event":
             self._random_event(player)
         elif kind == "item":
@@ -383,7 +385,8 @@ class Game:
 
     def _dig(self, player):
         crab = self.rng.random() >= config.TREASURE_ODDS
-        self.emit("treasure", pid=player.id, crab=crab)
+        self.emit("treasure", pid=player.id, crab=crab,
+                  amount=config.CRAB_DAMAGE if crab else config.TREASURE_COINS)
         if crab:
             self.damage(player, config.CRAB_DAMAGE, "crab")
         else:
@@ -470,7 +473,7 @@ class Game:
         self.choices = []
         victim = self.players[target]
         self.emit("cannon", pid=player.id, target=target)
-        if not self._blocked(victim):
+        if not self._blocked(victim, "cannon"):
             self.emit("sand", pid=victim.id)
             self.add_coins(victim, -config.CANNON_COINS)
             self.damage(victim, config.CANNON_DAMAGE, "cannon")
@@ -493,7 +496,9 @@ class Game:
     def _random_event(self, player):
         events = config.SQUARE_EVENTS
         kind, value, _ = self.rng.choices(events, weights=[e[2] for e in events])[0]
-        self.emit("event", pid=player.id, type=kind, value=value)
+        # quanto cambia davvero: non si perdono monete che non si hanno, né si superano gli HP massimi
+        amount = {"hole": min(-value, player.coins), "picnic": min(value, self.max_hp - player.hp)}.get(kind, abs(value))
+        self.emit("event", pid=player.id, type=kind, value=value, amount=amount)
         if kind in ("rain", "hole"):
             self.add_coins(player, value)
         elif kind == "lightning":
@@ -521,8 +526,8 @@ class Game:
             loser = pair[1] if winner == pair[0] else pair[0]
             stolen = min(config.DUEL_STEAL, self.players[loser].coins)
             self.emit("duel_won", pid=winner, loser=loser, coins=stolen)
-            self.add_coins(self.players[loser], -stolen)
-            self.add_coins(self.players[winner], stolen)
+            self.add_coins(self.players[loser], -stolen, "duel")
+            self.add_coins(self.players[winner], stolen, "duel")
         else:
             self.emit("duel_draw")
         self.choices = []
