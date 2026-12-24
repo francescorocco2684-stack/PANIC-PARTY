@@ -45,7 +45,8 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Disegna e indovina: dura quanto i turni di disegno (fino a circa 6 minuti con 10 giocatori).
   Con risposta "quasi giusta" l'avviso va solo a chi l'ha scritta, non in TV.
 - Pallina: i bit delle pareti, il labirinto e la fisica sono calcolati dal server; il telefono manda solo
-  l'inclinazione. Il joystick, mentre lo si tocca, prevale sul sensore.
+  l'inclinazione. Il joystick, mentre lo si tocca, prevale sul sensore. Il labirinto è 14x18 (prima 7x9, troppo
+  facile): il percorso medio è oltre 3 volte più lungo e mai sotto le 90 caselle, quindi il tempo massimo passa da 60 a 120 secondi.
 - Scuoti la bottiglia: c'è un tetto alla velocità di riempimento, per non premiare chi manda messaggi finti.
 - A occhio e croce: punteggio sull'errore in percentuale, con un massimo per domanda; chi non risponde prende il
   massimo. Per questo niente anni fra le domande: sbagliare di un secolo peserebbe pochissimo.

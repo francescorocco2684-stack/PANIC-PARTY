@@ -20,11 +20,19 @@ class TiltBall(Minigame):
 
     def start(self, now):
         self.end = now + config.BALL_DURATION
-        self.maze = Maze(config.BALL_COLS, config.BALL_ROWS, self.rng)
+        self.maze = max(self._mazes(), key=lambda m: min(m.to_goal[(0, 0)], config.BALL_MIN_PATH))
         self.balls = {p: [0.5, 0.5, 0.0, 0.0] for p in self.pids}
         self.tilt = {p: (0.0, 0.0) for p in self.pids}
         self.finished = {}
         self.begin = self.last = now
+
+    def _mazes(self):
+        """Prova finché l'uscita è abbastanza lontana."""
+        for _ in range(20):
+            maze = Maze(config.BALL_COLS, config.BALL_ROWS, self.rng)
+            yield maze
+            if maze.to_goal[(0, 0)] >= config.BALL_MIN_PATH:
+                return
 
     def handle(self, pid, data, now):
         if data.get("a") != "tilt":

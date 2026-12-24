@@ -320,6 +320,19 @@ def test_tilting_moves_only_your_own_ball():
     assert after[1] != before[1] and after[2] == before[2]
 
 
+def test_the_big_maze_can_be_finished_in_time():
+    from tools.bot_inputs import tilt_ball
+    for seed in range(8):
+        game, rng, memory, now = make("tilt_ball", 2, seed), random.Random(seed), {}, 100.0
+        assert game.maze.to_goal[(0, 0)] >= config.BALL_MIN_PATH
+        while not game.done:
+            now += 0.05
+            for data in tilt_ball(game.phone_state(1), None, memory, rng):
+                game.handle(1, data, now)
+            game.tick(now)
+        assert 1 in game.finished and game.ranking() == [[1], [2]]
+
+
 def test_shaking_faster_fills_the_bottle_first():
     game = make("shake_bottle", 2)
     now = 100.0

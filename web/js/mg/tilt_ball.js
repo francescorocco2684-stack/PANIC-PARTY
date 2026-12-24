@@ -2,6 +2,10 @@ import { h, set, fill, keyed } from '../dom.js';
 import { INK, drawIcon, timerBar, chip, label, box, finger, drawAnimal } from './kit.js';
 import { sensorBar, watchTilt } from '../sensors.js';
 
+// lato del joystick: più piccolo sui telefoni bassi, così non copre il labirinto
+// (dvh conta anche la barra del browser; chi non lo conosce usa vh)
+const SIDE = 'clamp(104px, 23vh, 150px)';
+
 // `walls`: per ogni casella i bit N=1, E=2, S=4, O=8
 function drawMaze(c, cols, rows, walls, x0, y0, k) {
   c.fillStyle = '#fbf3de'; c.fillRect(x0, y0, cols * k, rows * k);
@@ -30,18 +34,18 @@ export default {
     c.save(); c.translate(780, 200); c.rotate(Math.sin(t * 2) * .35); drawIcon(c, 'phone', 0, 0, 200); c.restore();
   },
   tv(root) {
-    const canvas = h('canvas', { width: 560, height: 720 });
+    const canvas = h('canvas', { width: 700, height: 890 });
     const list = h('div', { style: 'display:flex;flex-direction:column;gap:10px;width:900px' });
     root.append(h('div', { style: 'display:flex;gap:60px;align-items:center' }, canvas, list));
     const c = canvas.getContext('2d');
     return {
       update(d, { players }) {
-        const k = 76;
-        c.clearRect(0, 0, 560, 720);
-        drawMaze(c, d.cols, d.rows, d.maze, 14, 18, k);
+        const k = Math.min(672 / d.cols, 864 / d.rows);
+        c.clearRect(0, 0, 700, 890);
+        drawMaze(c, d.cols, d.rows, d.maze, 14, 13, k);
         for (const id of d.pids) {
           const p = players.get(id), b = d.balls[id];
-          if (p && b) drawAnimal(c, p.animal, 14 + b[0] * k, 18 + b[1] * k, k * .55, p.color);
+          if (p && b) drawAnimal(c, p.animal, 14 + b[0] * k, 13 + b[1] * k, k * .85, p.color);
         }
         fill(list, d.pids.map(id => {
           const p = players.get(id);
@@ -59,9 +63,9 @@ export default {
   },
   phone(root, api) {
     const bar = timerBar(api), head = h('p', null, 'Porta la pallina alla bandierina');
-    const canvas = h('canvas', { width: 490, height: 630, class: 'fit', style: 'max-height:46vh' });
+    const canvas = h('canvas', { width: 980, height: 1260, class: 'fit', style: ['vh', 'dvh'].map(u => `max-height:min(56${u}, calc(100${u} - 175px - ${SIDE}))`).join(';') });
     const knob = h('div', { style: 'position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#ffc93c;box-shadow:0 5px 0 #c28a10;pointer-events:none' });
-    const stick = h('div', { class: 'stick', style: 'position:relative;width:170px;height:170px;border-radius:50%;background:#35208a;touch-action:none;flex:none' }, knob);
+    const stick = h('div', { class: 'stick', style: `position:relative;width:${SIDE};height:${SIDE};border-radius:50%;background:#35208a;touch-action:none;flex:none` }, knob);
     let tilt = [0, 0], touch = null, stopTilt = null, raf = 0, d = null, me = null, shown = null, lastSent = 0, sentZero = false;
     const sensor = sensorBar(() => { stopTilt?.(); stopTilt = watchTilt((x, y) => { tilt = [x, y]; }); });
     root.append(bar.el, head, canvas, h('div', { class: 'grow' }, stick, sensor));
@@ -73,7 +77,7 @@ export default {
       const len = Math.hypot(x, y);
       if (len > 1) { x /= len; y /= len; }
       touch = [x, y];
-      knob.style.transform = `translate(${x * 52}px, ${y * 52}px)`;
+      knob.style.transform = `translate(${x * r.width * .3}px, ${y * r.width * .3}px)`;
     }
     const release = () => { touch = null; knob.style.transform = ''; };
     stick.addEventListener('pointerdown', e => { e.preventDefault(); stick.setPointerCapture?.(e.pointerId); move(e); });
@@ -91,10 +95,10 @@ export default {
         api.send({ a: 'tilt', x: +x.toFixed(2), y: +y.toFixed(2) });
       }
       shown = shown ? [shown[0] + (d.x - shown[0]) * .4, shown[1] + (d.y - shown[1]) * .4] : [d.x, d.y];
-      const k = 68;
-      c.clearRect(0, 0, 490, 630);
-      drawMaze(c, d.cols, d.rows, d.maze, 7, 9, k);
-      if (me) drawAnimal(c, me.animal, 7 + shown[0] * k, 9 + shown[1] * k, d.r * 2 * k * 1.1, me.color);
+      const k = Math.min(952 / d.cols, 1224 / d.rows);
+      c.clearRect(0, 0, 980, 1260);
+      drawMaze(c, d.cols, d.rows, d.maze, 14, 18, k);
+      if (me) drawAnimal(c, me.animal, 14 + shown[0] * k, 18 + shown[1] * k, d.r * 2 * k * 1.3, me.color);
     };
     raf = requestAnimationFrame(frame);
     return {

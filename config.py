@@ -154,9 +154,10 @@ REFLEX_PAUSE = 2.0
 REFLEX_MIN_MS = 80
 REFLEX_LAG_MS = 1500         # ritardo di rete massimo accettato
 
-BALL_DURATION = 60
-BALL_COLS = 7
-BALL_ROWS = 9
+BALL_DURATION = 120
+BALL_COLS = 14
+BALL_ROWS = 18
+BALL_MIN_PATH = 90           # caselle fino all'uscita: evita i labirinti facili per caso
 BALL_ACCEL = 14.0            # caselle/s^2 a inclinazione massima
 BALL_FRICTION = 2.5
 BALL_MAX_SPEED = 5.0
