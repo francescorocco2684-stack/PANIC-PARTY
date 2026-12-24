@@ -23,7 +23,7 @@ export function duelStage(root, api) {
     })));
     const frame = t => {
       raf = requestAnimationFrame(frame);
-      ctx.clearRect(0, 0, 900, 420); ctx.save(); module?.demo?.(ctx, (t - start) / 1000, 900, 420); ctx.restore();
+      ctx.clearRect(0, 0, 900, 420); ctx.save(); module?.demo?.(ctx, Math.max(0, t - start) / 1000, 900, 420); ctx.restore();
       count.classList.toggle('hidden', !d?.countdown);
       if (d?.countdown) { const left = Math.ceil((d.countdown - api.now()) / 1000); set(count, Math.max(1, left)); if (left !== counted) { counted = left; left > 0 ? sfx.tick() : sfx.go(); } }
     };
