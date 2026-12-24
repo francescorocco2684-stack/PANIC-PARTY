@@ -2,7 +2,7 @@
 import { h, clear, fill, keyed } from '../dom.js';
 import { avatar } from '../animals.js';
 import { icon } from '../icons.js';
-import { SQUARES, drawBoard, drawChest, drawTrap, fitBoard } from '../board.js';
+import { SQUARES, drawBoard, drawChest, drawGate, drawTrap, fitBoard } from '../board.js';
 import { lava } from '../effects.js';
 import { timerBar } from '../mg/kit.js';
 import { duelScreen } from './duel.js';
@@ -78,15 +78,15 @@ export default function game(root, api) {
     } else sheet(head, h('button', { class: 'good big', onclick: () => use({}) }, 'Usa'));
   }
 
-  // mini-mappa per scegliere dove mettere la trappola
-  function squarePicker(onPick) {
+  // mini-mappa per scegliere dove mettere la trappola, o quale strada chiudere (`only`)
+  function squarePicker(onPick, only = null) {
     const data = api.data(), board = data.board;
     const W = 720, H = 540;
     const canvas = h('canvas', { width: W, height: H, class: 'fit', style: 'width:100%' });
     const c = canvas.getContext('2d'), view = fitBoard(board, 4, 4, W - 8, H - 8);
     let picked = null;
-    const free = s => s !== 0 && !state.chests.includes(s) && !state.traps.includes(s) && !state.lava.includes(s);
-    const ok = h('button', { class: 'good big', disabled: true, onclick: () => onPick(picked) }, 'Tocca una casella');
+    const free = s => only ? only.includes(s) : s !== 0 && !state.chests.includes(s) && !state.traps.includes(s) && !state.lava.includes(s);
+    const ok = h('button', { class: 'good big', disabled: true, onclick: () => onPick(picked) }, only ? 'Tocca una strada' : 'Tocca una casella');
     function draw() {
       c.clearRect(0, 0, W, H); drawBoard(c, board, view, data.theme);
       for (const s of state.lava) lava(c, ...view.points[s], view.r, 1, s);
@@ -96,6 +96,11 @@ export default function game(root, api) {
         const [x, y] = view.points[p.pos];
         c.fillStyle = p.color; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(x + (p.id % 3 - 1) * 6, y - 4, view.r * .6, 0, 7); c.fill(); c.stroke();
       }
+      if (state.gate) drawGate(c, view, state.gate);
+      if (only) {
+        for (const s of only) if (s !== picked) { c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(...view.points[s], view.r * 1.25, 0, 7); c.stroke(); }
+        if (picked !== null) drawGate(c, view, [board.find(s => s.next.length > 1 && s.next.includes(picked)).id, picked]);
+      }
       if (picked !== null) { c.strokeStyle = '#ffc93c'; c.lineWidth = 9; c.beginPath(); c.arc(...view.points[picked], view.r * 1.5, 0, 7); c.stroke(); }
     }
     canvas.addEventListener('pointerdown', e => {
@@ -104,7 +109,7 @@ export default function game(root, api) {
       let best = null, dist = view.r * 2.5;
       view.points.forEach(([px, py], i) => { const d = Math.hypot(px - x, py - y); if (d < dist && free(i)) { dist = d; best = i; } });
       if (best === null) return;
-      picked = best; ok.disabled = false; ok.textContent = 'Piazza qui'; draw();
+      picked = best; ok.disabled = false; ok.textContent = only ? 'Chiudi questa' : 'Piazza qui'; draw();
     });
     draw();
     return h('div', { class: 'list' }, canvas, ok);
@@ -143,6 +148,8 @@ export default function game(root, api) {
         icon(id, 54), h('span', { style: 'flex:1' }, h('b', null, data.items[id].name), h('p', { style: 'text-align:left;font-weight:500;font-size:15px' }, data.items[id].desc))))));
     } else if (mine && turn.step === 'cannon') {
       body.append(h('div', { style: 'text-align:center' }, icon('sq_cannon', 84)), h('h1', null, 'A chi spari?'), h('p', null, 'Il colpo toglie 8 HP e 3 monete. Lo scudo lo para.'), playerButtons(state, data, turn.choices, target => act({ a: 'cannon', target })));
+    } else if (mine && turn.step === 'gate') {
+      body.append(h('h1', null, 'Quale strada chiudi?'), h('p', null, 'Resta chiusa fino al tuo prossimo turno.'), squarePicker(square => act({ a: 'gate', square }), turn.choices));
     } else {
       body.append(h('div', { class: 'grow' }, current && avatar(current.animal, current.color, 130),
         h('h2', null, current ? (state.duel ? 'Duello in corso: guarda la TV!' : mine ? 'Il tuo turno' : `Turno di ${current.name}`) : 'Un attimo…')), ...inventory(false));
@@ -169,7 +176,7 @@ export default function game(root, api) {
         if (s.turn.pid === s.you) api.vibrate([80, 60, 80]);
       }
       if (duel()) return;
-      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chests, s.traps, s.lava, !!s.duel], render);
+      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chests, s.traps, s.lava, s.gate, !!s.duel], render);
     },
     destroy() { close(); bar.stop(); duelUi?.destroy(); },
   };

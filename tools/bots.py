@@ -81,7 +81,7 @@ class Bot:
                     stats["items"][event["item"]] = stats["items"].get(event["item"], 0) + 1
                 elif event["k"] == "duel":
                     stats["duels"] += 1
-                elif event["k"] in ("plant", "cannon", "glitch", "treasure", "door", "slide", "eruption", "blackhole", "death"):
+                elif event["k"] in ("plant", "cannon", "glitch", "treasure", "door", "gate", "barred", "slide", "eruption", "blackhole", "death"):
                     stats["special"][event["k"]] = stats["special"].get(event["k"], 0) + 1
 
     async def drop(self, seconds):
@@ -158,6 +158,8 @@ class Bot:
             await self.send({"t": "act", "a": "plant", "item": self.rng.choice(turn["offers"])})
         elif step == "cannon":
             await self.send({"t": "act", "a": "cannon", "target": self.rng.choice(turn["choices"])})
+        elif step == "gate":
+            await self.send({"t": "act", "a": "gate", "square": self.rng.choice(turn["choices"])})
         elif step == "action":
             if me["inventory"] and not turn["itemUsed"] and self.rng.random() < 0.6:
                 item = self.rng.choice(me["inventory"])

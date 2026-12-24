@@ -14,7 +14,10 @@ THEMES = {
     "pirates": {"name": "Pirati", "square": "treasure", "music": "pirati", "label": "Tesoro sepolto",
                 "special": f"Scavi: di solito trovi {config.TREASURE_COINS} monete, ma a volte un granchio ti pizzica (-{config.CRAB_DAMAGE} HP)."},
     "castle": {"name": "Castello", "square": "door", "music": "castello", "label": "Porta girevole",
-               "special": f"Ti sbatte avanti o indietro di {config.DOOR_STEPS[0]}-{config.DOOR_STEPS[1]} caselle."},
+               "special": f"Ti sbatte avanti o indietro di {config.DOOR_STEPS[0]}-{config.DOOR_STEPS[1]} caselle.",
+               # una seconda casella speciale, sulle caselle `extra` della mappa
+               "extra": {"square": "gate", "label": "Cancello",
+                         "special": "Scegli una strada a un bivio e la chiudi: fino al tuo prossimo turno gli altri devono passare dall'altra."}},
     "glacier": {"name": "Ghiacciaio", "square": "slide", "music": "ghiacciaio", "label": "Lastra scivolosa",
                 "special": "Scivoli finché non sbatti contro un giocatore, un bivio, il forziere o una trappola."},
     "volcano": {"name": "Vulcano", "square": "crater", "music": "vulcano", "label": "Cratere",
@@ -39,4 +42,6 @@ def legend(theme):
     ]
     special = THEMES[theme]
     rows.append((special["square"], special["label"], special["special"]))
+    if "extra" in special:
+        rows.append((special["extra"]["square"], special["extra"]["label"], special["extra"]["special"]))
     return [{"type": t, "name": n, "desc": d} for t, n, d in rows]

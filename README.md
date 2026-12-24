@@ -76,7 +76,7 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 - **Nome del gioco**: `GAME_NAME` in `config.py`.
 - **Bilanciamento e tempi**: tutto in `config.py`.
 - **Tabellone**: si sceglie in Impostazioni → Mappa. Ogni file in `maps/` (caselle con `id`, posizione, `type`,
-  `next`; `special` elenca le caselle che diventano quella dell'ambientazione) compare da solo nel menu; `MAP` in
+  `next`; `special` elenca le caselle che diventano quella dell'ambientazione, `extra` la seconda, che per ora ha solo il castello) compare da solo nel menu; `MAP` in
   `config.py` è quella predefinita.
 - **Ambientazioni**: `game/themes.py`; disegni in `web/js/scenery.js`, `worlds.js`, `gameover.js` e `gameovers.js`; musiche in `web/audio/`.
 - **Duelli**: classi in `minigames/duels.py`, grafica in `web/js/mg/duel_*.js`.

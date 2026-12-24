@@ -16,11 +16,11 @@ from server.settings import active_minigames
 # pause (in secondi) che il server concede alle animazioni della TV
 NOTABLE = {"item", "trap", "trophy", "teleport", "event", "frozen",
            "blocked", "found", "duel_won", "duel_draw", "chest", "cannon", "glitch",
-           "treasure", "door", "blackhole", "eruption", "magnet", "skipped"}
+           "treasure", "door", "blackhole", "eruption", "magnet", "skipped", "gate", "barred"}
 # eventi mostrati anche sul telefono di chi li subisce, nel momento in cui passano in TV
 TIMED = {"death", "glitch", "freeze", "frozen", "boom", "sand", "trap", "magnet", "potion", "cursed",
          "event", "blocked", "teleport", "private", "treasure", "door", "slide", "eruption", "blackhole",
-         "trophy", "coins", "damage", "heal"}
+         "trophy", "coins", "damage", "heal", "gate", "barred"}
 # il colpo arriva un po' prima che finisca l'animazione della TV: (evento, anticipo)
 EARLY = {"boom": config.BOMB_TIME * 0.34, "sand": config.EVENT_PAUSE * 0.25}
 PARRY = {"bomb": "boom", "cannon": "sand"}
@@ -184,6 +184,8 @@ class Match:
                 game.choose_plant(pid, msg.get("item"))
             elif action == "cannon":
                 game.choose_cannon(pid, msg.get("target"))
+            elif action == "gate":
+                game.choose_gate(pid, msg.get("square"))
             elif action == "discard":
                 game.discard(pid, msg.get("index"))
             else:
@@ -442,7 +444,7 @@ class Match:
         busy = now < self.busy_until
         view = {"phase": self.phase, "players": players, "round": game.round,
                 "mode": game.mode, "target": game.target, "chests": game.chests,
-                "traps": sorted(game.traps), "lava": sorted(game.lava), "chestCost": game.chest_cost}
+                "traps": sorted(game.traps), "lava": sorted(game.lava), "gate": game.gate, "chestCost": game.chest_cost}
         mine = game.players.get(conn.pid) if conn.role == "phone" else None
         if mine:
             view["me"] = {"inventory": mine.inventory,

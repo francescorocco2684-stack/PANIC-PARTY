@@ -11,7 +11,8 @@ import config
 from game.themes import THEMES
 
 MAPS = Path(__file__).resolve().parent.parent / "maps"
-TYPES = ("empty", "coins", "damage", "item", "heal", "event", "duel") + tuple(t["square"] for t in THEMES.values())
+TYPES = ("empty", "coins", "damage", "item", "heal", "event", "duel") + tuple(t["square"] for t in THEMES.values()) \
+    + tuple(t["extra"]["square"] for t in THEMES.values() if "extra" in t)
 
 
 def available():
@@ -20,7 +21,7 @@ def available():
     for path in MAPS.glob("*.json"):
         data = json.loads(path.read_text(encoding="utf-8"))
         found.append({"id": path.stem, "name": data.get("name", path.stem),
-                      "size": len(data["squares"]), "special": data.get("special", []),
+                      "size": len(data["squares"]), "special": data.get("special", []), "extra": data.get("extra", []),
                       # per la miniatura nella scelta della mappa
                       "squares": [{k: s[k] for k in ("id", "x", "y", "type", "next")} for s in data["squares"]]})
     return sorted(found, key=lambda m: (m["size"], m["id"]))
@@ -57,6 +58,8 @@ class Board:
         types = {s["id"]: s["type"] for s in squares}
         if theme:
             types.update({i: THEMES[theme]["square"] for i in data.get("special", [])})
+            if "extra" in THEMES[theme]:
+                types.update({i: THEMES[theme]["extra"]["square"] for i in data.get("extra", [])})
         return cls([(s["x"], s["y"]) for s in squares], {s["id"]: s["next"] for s in squares},
                    types, data.get("start", 0), data.get("name", ""))
 

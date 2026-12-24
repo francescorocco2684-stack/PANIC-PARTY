@@ -96,6 +96,7 @@ export const sfx = {
   // caselle delle ambientazioni
   dig: () => { for (const at of [0, .2, .4]) noise(.15, { from: 900, to: 2600, vol: .25, at, q: .8 }); },
   door: () => { for (let i = 0; i < 5; i++) noise(.12, { from: 500 + i * 60, to: 1100, vol: .22, at: i * .14 }); tone(150, .35, { type: 'sawtooth', to: 70, vol: .07, at: .75 }); },
+  gate: () => { for (let i = 0; i < 7; i++) noise(.05, { from: 1800, to: 900, vol: .16, at: i * .06, q: 3 }); noise(.35, { from: 900, to: 120, vol: .5, at: .45 }); tone(95, .6, { type: 'square', to: 48, vol: .16, at: .45 }); tone(620, .5, { type: 'triangle', to: 580, vol: .06, at: .46 }); },
   slide: () => { noise(1, { from: 3400, to: 1200, vol: .12, q: 2 }); tone(700, .9, { type: 'sine', to: 1500, vol: .05 }); },
   bump: () => { tone(180, .22, { type: 'triangle', to: 70, vol: .25 }); noise(.18, { from: 700, to: 200, vol: .25 }); },
   erupt: () => { tone(60, 1.2, { type: 'sawtooth', to: 38, vol: .2 }); noise(1.2, { from: 250, to: 900, vol: .45, type: 'lowpass' }); for (const at of [.5, .7, .85, 1]) noise(.2, { from: 700, to: 200, vol: .2, at }); },

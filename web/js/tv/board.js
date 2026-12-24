@@ -1,7 +1,7 @@
 // La partita in TV: tabellone animato a sinistra, pannello dei giocatori a destra.
 import { h, clear, fill, keyed, set, FONT } from '../dom.js';
 import { avatar, drawAnimal } from '../animals.js';
-import { drawBoard, drawChest, drawTrap, fitBoard, segments } from '../board.js';
+import { drawBoard, drawChest, drawGate, drawTrap, fitBoard, segments } from '../board.js';
 import { icon, drawIcon, iconsReady } from '../icons.js';
 import { ground, freeSpot } from '../scenery.js';
 import { drawGameOver } from '../gameover.js';
@@ -15,7 +15,7 @@ export default function boardScreen(root, api) {
   let W = 0, H = 0, lobs = [];
   let state = null, data = null, view = null, raf = 0, step = null, last = 0;
   const queue = [], floats = [], disp = new Map();
-  let die = null, chestsShown = [], hot = [], spot = [0, 0], ball = null, bomb = null, noise = 0;
+  let die = null, chestsShown = [], gate = null, drop = 1, hot = [], spot = [0, 0], ball = null, bomb = null, noise = 0;
   const props = [];           // disegni di passaggio: { dur, draw(t) }
   const prop = (dur, draw) => props.push({ dur, draw, t: 0 });
   const time = h('b');
@@ -129,6 +129,11 @@ export default function boardScreen(root, api) {
         prop(T, t => { for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, (t - i * .045) / .75)), q = k * k * (3 - 2 * k); if (k > 0 && k < 1) coin(c, from[0] + (to[0] - from[0]) * q + Math.sin(i * 2.4) * view.r * 1.4 * Math.sin(k * Math.PI), from[1] + (to[1] - from[1]) * q - Math.sin(k * Math.PI) * (90 + i % 3 * 30), view.r * .4, t * 9 + i); } });
         return { dur: T };
       }
+      case 'gate': gate = e.road; drop = 0; say(`${name(e.pid)} chiude una strada!`, 'sq_gate'); sfx.gate();
+        return { dur: T, run(t) { const k = Math.min(1, t / .5); drop = t >= T ? 1 : k < 1 ? k * k : 1 - .09 * Math.abs(Math.sin((t - .5) * 14)) * Math.exp(-(t - .5) * 7); } };
+      case 'gate_off': gate = null; return { dur: 0 };
+      case 'barred': say(`Strada chiusa: ${name(e.pid)} deve passare dall'altra`, 'sq_gate'); sfx.bump();
+        return { dur: T, run(t) { drop = t >= T ? 1 : 1 - .06 * Math.abs(Math.sin(t * 24)) * Math.exp(-t * 5); } };
       case 'skipped': say(`${name(e.pid)} salta il turno`, 'gear'); return { dur: T };
       case 'treasure': {
         const d = disp.get(e.pid), x = d?.x ?? 0, y = d?.y ?? 0, sign = e.crab ? 'crab' : 'coins';
@@ -274,7 +279,7 @@ export default function boardScreen(root, api) {
       if (!d) disp.set(p.id, d = { x: 0, y: 0, square: -1, fx: {} });
       if (!queue.length && !step) { const [x, y] = at(p.pos); d.x = x; d.y = y; d.square = p.pos; d.wide = d.tall = 1; d.lean = 0; d.fx = { frozen: p.frozen, curse: !!p.curse, shield: p.shield, ghost: p.ghost }; }
     }
-    if (!queue.length && !step) { chestsShown = state.chests; hot = state.lava; lobs = []; }
+    if (!queue.length && !step) { chestsShown = state.chests; gate = state.gate; drop = 1; hot = state.lava; lobs = []; }
   }
 
   function frame(now) {
@@ -304,8 +309,9 @@ export default function boardScreen(root, api) {
       c.fillStyle = 'rgba(255,201,60,.35)'; c.strokeStyle = '#ffc93c'; c.lineWidth = r * .16; c.beginPath(); c.arc(x, y, r * (1.35 + .1 * Math.sin(t * 4)), 0, 7); c.fill(); c.stroke();
       drawChest(c, x, y - r * .25, r * 1.55);
     }
+    if (gate) drawGate(c, view, gate, drop);
     const turn = state.turn;
-    if (turn && !queue.length && !step && turn.step === 'choice') {
+    if (turn && !queue.length && !step && ['choice', 'gate'].includes(turn.step)) {
       c.lineWidth = 10; c.strokeStyle = '#fff'; c.fillStyle = 'rgba(255,255,255,.35)';
       for (const sq of turn.choices) { c.beginPath(); c.arc(at(sq)[0], at(sq)[1], r * (1.3 + .15 * Math.sin(t * 6)), 0, 7); c.fill(); c.stroke(); }
     }
@@ -439,7 +445,7 @@ export default function boardScreen(root, api) {
         clear(banner);
         const p = turn && turn.pid !== null && player(turn.pid);
         if (!p) return;
-        const what = { action: 'tocca a te!', choice: 'scegli la strada', duel: 'scegli chi sfidare', dueling: 'duello!', plant: 'scegli dalla pianta', cannon: 'scegli il bersaglio', discard: 'scarta un oggetto' }[turn.step];
+        const what = { action: 'tocca a te!', choice: 'scegli la strada', gate: 'scegli la strada da chiudere', duel: 'scegli chi sfidare', dueling: 'duello!', plant: 'scegli dalla pianta', cannon: 'scegli il bersaglio', discard: 'scarta un oggetto' }[turn.step];
         banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`), h('div', { class: 'time' }, h('span', null, 'Tempo'), time));
         time.parentNode.classList.toggle('hidden', turnTime() === null);
       });

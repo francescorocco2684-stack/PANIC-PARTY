@@ -46,12 +46,14 @@ class Game:
         self.traps = set()
         self.lava = set()           # caselle roventi, solo sul vulcano
         self.lava_left = 0          # turni che mancano perché si raffreddi
+        self.gate = None            # strada chiusa (dal bivio, alla casella), solo nel castello
+        self.gate_left = 0          # turni che mancano perché si riapra
         self.winners = []
         self.pending_discard = []
         self.round = 1
         self.index = 0
         self.phase = "turn"         # turn | minigame | discard | over
-        self.step = "action"        # action | choice | duel | dueling | plant | cannon | discard
+        self.step = "action"        # action | choice | duel | dueling | plant | cannon | gate | discard
         self.turn_id = 0            # cambia a ogni nuovo turno
         self._reset_turn()
         far = [s for s in range(len(self.board))
@@ -99,6 +101,11 @@ class Game:
                 if self.lava_left <= 0:
                     self.lava = set()
                     self.emit("lava_off")
+            if self.gate:
+                self.gate_left -= 1
+                if self.gate_left <= 0:
+                    self.gate = None
+                    self.emit("gate_off")
             if player.frozen:
                 player.frozen = False
                 self.emit("frozen", pid=player.id)
@@ -297,6 +304,10 @@ class Game:
         self._path = [player.pos]
         while self.steps_left > 0:
             options = graph[player.pos]
+            if forced is None and self.gate and self.gate[0] == player.pos and not self.backward:
+                options = [s for s in options if s != self.gate[1]]
+                self._flush_path(player)
+                self.emit("barred", pid=player.id)
             if forced is not None:
                 square, forced = forced, None
             elif len(options) > 1:
@@ -363,6 +374,11 @@ class Game:
             if targets:
                 self.step, self.choices = "cannon", targets
                 self.emit("cannon_choice", pid=player.id)
+        elif kind == "gate":
+            roads = [s for s in self._roads() if not self.gate or s != self.gate[1]]
+            if roads:
+                self.step, self.choices = "gate", roads
+                self.emit("gate_choice", pid=player.id)
         elif kind == "glitch":
             self._glitch(player)
         elif kind == "treasure":
@@ -467,6 +483,21 @@ class Game:
         self._give(player, item)
         if self.step == "action":
             self._end_turn()
+
+    def _roads(self):
+        """Le prime caselle delle strade che partono dai bivi: {casella: bivio}."""
+        return {s: fork for fork, options in self.board.next.items() if len(options) > 1 for s in options}
+
+    def choose_gate(self, pid, square):
+        """Chiude una strada fino al prossimo turno di chi l'ha scelta. Ce n'è una sola chiusa per volta."""
+        player = self._require_turn(pid, "gate")
+        if type(square) is not int or square not in self.choices:
+            raise GameError("Scegli una strada.")
+        self.choices = []
+        self.gate = [self._roads()[square], square]
+        self.gate_left = len(self.order)
+        self.emit("gate", pid=player.id, road=self.gate)
+        self._end_turn()
 
     def choose_cannon(self, pid, target):
         player = self._require_turn(pid, "cannon")
@@ -634,6 +665,8 @@ class Game:
                 self.choose_plant(self.current, self.rng.choice(self.offers))
             elif self.step == "cannon":
                 self.choose_cannon(self.current, self.rng.choice(self.choices))
+            elif self.step == "gate":
+                self.choose_gate(self.current, self.rng.choice(self.choices))
             else:
                 self.roll(self.current)
 

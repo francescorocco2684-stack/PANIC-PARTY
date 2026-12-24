@@ -44,7 +44,7 @@ export default function lobby(root, api) {
     fill(maps, s.catalog.maps.map(m => h('button', {
       class: m.id === s.settings.map ? 'on' : '', disabled: !s.host, 'aria-pressed': String(m.id === s.settings.map), 'data-map': m.id,
       onclick: () => api.send({ t: 'settings', set: { map: m.id } }),
-    }, thumbnail(themed(m, theme.square), 206, 138), h('span', null, m.name, h('small', null, `${m.size} caselle`)))));
+    }, thumbnail(themed(m, theme), 206, 138), h('span', null, m.name, h('small', null, `${m.size} caselle`)))));
     fill(themes, s.catalog.themes.map(t => h('button', {
       class: t.id === theme.id ? 'on' : '', disabled: !s.host, 'aria-pressed': String(t.id === theme.id), 'data-theme-id': t.id,
       onclick: () => api.send({ t: 'settings', set: { theme: t.id } }),

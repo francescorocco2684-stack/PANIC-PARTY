@@ -52,7 +52,8 @@ def test_board_is_always_walkable(name, size):
 
 
 @pytest.mark.parametrize("name, theme", [("classic", None), ("large", None), ("classic", "garden"),
-                                         ("classic", "desert"), ("large", "desert"), ("large", "pixel")])
+                                         ("classic", "desert"), ("large", "desert"), ("large", "pixel"),
+                                         ("classic", "castle"), ("large", "castle")])
 def test_random_full_games_on_real_board_never_crash(name, theme):
     for seed in range(150):
         rng = random.Random(seed)
@@ -698,7 +699,7 @@ def test_each_theme_adds_a_few_special_squares_on_empty_ones(name, count, theme)
     special = [i for i, t in board.types.items() if t == THEMES[theme]["square"]]
     assert len(special) == count and board.start not in special
     assert all(plain.types[i] == "empty" for i in special)
-    assert list(board.types.values()).count("empty") * 2 >= len(board) - 6
+    assert sum(t in ("empty", "gate") for t in board.types.values()) * 2 >= len(board) - 6      # il castello ne ha qualcuna in più
 
 
 def arrive(kind, **kw):
@@ -949,3 +950,66 @@ def test_either_of_two_chests_opens_when_passing():
         game.players[1].coins = 25
         roll(game, 5)
         assert game.players[1].trophies == 1 and 30 in game.chests and 3 not in game.chests
+
+
+# ------------------------------------------------------------------ cancello
+def fork_board():
+    """0-1-2-3 e poi il bivio in 3: di sotto 4-5, di sopra 7-8; si riuniscono in 6."""
+    edges = {0: [1], 1: [2], 2: [3], 3: [4, 7], 4: [5], 5: [6], 6: [9], 7: [8], 8: [6], 9: [10]}
+    edges.update({i: [i + 1] for i in range(10, 19)})
+    edges[19] = [0]
+    return Board([(i, 0) for i in range(20)], edges, {2: "gate"})
+
+
+def test_gate_closes_a_road_until_the_next_turn_of_who_dropped_it():
+    game = make(board=fork_board())
+    roll(game, 2)
+    assert game.step == "gate" and sorted(game.choices) == [4, 7]
+    for bad in (5, None, "4", True, [4]):
+        with pytest.raises(GameError):
+            game.choose_gate(1, bad)
+    with pytest.raises(GameError):
+        game.choose_gate(2, 4)
+    game.choose_gate(1, 4)
+    assert game.gate == [3, 4] and game.current == 2
+    roll(game, 4)                               # il bivio non fa scegliere: si passa dall'altra
+    assert game.players[2].pos == 7 and "barred" in kinds(game) and "choice" not in kinds(game)
+    game.players[3].pos, game.players[3].curse = 5, 1
+    roll(game, 2)                               # chi va all'indietro ci passa
+    assert game.players[3].pos == 3
+    assert game.gate and game.phase == "minigame"
+    game.award([[1]])
+    assert game.current == 1 and game.gate is None and "gate_off" in kinds(game)
+    roll(game, 2)
+    assert game.step == "choice" and sorted(game.choices) == [4, 7]
+
+
+def test_gate_reopens_even_if_who_dropped_it_is_frozen():
+    game = make(board=fork_board())
+    roll(game, 2)
+    game.choose_gate(1, 7)
+    game.players[1].frozen = True
+    game.auto()
+    game.auto()
+    game.award([[2]])
+    assert game.gate is None and game.current == 2
+
+
+def test_only_one_gate_at_a_time_and_timeout_picks_a_road():
+    game = make(board=fork_board())
+    roll(game, 2)
+    game.choose_gate(1, 4)
+    roll(game, 2)
+    assert game.choices == [7]                  # quella già chiusa non si può riscegliere
+    game.auto()
+    assert game.gate == [3, 7] and game.current == 3
+
+
+def test_gate_squares_exist_only_in_the_castle_and_roads_are_never_all_closed():
+    for name, count in (("classic", 2), ("large", 3)):
+        for theme in THEMES:
+            types = list(Board.load(name, theme).types.values())
+            assert types.count("gate") == (count if theme == "castle" else 0)
+        game = Game([1, 2], board=Board.load(name, "castle"))
+        forks = [f for f, options in game.board.next.items() if len(options) > 1]
+        assert len(game._roads()) == sum(len(game.board.next[f]) for f in forks)     # nessuna strada in comune

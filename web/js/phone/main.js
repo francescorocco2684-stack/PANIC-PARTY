@@ -87,7 +87,7 @@ function scene(e) {
   if (e.k === 'damage') return e.cause === 'lava' ? ['lava', {}] : e.cause === 'square' ? ['damage', {}] : null;
   // monete e cure hanno la loro scena solo quando non fanno già parte di una più grande
   if (e.k === 'coins' || e.k === 'heal') return e.cause && e.amount ? [e.k, {}] : null;
-  return ['treasure', 'door', 'trophy'].includes(e.k) ? [e.k, {}] : null;
+  return ['treasure', 'door', 'trophy', 'gate', 'barred'].includes(e.k) ? [e.k, {}] : null;
 }
 function glitch() { app.classList.add('glitching'); api.vibrate([40, 40, 40, 40, 40]); setTimeout(() => app.classList.remove('glitching'), 1200); }
 const frost = createFrost({ later, speed: () => net.speed(), vibrate: api.vibrate });

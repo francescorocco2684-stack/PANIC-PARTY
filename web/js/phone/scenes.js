@@ -4,6 +4,7 @@ import { FONT } from '../dom.js';
 import { drawIcon } from '../icons.js';
 import { drawAnimal } from '../animals.js';
 import { coin, bubble } from '../effects.js';
+import { portcullis } from '../board.js';
 
 const TAU = Math.PI * 2;
 export const clamp = k => Math.max(0, Math.min(1, k));
@@ -26,6 +27,15 @@ const CONFETTI = ['#ff6b5e', '#ffc93c', '#4fd08a', '#4db8ff', '#9d7bff'];
 function confetti(c, W, H, t, n) {
   for (let i = 0; i < n; i++) { const k = t * (.45 + rnd(i) * .4) - rnd(i + 50) * .35; if (k < 0) continue; turned(c, W * rnd(i + 3) + Math.sin(t * 4 + i) * W * .04, H * (k * 1.15 - .06), t * 5 + i, 1, () => { c.fillStyle = CONFETTI[i % 5]; const w = W * .032; c.fillRect(-w / 2, -w / 4, w, w * .5 * (.3 + Math.abs(Math.cos(t * 7 + i)))); }); }
 }
+
+// il cancello che cade davanti agli occhi: per chi lo chiude e per chi se lo trova davanti
+const gateScene = (title, note, color) => ({ dur: 1.9, wait: .32, shake: .35, vibrate: [30, 40, 30, 40, 260], draw(c, W, H, t, dur) {
+  c.globalAlpha = fade(t, dur, .12); veil(c, W, H, 'rgba(20,14,40,.62)');
+  const k = clamp(t / .32), q = t - .32, down = k < 1 ? k * k : 1 - .07 * Math.abs(Math.sin(q * 15)) * Math.exp(-q * 7), y = H * .42;
+  portcullis(c, W / 2, y, W * .56, down);
+  if (q > 0) for (let i = 0; i < 14; i++) { const p = clamp(q * 1.7 - rnd(i) * .1), s = i % 2 ? 1 : -1; disc(c, W / 2 + s * W * (.1 + (.28 + .2 * rnd(i + 2)) * p), y + W * .34 - H * .07 * p * rnd(i + 5), W * (.02 + .05 * p), `rgba(201,195,220,${.6 * (1 - p)})`); }
+  const p = pop(clamp((q - .08) / .3)); if (p) { turned(c, W / 2, H * .72, 0, p, () => label(c, title, 0, 0, W, color, .125)); label(c, note, W / 2, H * .79, W, '#fff', .062); }
+} });
 
 const TRIP = { player: 'Scontro!', bank: 'Nella neve!', chest: 'Fino al forziere!', trap: 'Dritto in trappola!' };
 const slid = e => Math.max(0, e.path.length - 1) * e.slideTime;
@@ -180,6 +190,8 @@ export const SCENES = {
     c.fillStyle = '#e7d3a3'; c.fillRect(x - 5 * u, y - 190 * u, 10 * u, 380 * u);
     const p = pop(clamp((t - dur * .5) / .3)); if (p) { turned(c, x, y, 0, p * u, () => { if (e.back) c.scale(-1, 1); path(c, '#14082e', [-86, -30], [10, -30], [10, -68], [96, 0], [10, 68], [10, 30], [-86, 30]); path(c, e.back ? '#ff8a7d' : '#7be8a8', [-74, -19], [21, -19], [21, -44], [78, 0], [21, 44], [21, 19], [-74, 19]); }); label(c, e.back ? 'Torni indietro!' : 'Vai avanti!', x, H * .78, W, '#fff', .11); }
   } },
+  gate: gateScene('Strada chiusa!', 'Fino al tuo prossimo turno', '#7be8a8'),
+  barred: gateScene('Non si passa!', "Prendi l'altra strada", '#ff8a7d'),
   slide: { dur: e => slid(e) + 1.25, wait: 0, vibrate: e => [Math.max(20, slid(e) * 1000), 60, 200], shake: 0, move: (t, dur, e) => { const q = t - slid(e); return q < 0 ? `skewX(-5deg) translateX(${Math.sin(t * 50) * 3}px)` : e.hit ? `translateX(${Math.exp(-q * 6) * Math.cos(q * 30) * 26}px)` : ''; }, draw(c, W, H, t, dur, e) {
     const go = slid(e), q = t - go, u = W / 390; c.globalAlpha = fade(t, dur, .1);
     const g = c.createLinearGradient(0, 0, W, 0); for (const [at, a] of [[0, .85], [.3, 0], [.7, 0], [1, .85]]) g.addColorStop(at, `rgba(190,238,255,${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H);

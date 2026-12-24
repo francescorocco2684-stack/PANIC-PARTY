@@ -5,13 +5,13 @@ export const SQUARES = {
   empty: ['#fbf3de', '#c9b58b'], coins: ['#ffc93c', '#c28a10'], damage: ['#ff6b5e', '#b53a30'], item: ['#9d7bff', '#6445c7'],
   heal: ['#4fd08a', '#23895a'], event: ['#4db8ff', '#1f7abb'], duel: ['#ff9a3d', '#bf6412'],
   plant: ['#c3e65a', '#7d9a26'], cannon: ['#6d7a96', '#3b455d'], glitch: ['#f04fd0', '#96197f'],
-  treasure: ['#f3cd86', '#a8752c'], door: ['#a4673c', '#643717'], slide: ['#c4f0fd', '#5fb2cf'], crater: ['#6b3f3a', '#2c1414'], blackhole: ['#37288a', '#150d40'],
+  treasure: ['#f3cd86', '#a8752c'], door: ['#a4673c', '#643717'], gate: ['#c9c3dc', '#5d5478'], slide: ['#c4f0fd', '#5fb2cf'], crater: ['#6b3f3a', '#2c1414'], blackhole: ['#37288a', '#150d40'],
 };
 const ROAD = { garden: ['#e7d3a3', '#8c7440'], desert: ['#f3d9a4', '#a5682f'], pixel: ['#5b48c9', '#c9c0ff'],
   pirates: ['#f0d79c', '#a5783a'], castle: ['#8d86a6', '#352c4d'], glacier: ['#e6f6fd', '#5a9cc0'], volcano: ['#8f6a5f', '#331614'], space: ['#4757b8', '#c3ceff'] };
 
 // le caselle di una mappa con quelle speciali dell'ambientazione (per le miniature)
-export const themed = (map, square) => map.squares.map(s => map.special.includes(s.id) ? { ...s, type: square } : s);
+export const themed = (map, theme) => map.squares.map(s => map.special.includes(s.id) ? { ...s, type: theme.square } : theme.extra && map.extra.includes(s.id) ? { ...s, type: theme.extra.square } : s);
 
 // Trasformazione che fa stare tutta la mappa nel rettangolo dato; con `stretch` lo riempie,
 // allontanando le caselle senza deformarle.
@@ -83,6 +83,24 @@ export function drawChest(c, x, y, s) {
   rect('#ffc93c', -29, -7, 58, 6); rect('#ffc93c', -20, -28, 7, 54); rect('#ffc93c', 13, -28, 7, 54);
   rect('#ffe59a', -8, -11, 16, 17, 4);
   c.fillStyle = '#7a3a05'; c.beginPath(); c.arc(0, -3, 3.2, 0, 7); c.fill();
+  c.restore();
+}
+
+// il cancello di traverso sulla strada `road`; `down` da 0 (alzato) a 1 (chiuso)
+export function drawGate(c, view, [from, to], down = 1) {
+  const [a, b] = [view.points[from], view.points[to]], r = view.r;
+  portcullis(c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - r * .25, r * 1.75, down);
+}
+export function portcullis(c, x, y, w, down) {
+  const k = w / 60, bar = (color, a, b, l, h) => { c.fillStyle = color; c.fillRect(a, b, l, h); };
+  c.save(); c.translate(x, y); c.scale(k, k);
+  c.fillStyle = 'rgba(11,8,30,.45)'; c.beginPath(); c.ellipse(0, 34, 42, 9, 0, 0, 7); c.fill();
+  c.save(); c.beginPath(); c.rect(-30, -34, 60, 74); c.clip(); c.translate(0, (down - 1) * 70);
+  for (let i = -24; i <= 24; i += 12) { bar('#241c38', i - 4, -34, 8, 62); bar('#aeb6cc', i - 2.5, -34, 5, 62); c.fillStyle = '#e8ecf7'; c.beginPath(); c.moveTo(i - 5, 27); c.lineTo(i + 5, 27); c.lineTo(i, 39); c.fill(); }
+  for (const j of [-20, 0, 18]) { bar('#241c38', -30, j - 4, 60, 8); bar('#8f98b3', -30, j - 2.5, 60, 5); }
+  c.restore();
+  for (const s of [-1, 1]) { c.fillStyle = '#3b3152'; c.beginPath(); c.roundRect(s * 35 - 9, -42, 18, 80, 4); c.fill(); c.fillStyle = '#a79fc4'; c.beginPath(); c.roundRect(s * 35 - 6, -39, 12, 72, 3); c.fill(); }
+  c.fillStyle = '#3b3152'; c.beginPath(); c.roundRect(-46, -50, 92, 20, 5); c.fill(); c.fillStyle = '#c9c3dc'; c.beginPath(); c.roundRect(-43, -47, 86, 13, 4); c.fill();
   c.restore();
 }
 
