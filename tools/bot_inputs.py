@@ -1,4 +1,5 @@
 """Come un bot gioca a ciascun minigioco: ritorna gli input da mandare."""
+import time
 
 
 def mg_inputs(game_id, data, bot):
@@ -183,4 +184,32 @@ def duel_memory(data, bot, memory, rng):
     return [{"a": "press", "c": rng.randrange(4)}]
 
 
+def duel_western(data, bot, memory, rng):
+    if data["stage"] == "wait":
+        early = memory.get("shot") != data["round"] and rng.random() < 0.002
+    elif data["stage"] == "fire" and memory.get("shot") != data["round"]:
+        early = False
+        memory.setdefault("fire", {}).setdefault(data["round"], time.monotonic())
+        if rng.random() > 0.2:
+            return []
+    else:
+        return []
+    if data["stage"] == "wait" and not early:
+        return []
+    memory["shot"] = data["round"]
+    if early:
+        return [{"a": "press", "r": data["round"], "early": True}]
+    seen = (time.monotonic() - memory["fire"][data["round"]]) * 1000 * bot.speed
+    return [{"a": "press", "r": data["round"], "ms": max(90, seen)}]
+
+
+def duel_hockey(data, bot, memory, rng):
+    side, (x, y, *_), length = data["pids"].index(bot.pid), data["puck"], data["field"][0]
+    mine = (x > length / 2) == bool(side)
+    home = length - 0.2 if side else 0.2
+    goal = (x + (0.03 if side else -0.03), y + rng.uniform(-.05, .05)) if mine else (home, 0.5 + (y - 0.5) * 0.5)
+    return [{"a": "move", "x": max(0, min(length, goal[0])), "y": max(0, min(1, goal[1]))}] if rng.random() < .5 else []
+
+
+HANDLERS.update(duel_western=duel_western, duel_hockey=duel_hockey, duel_simon=HANDLERS["memory"])
 HANDLERS.update(duel_pong=duel_pong, duel_rps=duel_rps, duel_memory=duel_memory, duel_tug=tug_of_war)

@@ -764,3 +764,140 @@ def test_glitch_never_reaches_the_chest_and_does_not_chain():
         game.players[1].pos, game.rigged = 2, 1
         game.roll(1)
         assert game.players[1].pos not in (3, 7, 9, 15) and game.players[1].hp == 30 and game.current == 2
+
+
+def drained(game):
+    return [e["k"] for e in game.drain()]
+
+
+def test_treasure_gives_coins_or_a_crab():
+    seen = set()
+    for seed in range(40):
+        game = arrive("treasure", seed=seed)
+        p = game.players[1]
+        seen.add((p.hp, p.coins))
+        assert game.current == 2
+    assert seen == {(30, 10 + config.TREASURE_COINS), (30 - config.CRAB_DAMAGE, 10)}
+
+
+def test_revolving_door_moves_a_few_squares_without_effects():
+    ahead = set()
+    for seed in range(200):
+        game = make(board=line(types={3: "door", **{i: "damage" for i in (0, 1, 5, 7, 19)}}), seed=seed)
+        game.traps, game.chest = {6}, 1
+        game.players[1].pos, game.rigged = 2, 1
+        game.roll(1)
+        ahead.add(game.players[1].pos)
+        assert game.players[1].hp == 30 and game.current == 2
+    assert ahead == {5, 7, 0, 19}
+
+
+@pytest.mark.parametrize("setup, pos, hit", [
+    (lambda g: setattr(g.players[2], "pos", 8), 7, "player"),
+    (lambda g: setattr(g.players[2], "pos", 4), 3, "player"),
+    (lambda g: setattr(g, "chest", 9), 9, "chest"),
+    (lambda g: g.traps.add(6), 6, "trap"),
+    (lambda g: None, 3 + config.SLIDE_MAX, None),
+])
+def test_ice_slab_slides_until_something_stops_you(setup, pos, hit):
+    game = make(board=line(types={3: "slide", 7: "damage", 9: "damage"}))
+    setup(game)
+    game.players[1].pos, game.rigged = 2, 1
+    game.roll(1)
+    slide = next(e for e in game.drain() if e["k"] == "slide")
+    assert game.players[1].pos == pos and slide["hit"] == hit and slide["path"][-1] == pos
+    assert game.players[1].hp == 30 - (config.TRAP_DAMAGE if hit == "trap" else 0) and game.current == 2
+
+
+def test_ice_slab_opens_the_chest_and_goes_backwards_when_cursed():
+    game = make(board=line(types={3: "slide"}))
+    game.chest, game.players[1].coins = 6, 25
+    game.players[1].pos, game.rigged = 2, 1
+    game.roll(1)
+    assert game.players[1].trophies == 1 and game.chest != 6
+    game = make(board=line(types={3: "slide"}))
+    game.players[1].pos, game.players[1].curse, game.rigged = 4, 1, 1
+    game.players[2].pos = 1
+    game.roll(1)
+    assert game.players[1].pos == 2
+
+
+def test_crater_covers_squares_with_lava_for_one_lap():
+    game = make(board=line(30, types={3: "crater"}))
+    game.players[1].pos, game.rigged = 2, 1
+    game.roll(1)
+    assert len(game.lava) == round(30 * config.LAVA_SHARE)
+    assert not game.lava & {0, 3, 15, *(p.pos for p in game.players.values())}
+    lava = min(game.lava)
+    assert not game.can_trap(lava)
+    game.players[2].pos, game.rigged = lava - 1, 1
+    game.roll(2)
+    assert game.players[2].hp == 30 - config.LAVA_DAMAGE
+    game.players[3].pos, game.players[3].ghost, game.rigged = lava - 1, False, 1
+    assert game.lava
+    game.roll(3)
+    assert game.players[3].hp == 30 - config.LAVA_DAMAGE
+    game.award([])
+    assert not game.lava and "lava_off" in drained(game)
+
+
+def test_volcano_erupts_by_itself_for_the_whole_round():
+    game = make(board=line(30, types={20: "crater"}))
+    game.round = config.LAVA_EVERY - 1
+    game.index, game.phase = 3, "minigame"
+    game.award([])
+    assert game.round == config.LAVA_EVERY and game.lava
+    for pid in (1, 2, 3):
+        assert game.lava
+        game.players[pid].pos, game.rigged = 21, 1
+        game.lava.discard(22)
+        game.roll(pid)
+    game.award([])
+    assert not game.lava
+    calm = make()
+    calm.round, calm.phase = config.LAVA_EVERY - 1, "minigame"
+    calm.award([])
+    assert not calm.lava
+
+
+def test_black_hole_takes_you_to_another_player():
+    game = make(board=line(types={3: "blackhole", 8: "damage"}))
+    game.players[2].pos, game.players[3].pos, game.players[3].ghost = 8, 12, True
+    game.players[1].pos, game.rigged = 2, 1
+    game.roll(1)
+    assert game.players[1].pos == 8 and game.players[1].hp == 30 and game.current == 2
+    game = make(board=line(types={3: "blackhole"}))
+    game.players[2].pos, game.players[3].ghost = 15, True          # sul forziere: non vale
+    game.players[1].pos, game.rigged = 2, 1
+    game.roll(1)
+    assert game.players[1].pos == 3 and game.current == 2
+
+
+def test_host_can_skip_the_current_or_the_next_turn():
+    game = make()
+    game.skip_turn(1)
+    assert game.current == 2 and game.players[1].pos == 0 and "skipped" in drained(game)
+    game.skip_turn(3)
+    game.skip_turn(3)
+    assert not game.players[3].skip
+    game.skip_turn(3)
+    game.roll(2)
+    assert game.phase == "minigame" and not game.players[3].skip
+    for step, kind in (("plant", "plant"), ("cannon", "cannon"), ("duel", "duel")):
+        game = arrive(kind)
+        assert game.step == step
+        game.skip_turn(1)
+        assert game.current == 2 and game.step == "action" and not game.choices
+
+
+def test_only_the_victims_get_the_phone_effects():
+    game = make()
+    game.players[1].pos = game.players[2].pos = game.players[3].pos = 5
+    give(game, 1, "bomb")
+    game.use_item(1, "bomb", target=2)
+    assert [e["pid"] for e in game.drain() if e["k"] == "boom"] == [2, 3]
+    game = make()
+    give(game, 1, "magnet")
+    game.players[2].coins = 3
+    game.use_item(1, "magnet", target=2)
+    assert next(e for e in game.drain() if e["k"] == "magnet") == {"k": "magnet", "pid": 2, "to": 1, "amount": 3}

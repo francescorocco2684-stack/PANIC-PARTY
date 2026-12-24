@@ -28,6 +28,7 @@ class PlayerState:
     curse: int = 0
     ghost: bool = False
     shield: bool = False
+    skip: bool = False          # l'host gli fa saltare il prossimo turno
 
 
 class Game:
@@ -43,6 +44,8 @@ class Game:
         self.players = {pid: PlayerState(pid, hp=max_hp, coins=start_coins, pos=self.board.start) for pid in self.order}
         self.events = []
         self.traps = set()
+        self.lava = set()           # caselle roventi, solo sul vulcano
+        self.lava_left = 0          # turni che mancano perché si raffreddi
         self.winners = []
         self.pending_discard = []
         self.round = 1
@@ -89,9 +92,19 @@ class Game:
             self.turn_id += 1
             player = self.players[self.current]
             player.ghost = False
+            if self.lava:
+                self.lava_left -= 1
+                if self.lava_left <= 0:
+                    self.lava = set()
+                    self.emit("lava_off")
             if player.frozen:
                 player.frozen = False
                 self.emit("frozen", pid=player.id)
+                self.index += 1
+                continue
+            if player.skip:
+                player.skip = False
+                self.emit("skipped", pid=player.id)
                 self.index += 1
                 continue
             self.emit("turn", pid=player.id)
@@ -173,6 +186,7 @@ class Game:
             self.emit("freeze", pid=victim.id)
         elif item == "magnet":
             stolen = min(config.MAGNET_COINS, victim.coins)
+            self.emit("magnet", pid=victim.id, to=player.id, amount=stolen)
             self.add_coins(victim, -stolen)
             self.add_coins(player, stolen)
         elif item == "rocket":
@@ -187,6 +201,7 @@ class Game:
         elif item == "shield":
             player.shield = True
         elif item == "potion":
+            self.emit("potion", pid=player.id)
             self.heal(player, config.POTION_HEAL)
         elif item == "bomb":
             self._bomb(player, victim)
@@ -200,6 +215,7 @@ class Game:
             self.rigged = value
         elif item == "curse":
             victim.curse = config.CURSE_TURNS
+            self.emit("cursed", pid=victim.id)
 
     def _blocked(self, victim):
         if not victim.shield:
@@ -210,18 +226,21 @@ class Game:
 
     def can_trap(self, square):
         return (0 <= square < len(self.board) and square != self.board.start
-                and square != self.chest and square not in self.traps)
+                and square != self.chest and square not in self.traps and square not in self.lava)
 
     def _bomb(self, thrower, victim):
         centre = victim.pos
         near = [p for p in self.players.values()
                 if p is not victim and not p.ghost
                 and self.board.distance(centre, p.pos) <= config.BOMB_RADIUS]
+        self.emit("boom", pid=victim.id)         # il "BOOM" sul telefono: a tutti i colpiti, non a chi lancia
         self.damage(victim, config.BOMB_DAMAGE, "bomb")
         for other in near:
             # lo scudo non ferma lo schizzo della propria bomba
             if other is not thrower and self._blocked(other):
                 continue
+            if other is not thrower:
+                self.emit("boom", pid=other.id)
             self.damage(other, config.BOMB_SPLASH, "bomb")
 
     def _steal(self, thief, victim):
@@ -289,9 +308,7 @@ class Game:
             last = self.steps_left == 0
             if square in self.traps and (config.TRAP_ON_PASS or last) and not player.ghost:
                 self._flush_path(player)
-                self.traps.discard(square)
-                self.emit("trap", pid=player.id, square=square)
-                if not self._blocked(player) and self.damage(player, config.TRAP_DAMAGE, "trap"):
+                if self._spring_trap(player):
                     self.steps_left = 0
                     return self._end_turn()
             if square == self.chest and (config.CHEST_ON_PASS or last) \
@@ -305,7 +322,16 @@ class Game:
         if self.step == "action":
             self._end_turn()
 
+    def _spring_trap(self, player):
+        """Scatta la trappola sotto i piedi; True se manda alla partenza."""
+        self.traps.discard(player.pos)
+        self.emit("trap", pid=player.id, square=player.pos, blocked=player.shield)
+        return not self._blocked(player) and self.damage(player, config.TRAP_DAMAGE, "trap")
+
     def _land(self, player):
+        if player.pos in self.lava and not player.ghost:      # la lava copre la casella
+            self.damage(player, config.LAVA_DAMAGE, "lava")
+            return
         kind = self.board.types[player.pos]
         if kind == "coins":
             self.add_coins(player, config.SQUARE_COINS)
@@ -335,6 +361,16 @@ class Game:
                 self.emit("cannon_choice", pid=player.id)
         elif kind == "glitch":
             self._glitch(player)
+        elif kind == "treasure":
+            self._dig(player)
+        elif kind == "door":
+            self._revolve(player)
+        elif kind == "slide":
+            self._slide(player)
+        elif kind == "crater":
+            self._erupt(player.id)
+        elif kind == "blackhole":
+            self._black_hole(player)
 
     # ------------------------------------------------- caselle delle ambientazioni
     def _glitch(self, player):
@@ -344,6 +380,78 @@ class Game:
                 if s not in (self.chest, player.pos) and s not in self.traps and types[s] != "glitch"]
         player.pos = self.rng.choice(free)
         self.emit("glitch", pid=player.id, to=player.pos)
+
+    def _dig(self, player):
+        crab = self.rng.random() >= config.TREASURE_ODDS
+        self.emit("treasure", pid=player.id, crab=crab)
+        if crab:
+            self.damage(player, config.CRAB_DAMAGE, "crab")
+        else:
+            self.add_coins(player, config.TREASURE_COINS)
+
+    def _around(self, start, graph):
+        """Le caselle a distanza DOOR_STEPS da `start`, camminando in un solo verso."""
+        low, high = config.DOOR_STEPS
+        found, ring = set(), {start}
+        for step in range(1, high + 1):
+            ring = {n for s in ring for n in graph[s]}
+            if step >= low:
+                found |= ring
+        return found
+
+    def _revolve(self, player):
+        """Come il glitch, la casella d'arrivo non ha effetto."""
+        back = self.rng.random() < 0.5
+        for backward in (back, not back):
+            graph = self.board.prev if backward else self.board.next
+            free = [s for s in sorted(self._around(player.pos, graph))
+                    if s not in (self.chest, player.pos) and s not in self.traps and self.board.types[s] != "door"]
+            if free:
+                player.pos = self.rng.choice(free)
+                self.emit("door", pid=player.id, to=player.pos, back=backward)
+                return
+
+    def _slide(self, player):
+        """Scivola nel verso di marcia finché non sbatte contro qualcosa."""
+        graph = self.board.prev if self.backward else self.board.next
+        others = {p.pos for p in self.players.values() if p is not player and not p.ghost}
+        path, hit = [player.pos], None
+        while hit is None and len(path) <= config.SLIDE_MAX:
+            options = graph[player.pos]
+            if len(options) > 1:
+                hit = "bank"                    # il mucchio di neve al bivio
+            elif options[0] in others:
+                hit = "player"
+            else:
+                player.pos = options[0]
+                path.append(player.pos)
+                if player.pos == self.chest:
+                    hit = "chest"
+                elif player.pos in self.traps and not player.ghost:
+                    hit = "trap"
+        self.emit("slide", pid=player.id, path=path, hit=hit)
+        if hit == "trap":
+            self._spring_trap(player)
+        elif hit == "chest" and player.coins >= self.chest_cost:
+            self._open_chest(player)
+
+    def _erupt(self, pid=None):
+        """La lava copre alcune caselle libere per un giro. `pid`: chi ha toccato il cratere."""
+        busy = {p.pos for p in self.players.values()} | self.traps | {self.board.start, self.chest}
+        free = [s for s in range(len(self.board)) if s not in busy and self.board.types[s] != "crater"]
+        count = min(len(free), round(len(self.board) * config.LAVA_SHARE))
+        self.lava = set(self.rng.sample(free, count))
+        # fino al prossimo turno di chi l'ha svegliato, oppure per tutto il round
+        self.lava_left = len(self.order) + (pid is None)
+        self.emit("eruption", pid=pid, squares=sorted(self.lava))
+
+    def _black_hole(self, player):
+        targets = [p for p in self.players.values()
+                   if p is not player and not p.ghost and p.pos not in (player.pos, self.chest)]
+        victim = self.rng.choice(targets) if targets else None
+        if victim:
+            player.pos = victim.pos
+        self.emit("blackhole", pid=player.id, target=victim.id if victim else None, to=player.pos)
 
     def choose_plant(self, pid, item):
         player = self._require_turn(pid, "plant")
@@ -363,6 +471,7 @@ class Game:
         victim = self.players[target]
         self.emit("cannon", pid=player.id, target=target)
         if not self._blocked(victim):
+            self.emit("sand", pid=victim.id)
             self.add_coins(victim, -config.CANNON_COINS)
             self.damage(victim, config.CANNON_DAMAGE, "cannon")
         self._end_turn()
@@ -430,7 +539,7 @@ class Game:
         self._move_chest()
 
     def _move_chest(self):
-        busy = {p.pos for p in self.players.values()} | self.traps | {self.board.start, self.chest}
+        busy = {p.pos for p in self.players.values()} | self.traps | self.lava | {self.board.start, self.chest}
         free = [s for s in range(len(self.board)) if s not in busy]
         far = [s for s in free
                if self.board.distance(self.chest, s) >= config.CHEST_MIN_DIST]
@@ -483,6 +592,8 @@ class Game:
         self.index = 0
         self.phase = "turn"
         self.emit("round", n=self.round)
+        if self.round % config.LAVA_EVERY == 0 and "crater" in self.board.types.values():
+            self._erupt()
         self._begin_turn()
 
     def _finish(self, winners):
@@ -513,6 +624,21 @@ class Game:
                 self.choose_cannon(self.current, self.rng.choice(self.choices))
             else:
                 self.roll(self.current)
+
+    def skip_turn(self, pid):
+        """Comando dell'host: chiude subito il turno di `pid`, o gli fa saltare il prossimo (se ripetuto, annulla)."""
+        if pid not in self.players or self.phase == "over":
+            return
+        if pid != self.current:
+            self.players[pid].skip = not self.players[pid].skip
+        elif self.step == "discard":
+            self.auto()
+        elif self.step == "dueling":
+            self.resolve_duel(None)
+        else:
+            self.choices, self.offers = [], []
+            self.emit("skipped", pid=pid)
+            self._end_turn()
 
     def remove_player(self, pid):
         if pid not in self.players or self.phase == "over":

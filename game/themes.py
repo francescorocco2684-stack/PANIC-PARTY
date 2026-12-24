@@ -5,10 +5,38 @@ La grafica sta in web/js/scenery.js, i colori in web/css/common.css, la musica i
 import config
 
 THEMES = {
-    "garden": {"name": "Giardino", "square": "plant", "music": "giardino",
-               "special": "Pianta magica: scegli un oggetto fra quelli che offre."},
-    "desert": {"name": "Deserto", "square": "cannon", "music": "deserto",
-               "special": f"Cannone: spari a un avversario, che perde {config.CANNON_DAMAGE} HP e {config.CANNON_COINS} monete."},
-    "pixel": {"name": "Pixel", "square": "glitch", "music": "pixel",
-              "special": "Glitch: finisci in un punto a caso del tabellone."},
+    "garden": {"name": "Giardino", "square": "plant", "music": "giardino", "label": "Pianta magica",
+               "special": "Scegli un oggetto fra quelli che offre."},
+    "desert": {"name": "Deserto", "square": "cannon", "music": "deserto", "label": "Cannone",
+               "special": f"Spari a un avversario, che perde {config.CANNON_DAMAGE} HP e {config.CANNON_COINS} monete."},
+    "pixel": {"name": "Pixel", "square": "glitch", "music": "pixel", "label": "Glitch",
+              "special": "Finisci in un punto a caso del tabellone."},
+    "pirates": {"name": "Pirati", "square": "treasure", "music": "pirati", "label": "Tesoro sepolto",
+                "special": f"Scavi: di solito trovi {config.TREASURE_COINS} monete, ma a volte un granchio ti pizzica (-{config.CRAB_DAMAGE} HP)."},
+    "castle": {"name": "Castello", "square": "door", "music": "castello", "label": "Porta girevole",
+               "special": f"Ti sbatte avanti o indietro di {config.DOOR_STEPS[0]}-{config.DOOR_STEPS[1]} caselle."},
+    "glacier": {"name": "Ghiacciaio", "square": "slide", "music": "ghiacciaio", "label": "Lastra scivolosa",
+                "special": "Scivoli finché non sbatti contro un giocatore, un bivio, il forziere o una trappola."},
+    "volcano": {"name": "Vulcano", "square": "crater", "music": "vulcano", "label": "Cratere",
+                "special": f"Fa eruttare il vulcano: per un giro la lava copre alcune caselle, e chi ci si ferma perde {config.LAVA_DAMAGE} HP."
+                           f" Erutta anche da solo, ogni {config.LAVA_EVERY} round."},
+    "space": {"name": "Spazio", "square": "blackhole", "music": "spazio", "label": "Buco nero",
+              "special": "Ti risucchia sulla casella di un altro giocatore."},
 }
+
+
+def legend(theme):
+    """La spiegazione delle caselle, per il pulsante informazioni del telefono: [(icona, nome, testo)]."""
+    rows = [
+        ("start", "Partenza", "Si comincia da qui, e qui si torna quando si finiscono gli HP."),
+        ("empty", "Vuota", "Non succede niente."),
+        ("coins", "Monete", f"Prendi {config.SQUARE_COINS} monete."),
+        ("damage", "Danno", f"Perdi {config.SQUARE_DAMAGE} HP."),
+        ("heal", "Cura", f"Recuperi {config.SQUARE_HEAL} HP."),
+        ("item", "Oggetto", "Ricevi un oggetto a caso."),
+        ("event", "Evento", "Un imprevisto a caso, bello o brutto."),
+        ("duel", "Duello", f"Sfidi un avversario: chi vince gli ruba {config.DUEL_STEAL} monete."),
+    ]
+    special = THEMES[theme]
+    rows.append((special["square"], special["label"], special["special"]))
+    return [{"type": t, "name": n, "desc": d} for t, n, d in rows]

@@ -13,6 +13,7 @@ NUMBERS = {
 }
 
 
+VOLUMES = ("music", "effects", "other")      # da 0 a 100
 MAPS = available()
 MAP_IDS = [m["id"] for m in MAPS]
 
@@ -21,7 +22,7 @@ def defaults():
     return {"map": config.MAP, "theme": config.THEME, "mode": "rounds", "target": config.DEFAULT_ROUNDS,
             "minigames": list(REGISTRY), "noMotion": False, "items": list(ITEMS),
             "maxHp": config.MAX_HP, "startCoins": config.START_COINS,
-            "chestCost": config.TROPHY_COST, "turnTimeout": config.TURN_TIMEOUT, "sound": True, "music": True}
+            "chestCost": config.TROPHY_COST, "turnTimeout": config.TURN_TIMEOUT, "volumes": {v: 70 for v in VOLUMES}}
 
 
 def catalog():
@@ -69,9 +70,11 @@ def apply(current, patch):
         value = patch.get(key)
         if type(value) is int and value in allowed:
             new[key] = value
-    for key in ("noMotion", "sound", "music"):
-        if type(patch.get(key)) is bool:
-            new[key] = patch[key]
+    if type(patch.get("noMotion")) is bool:
+        new["noMotion"] = patch["noMotion"]
+    if isinstance(patch.get("volumes"), dict):
+        new["volumes"] = {k: patch["volumes"][k] if type(patch["volumes"].get(k)) is int and 0 <= patch["volumes"][k] <= 100 else old
+                          for k, old in new["volumes"].items()}
     if "items" in patch:
         items = _subset(patch["items"], ITEMS)
         if items is not None:

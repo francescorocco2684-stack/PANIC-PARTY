@@ -203,6 +203,10 @@ class Room:
         action = msg.get("a")
         if action == "remove":
             self.remove_player(msg.get("pid"))
+        elif action == "volumes":               # anche a partita in corso
+            self.settings = match_settings.apply(self.settings, {"volumes": msg.get("set")})
+        elif action == "skipTurn" and self.match and type(msg.get("pid")) is int:
+            self.match.skip_turn(msg["pid"])
         elif action == "skip" and self.match:
             self.match.skip()
         elif action == "lobby" and self.match and self.match.over:
@@ -246,6 +250,8 @@ class Room:
     def view(self, conn):
         view = {"t": "state", "you": conn.pid, "host": self.is_host(conn),
                 "hostPid": self.host_pid, "url": self.url}
+        if conn.role == "tv" or view["host"]:
+            view["volumes"] = self.settings["volumes"]
         if self.match:
             view.update(self.match.view(conn))
         else:

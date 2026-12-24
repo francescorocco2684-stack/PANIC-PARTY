@@ -14,16 +14,16 @@ def test_defaults_are_ready_to_start():
 def test_invalid_values_are_ignored():
     base = settings.defaults()
     for patch in (None, [], {"mode": "boh"}, {"target": 11}, {"maxHp": 31}, {"maxHp": True},
-                  {"startCoins": "5"}, {"sound": 1}, {"theme": "luna"}, {"theme": []}, {"music": 0}, {"items": ["nope"]}, {"items": "trap"},
+                  {"startCoins": "5"}, {"volumes": 3}, {"volumes": {"music": 101, "effects": True, "other": "9", "boh": 1}}, {"theme": "luna"}, {"theme": []}, {"items": ["nope"]}, {"items": "trap"},
                   {"minigames": []}, {"minigames": [1]}):
         assert settings.apply(base, patch) == base
 
 
 def test_valid_changes():
     s = settings.apply(settings.defaults(),
-                       {"mode": "trophies", "maxHp": 50, "items": ["potion"], "sound": False})
-    assert (s["mode"], s["target"], s["maxHp"], s["items"], s["sound"]) == \
-        ("trophies", 3, 50, ["potion"], False)
+                       {"mode": "trophies", "maxHp": 50, "items": ["potion"], "volumes": {"music": 0}})
+    assert (s["mode"], s["target"], s["maxHp"], s["items"], s["volumes"]) == \
+        ("trophies", 3, 50, ["potion"], {"music": 0, "effects": 70, "other": 70})
 
 
 def test_map_can_be_chosen():

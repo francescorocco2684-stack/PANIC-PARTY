@@ -49,6 +49,14 @@ PLANT_ITEMS = ("potion", "trap", "magnet", "double_die", "shield")   # niente di
 PLANT_OFFERS = 3
 CANNON_DAMAGE = 8
 CANNON_COINS = 3             # perse, non vanno a chi spara
+TREASURE_COINS = 7
+TREASURE_ODDS = 0.65         # altrimenti c'è un granchio
+CRAB_DAMAGE = 4
+DOOR_STEPS = (2, 4)          # di quante caselle spinge la porta girevole
+SLIDE_MAX = 10               # sicurezza: di solito si sbatte prima
+LAVA_SHARE = 0.12            # parte del tabellone coperta dalla lava
+LAVA_DAMAGE = 6              # solo a chi ci si ferma
+LAVA_EVERY = 3               # ogni quanti round il vulcano erutta da solo
 
 TRAP_DAMAGE = 10
 MAGNET_COINS = 5
@@ -98,6 +106,7 @@ OFFLINE_TIMEOUT = 4          # attesa massima per chi è disconnesso
 STEP_TIME = 0.35             # durata animazione di un passo in TV
 TURN_PAUSE = 1.6             # pausa dopo un turno
 EVENT_PAUSE = 1.2            # pausa per ogni evento notevole
+SLIDE_TIME = 0.16            # un passo scivolando sul ghiaccio
 BOMB_TIME = 1.9              # volo ad arco della bomba ed esplosione
 GAME_OVER_TIME = 3.4         # schermata Game Over, in TV e sul telefono di chi è stato ucciso
 ROUND_INTRO = 1.5
@@ -135,6 +144,27 @@ RPS_REVEAL = 2.6
 
 DUEL_TUG_TIME = 15
 DUEL_TUG_DIFF = 25
+
+WESTERN_WINS = 2
+WESTERN_ROUNDS = 5
+WESTERN_DELAY = (2.4, 6.5)   # attesa di "FUOCO!", con qualche parola finta in mezzo
+WESTERN_WINDOW = 2.5
+WESTERN_GRACE = 0.5          # il tocco dell'altro può essere ancora in viaggio
+WESTERN_REVEAL = 2.4
+WESTERN_FAKES = ("FIENO!", "FUMO!", "FERMI!", "FORNO!", "FUORI!", "FUNGO!")
+
+HOCKEY_GOALS = 3
+HOCKEY_TIME = 60
+HOCKEY_EXTRA = 25            # in parità: gol d'oro
+HOCKEY_LENGTH = 1.6          # il campo è lungo 1,6 e largo 1
+HOCKEY_GOAL = 0.48           # larghezza della porta
+HOCKEY_PUCK = 0.05
+HOCKEY_MALLET = 0.085
+HOCKEY_MAX_SPEED = 2.2
+HOCKEY_MALLET_SPEED = 4.0
+HOCKEY_FRICTION = 0.35
+HOCKEY_STALL = 7             # secondi nella stessa metà: il disco passa all'altro
+HOCKEY_PAUSE = 1.4
 
 DUEL_MEMORY_BASE = 5
 DUEL_MEMORY_STEP = 1.0

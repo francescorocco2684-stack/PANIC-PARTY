@@ -7,6 +7,7 @@ import config
 from game.board import Board
 from game.engine import Game, GameError
 from game.items import ITEMS
+from game.themes import legend
 from minigames import Bag
 from minigames.base import ms
 from minigames.duels import DUELS
@@ -14,9 +15,10 @@ from server.settings import active_minigames
 
 # pause (in secondi) che il server concede alle animazioni della TV
 NOTABLE = {"item", "trap", "trophy", "teleport", "event", "frozen",
-           "blocked", "found", "duel_won", "duel_draw", "chest", "cannon", "glitch"}
+           "blocked", "found", "duel_won", "duel_draw", "chest", "cannon", "glitch",
+           "treasure", "door", "blackhole", "eruption", "magnet", "skipped"}
 # eventi mostrati anche sul telefono di chi li subisce, nel momento in cui passano in TV
-TIMED = {"death", "glitch", "freeze", "frozen"}
+TIMED = {"death", "glitch", "freeze", "frozen", "boom", "sand", "trap", "magnet", "potion", "cursed"}
 DICE_TIME = 1.3
 
 
@@ -69,8 +71,8 @@ class Match:
     def send_static(self, conn):
         if conn.role:
             conn.send({"t": "static", "board": self.game.board.to_dict(), "items": ITEMS,
-                       "maxHp": self.game.max_hp, "sound": self.settings["sound"],
-                       "music": self.settings["music"], "theme": self.settings["theme"],
+                       "maxHp": self.game.max_hp, "theme": self.settings["theme"],
+                       "legend": legend(self.settings["theme"]), "slideTime": config.SLIDE_TIME,
                        "gameOverTime": config.GAME_OVER_TIME,
                        "stepTime": config.STEP_TIME, "bombTime": config.BOMB_TIME,
                        "dieTime": DICE_TIME})
@@ -100,6 +102,8 @@ class Match:
         for e in events:
             if e["k"] == "move":
                 total += (len(e["path"]) - 1) * config.STEP_TIME + 0.2
+            elif e["k"] == "slide":
+                total += (len(e["path"]) - 1) * config.SLIDE_TIME + 0.7
             elif e["k"] == "dice":
                 total += DICE_TIME
             elif e["k"] == "bomb":
@@ -244,6 +248,16 @@ class Match:
             if self.game.phase == "discard":
                 self.game.auto()
                 self.held_events += self.game.drain()
+
+    def skip_turn(self, pid):
+        """L'host fa saltare un turno: quello in corso, oppure il prossimo."""
+        current = self.phase == "turn" and pid == self.game.current
+        if current:
+            self.duel = None
+            self.busy_until = self.now()
+        self.game.skip_turn(pid)
+        if current:
+            self._after()
 
     # ------------------------------------------------------------------- fasi
     def _auto_turn(self):
@@ -416,12 +430,12 @@ class Match:
                 continue
             public.update(hp=state.hp, coins=state.coins, trophies=state.trophies,
                           pos=state.pos, ghost=state.ghost, frozen=state.frozen,
-                          curse=state.curse, shield=state.shield)
+                          curse=state.curse, shield=state.shield, skip=state.skip)
             players.append(public)
         busy = now < self.busy_until
         view = {"phase": self.phase, "players": players, "round": game.round,
                 "mode": game.mode, "target": game.target, "chest": game.chest,
-                "traps": sorted(game.traps), "chestCost": game.chest_cost}
+                "traps": sorted(game.traps), "lava": sorted(game.lava), "chestCost": game.chest_cost}
         mine = game.players.get(conn.pid) if conn.role == "phone" else None
         if mine:
             view["me"] = {"inventory": mine.inventory,

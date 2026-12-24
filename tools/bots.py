@@ -81,7 +81,7 @@ class Bot:
                     stats["items"][event["item"]] = stats["items"].get(event["item"], 0) + 1
                 elif event["k"] == "duel":
                     stats["duels"] += 1
-                elif event["k"] in ("plant", "cannon", "glitch", "death"):
+                elif event["k"] in ("plant", "cannon", "glitch", "treasure", "door", "slide", "eruption", "blackhole", "death"):
                     stats["special"][event["k"]] = stats["special"].get(event["k"], 0) + 1
 
     async def drop(self, seconds):

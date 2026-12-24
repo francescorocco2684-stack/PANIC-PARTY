@@ -177,10 +177,10 @@ def test_plant_offers_are_private_and_theme_reaches_the_screens():
     room, clock = make_room()
     a = join(room, "Ada", "gatto", "#e6394a")
     b = join(room, "Bea", "cane", "#1d8fe1")
-    room.receive(a, {"t": "settings", "set": {"theme": "pixel", "music": False}})
+    room.receive(a, {"t": "settings", "set": {"theme": "pixel"}})
     room.receive(a, {"t": "start"})
     static = last(a, "static")
-    assert static["theme"] == "pixel" and static["music"] is False
+    assert static["theme"] == "pixel" and static["legend"][-1]["type"] == "glitch"
     assert "glitch" in {s["type"] for s in static["board"]}
     match, game = room.match, room.match.game
     clock.t += 30
@@ -220,3 +220,32 @@ def test_freezing_is_timed_with_the_tv():
     match._after()
     freeze = [e for e in last(a, "events")["list"] if e["k"] == "freeze"][0]
     assert freeze["pid"] == 3 - me and freeze["at"] == int((50 + config.EVENT_PAUSE) * 1000)     # dopo l'oggetto in TV
+
+
+def test_host_commands_during_the_match():
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    b = join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "start"})
+    game = room.match.game
+    clock.t += 30
+    room.receive(b, {"t": "host", "a": "volumes", "set": {"music": 10}})
+    room.receive(b, {"t": "host", "a": "skipTurn", "pid": a.pid})
+    assert room.settings["volumes"]["music"] == 70 and not game.players[a.pid].skip and game.turn_id == 1
+    room.receive(a, {"t": "host", "a": "volumes", "set": {"music": 10, "other": 0}})
+    assert room.view(a)["volumes"] == {"music": 10, "effects": 70, "other": 0} and "volumes" not in room.view(b)
+    first, second = game.order
+    room.receive(a, {"t": "host", "a": "skipTurn", "pid": first})
+    assert game.current == second
+    room.receive(a, {"t": "host", "a": "skipTurn", "pid": "x"})
+    room.receive(a, {"t": "host", "a": "skipTurn", "pid": 99})
+    room.receive(a, {"t": "host", "a": "skipTurn", "pid": first})
+    assert next(p for p in room.view(b)["players"] if p["id"] == first)["skip"]
+
+
+@pytest.mark.parametrize("game_id", list(DUELS))
+def test_host_can_skip_the_turn_during_a_duel(game_id):
+    room, clock, match, a, b = start_duel(game_id)
+    host = a if room.is_host(a) else b
+    room.receive(host, {"t": "host", "a": "skipTurn", "pid": a.pid})
+    assert match.duel is None and match.game.step != "dueling" and match.game.current != a.pid

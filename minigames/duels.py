@@ -8,6 +8,7 @@ import math
 import config
 from minigames.base import Minigame, ms
 from minigames.duel import Duel
+from minigames.memory import Memory
 from minigames.tug_of_war import TugOfWar
 
 
@@ -239,4 +240,216 @@ class TugDuel(TugOfWar):
         return next((p for p in self.pids if self.team[p] == side), None)
 
 
-DUELS = {cls.id: cls for cls in (Pong, Duel, RockPaperScissors, TugDuel, TurnMemory)}
+class ColorSequence(Memory):
+    """La Memoria dei minigiochi, uno contro uno."""
+    id = "duel_simon"
+    name = "Sequenza di colori"
+    summary = "Ripeti la sequenza, che si allunga ogni volta. Vince chi resiste di più."
+    rules = ("Guardate la sequenza di colori sul telefono.",
+             "Poi ripetetela tutti e due, toccando i colori nello stesso ordine.",
+             "Ogni volta si allunga: chi sbaglia per primo perde. A parità vince il più veloce.")
+
+    @property
+    def winner(self):
+        if not self.acted or len(self.pids) < 2:
+            return None
+        a, b = self.pids
+        first, second = self._score(a), self._score(b)
+        return None if first == second else a if first > second else b
+
+
+class Western(DuelGame):
+    id = "duel_western"
+    name = "Duello western"
+    summary = "Spara solo quando leggi “FUOCO!”. Attenzione alle parole finte."
+    rules = ("Guardate il VOSTRO telefono: compaiono delle parole.",
+             "Toccate appena leggete “FUOCO!”. Le altre sono trappole.",
+             f"Chi spara prima del tempo regala il punto. Vince chi arriva a {config.WESTERN_WINS}.")
+
+    def start(self, now):
+        self.score = {p: 0 for p in self.pids}
+        self.round = 0
+        self._next(now)
+
+    def _next(self, now):
+        self.round += 1
+        self.stage, self.word = "wait", None
+        self.go = now + self.rng.uniform(*config.WESTERN_DELAY)
+        self.fakes, at = [], now + self.rng.uniform(0.9, 1.6)       # (da, a, parola)
+        words = self.rng.sample(config.WESTERN_FAKES, len(config.WESTERN_FAKES))
+        while at + 1.2 < self.go and words:
+            self.fakes.append((at, at + 0.8, words.pop()))
+            at += self.rng.uniform(1.2, 2.0)
+        self.times, self.early, self.round_winner = {}, None, None
+
+    def handle(self, pid, data, now):
+        if data.get("a") != "press" or data.get("r") != self.round or pid in self.times:
+            return
+        if self.stage == "wait" or self.stage == "fire" and data.get("early"):
+            self.acted.add(pid)
+            self.early = pid
+            self._show(self.other(pid), now)
+        elif self.stage == "fire":
+            reaction, elapsed = data.get("ms"), (now - self.go) * 1000
+            if type(reaction) not in (int, float) or not (
+                    config.REFLEX_MIN_MS <= reaction <= elapsed + 50 and reaction >= elapsed - config.REFLEX_LAG_MS):
+                return
+            self.acted.add(pid)
+            self.times[pid] = round(reaction)
+            self.until = min(self.until, now + config.WESTERN_GRACE)
+            self.tick(now)
+
+    def _show(self, winner, now):
+        self.round_winner = winner
+        if winner:
+            self.score[winner] += 1
+        self.stage, self.until = "show", now + config.WESTERN_REVEAL
+
+    def tick(self, now):
+        if self.done:
+            return
+        if self.stage == "wait":
+            self.word = next((w for a, b, w in self.fakes if a <= now < b), None)
+            if now >= self.go:
+                self.stage, self.word, self.go = "fire", "FUOCO!", now
+                self.until = now + config.WESTERN_WINDOW
+        elif self.stage == "fire" and (len(self.times) == 2 or now >= self.until):
+            best = min(self.times.values(), default=None)
+            first = [p for p, t in self.times.items() if t == best]
+            self._show(first[0] if len(first) == 1 else None, now)
+        elif self.stage == "show" and now >= self.until:
+            if max(self.score.values()) >= config.WESTERN_WINS or self.round >= config.WESTERN_ROUNDS:
+                self.force_end(now)
+            else:
+                self._next(now)
+
+    force_end = Pong.force_end
+
+    def tv_state(self):
+        return {"pids": self.pids, "stage": self.stage, "round": self.round, "score": self.score,
+                "wins": config.WESTERN_WINS, "word": self.word, "times": self.times if self.stage == "show" else {},
+                "early": self.early, "roundWinner": self.round_winner}
+
+    def phone_state(self, pid):
+        return self.tv_state()
+
+
+class AirHockey(DuelGame):
+    """Stesso campo del Pong. Il server simula disco e manopole; gli schermi prevedono solo l'attimo dopo."""
+    id = "duel_hockey"
+    name = "Mini air hockey"
+    summary = "Trascina la manopola nella tua metà e tira il disco nella porta dell'altro."
+    rules = ("Guardate il campo sul VOSTRO telefono: la TV può essere in ritardo.",
+             "Trascinate la manopola e colpite il disco: più veloce il colpo, più forte il tiro.",
+             f"Vince chi segna {config.HOCKEY_GOALS} gol. In parità decide il gol d'oro.")
+
+    def start(self, now):
+        self.end = now + config.HOCKEY_TIME
+        self.last = now
+        self.score = {p: 0 for p in self.pids}
+        length = config.HOCKEY_LENGTH
+        self.mallet = {p: [0.25 if i == 0 else length - 0.25, 0.5] for i, p in enumerate(self.pids)}
+        self.target = {p: list(m) for p, m in self.mallet.items()}
+        self.scorer, self.golden = None, False
+        self._serve(now, self.rng.randrange(2))
+
+    def _serve(self, now, side):
+        """Il disco fermo nella metà di `side`, che tira per primo."""
+        self.stage = "play"
+        middle = config.HOCKEY_LENGTH / 2
+        self.puck = [middle + (0.22 if side else -0.22), 0.5]
+        self.speed = [0.0, 0.0]
+        self.side, self.side_since = side, now
+
+    def handle(self, pid, data, now):
+        x, y = data.get("x"), data.get("y")
+        if data.get("a") != "move" or any(type(v) not in (int, float) or not 0 <= v <= config.HOCKEY_LENGTH for v in (x, y)):
+            return
+        self.acted.add(pid)
+        r, middle = config.HOCKEY_MALLET, config.HOCKEY_LENGTH / 2
+        low, high = (r, middle - r) if pid == self.pids[0] else (middle + r, config.HOCKEY_LENGTH - r)
+        self.target[pid] = [max(low, min(high, x)), max(r, min(1 - r, y))]
+
+    def tick(self, now):
+        if self.done:
+            return
+        dt, self.last = min(0.1, max(0.0, now - self.last)), now
+        if self.stage == "goal":
+            if now >= self.until:
+                if self.golden or self.score[self.scorer] >= config.HOCKEY_GOALS:
+                    return self.force_end(now)
+                self._serve(now, self.pids.index(self.other(self.scorer)))
+            return
+        if now >= self.end:
+            if self.golden or len(set(self.score.values())) > 1:
+                return self.force_end(now)
+            self.golden, self.end = True, now + config.HOCKEY_EXTRA
+        steps = max(1, math.ceil(dt / 0.006))
+        for _ in range(steps):
+            self._move(dt / steps)
+            if self.stage == "goal":
+                self.until = now + config.HOCKEY_PAUSE
+                return
+        side = int(self.puck[0] > config.HOCKEY_LENGTH / 2)
+        if side != self.side:
+            self.side, self.side_since = side, now
+        elif now - self.side_since > config.HOCKEY_STALL:
+            self._serve(now, 1 - side)
+
+    def _move(self, h):
+        if h <= 0:
+            return
+        r, big = config.HOCKEY_PUCK, config.HOCKEY_MALLET
+        p, v = self.puck, self.speed
+        drag = math.exp(-config.HOCKEY_FRICTION * h)
+        for i in (0, 1):
+            v[i] *= drag
+            p[i] += v[i] * h
+        for pid, m in self.mallet.items():
+            dx, dy = self.target[pid][0] - m[0], self.target[pid][1] - m[1]
+            far = math.hypot(dx, dy)
+            k = min(1.0, config.HOCKEY_MALLET_SPEED * h / far) if far else 0.0
+            mv = (dx * k / h, dy * k / h)
+            m[0] += dx * k
+            m[1] += dy * k
+            nx, ny = p[0] - m[0], p[1] - m[1]
+            gap = math.hypot(nx, ny)
+            if gap >= r + big:
+                continue
+            nx, ny = (nx / gap, ny / gap) if gap > 1e-6 else (1.0 if pid == self.pids[0] else -1.0, 0.0)
+            p[0], p[1] = m[0] + nx * (r + big), m[1] + ny * (r + big)
+            towards = (v[0] - mv[0]) * nx + (v[1] - mv[1]) * ny
+            if towards < 0:
+                v[0] -= 1.85 * towards * nx
+                v[1] -= 1.85 * towards * ny
+        fast = math.hypot(*v)
+        if fast > config.HOCKEY_MAX_SPEED:
+            v[0] *= config.HOCKEY_MAX_SPEED / fast
+            v[1] *= config.HOCKEY_MAX_SPEED / fast
+        if not r <= p[1] <= 1 - r:
+            p[1] = max(r, min(1 - r, p[1]))
+            v[1] = abs(v[1]) * 0.92 * (1 if p[1] < 0.5 else -1)
+        length, mouth = config.HOCKEY_LENGTH, abs(p[1] - 0.5) < config.HOCKEY_GOAL / 2 - r * 0.5
+        if mouth:
+            if p[0] < -r or p[0] > length + r:
+                self.scorer = self.pids[1] if p[0] < 0 else self.pids[0]
+                self.score[self.scorer] += 1
+                self.stage = "goal"
+        elif not r <= p[0] <= length - r:
+            p[0] = max(r, min(length - r, p[0]))
+            v[0] = abs(v[0]) * 0.92 * (1 if p[0] < length / 2 else -1)
+
+    force_end = Pong.force_end
+
+    def tv_state(self):
+        return {"pids": self.pids, "stage": self.stage, "score": self.score, "goals": config.HOCKEY_GOALS, "golden": self.golden,
+                "scorer": self.scorer, "deadline": ms(self.end),
+                "puck": [*(round(x, 4) for x in (*self.puck, *self.speed)), ms(self.last)],
+                "mallet": {p: [round(x, 3) for x in m] for p, m in self.mallet.items()},
+                "field": [config.HOCKEY_LENGTH, config.HOCKEY_GOAL, config.HOCKEY_PUCK, config.HOCKEY_MALLET]}
+
+    def phone_state(self, pid):
+        return self.tv_state()
+
+
+DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, Duel, ColorSequence, RockPaperScissors, TugDuel, TurnMemory)}

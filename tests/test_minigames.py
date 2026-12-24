@@ -492,3 +492,73 @@ def test_tug_duel():
     still = duel_game("duel_tug")
     finish(still, 100.0)
     assert still.winner is None
+
+
+def test_color_sequence_duel():
+    game, now = duel_game("duel_simon"), 100.0
+    now = run_until(game, lambda: game.stage == "input", now)
+    for color in game.sequence:
+        game.on_input(1, {"a": "press", "c": color}, now)
+    game.on_input(2, {"a": "press", "c": (game.sequence[0] + 1) % 4}, now)
+    finish(game, now)
+    assert game.winner == 1
+    idle = duel_game("duel_simon")
+    finish(idle, 100.0)
+    assert idle.winner is None
+
+
+def test_western_duel():
+    game, now = duel_game("duel_western"), 100.0
+    game.on_input(1, {"a": "press", "r": 1, "early": True}, now + 0.1)
+    assert game.stage == "show" and game.score == {1: 0, 2: 1}
+    now = run_until(game, lambda: game.stage == "fire", now, 0.01)
+    assert game.round == 2 and game.word == "FUOCO!"
+    game.on_input(1, {"a": "press", "r": 1, "ms": 200}, now + 0.2)            # manche sbagliata
+    game.on_input(1, {"a": "press", "r": 2, "ms": 5}, now + 0.2)              # impossibile
+    assert not game.times
+    game.on_input(1, {"a": "press", "r": 2, "ms": 230}, now + 0.24)
+    game.on_input(2, {"a": "press", "r": 2, "ms": 210}, now + 0.30)           # arriva dopo ma ha sparato prima
+    assert game.round_winner == 2
+    finish(game, now)
+    assert game.winner == 2
+    for seed in range(60):                                  # le parole finte non toccano mai quella vera
+        game = duel_game("duel_western", seed)
+        assert all(b < game.go for _, b, _ in game.fakes)
+    idle = duel_game("duel_western")
+    finish(idle, 100.0)
+    assert idle.winner is None
+
+
+def hockey_step(game, now, moves):
+    for pid, (x, y) in moves.items():
+        game.on_input(pid, {"a": "move", "x": x, "y": y}, now)
+    game.tick(now)
+    r, L = config.HOCKEY_PUCK, config.HOCKEY_LENGTH
+    x, y = game.puck
+    assert r - 1e-6 <= y <= 1 - r + 1e-6 and -2 * r <= x <= L + 2 * r
+    assert (x * x + y * y) >= 0 and max(map(abs, game.speed)) <= config.HOCKEY_MAX_SPEED + 1e-6
+
+
+def test_air_hockey_scores_and_stays_in_the_field():
+    for seed in range(12):
+        game, now, rng = duel_game("duel_hockey", seed), 100.0, random.Random(seed)
+        while not game.done:
+            now += 1 / 30
+            x, y = game.puck
+            behind = int(now * 3) % 2           # si mette dietro al disco, poi colpisce
+            hockey_step(game, now, {1: (max(0, min(.8, x - .2 if behind else x + .05)), max(0, min(1, y + rng.uniform(-.05, .05)))), 2: (1.5, 0.1)})
+        assert game.winner == 1, seed
+        assert now - 100 <= config.HOCKEY_TIME + config.HOCKEY_EXTRA + config.HOCKEY_PAUSE + 1
+
+
+def test_air_hockey_garbage_halves_and_stall():
+    game = duel_game("duel_hockey")
+    before = {p: list(t) for p, t in game.target.items()}
+    for bad in ({"a": "move"}, {"a": "move", "x": "1", "y": 0}, {"a": "move", "x": float("nan"), "y": 0.5}, {"a": "move", "x": 9, "y": 0.5}):
+        game.on_input(1, bad, 100.0)
+    assert game.target == before
+    game.on_input(1, {"a": "move", "x": 1.5, "y": 0.5}, 100.0)
+    assert game.target[1][0] <= config.HOCKEY_LENGTH / 2 - config.HOCKEY_MALLET
+    game = duel_game("duel_hockey")
+    side = game.side
+    run_until(game, lambda: game.side != side, 100.0)       # nessuno lo tocca: passa all'altro
