@@ -249,3 +249,20 @@ def test_host_can_skip_the_turn_during_a_duel(game_id):
     host = a if room.is_host(a) else b
     room.receive(host, {"t": "host", "a": "skipTurn", "pid": a.pid})
     assert match.duel is None and match.game.step != "dueling" and match.game.current != a.pid
+
+
+def test_host_can_go_back_to_the_start_during_the_match():
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    b = join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "settings", "set": {"theme": "space"}})
+    room.receive(a, {"t": "start"})
+    clock.t += 30
+    room.receive(b, {"t": "host", "a": "quit"})
+    assert room.match
+    room.receive(a, {"t": "host", "a": "quit"})
+    assert room.match is None and room.view(b)["phase"] == "lobby"
+    assert len(room.players) == 2 and room.settings["theme"] == "space"
+    room.receive(a, {"t": "act", "a": "roll"})      # un tocco arrivato in ritardo non fa niente
+    room.receive(a, {"t": "start"})
+    assert room.match and room.match.game.turn_id == 1

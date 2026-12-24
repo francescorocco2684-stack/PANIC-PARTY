@@ -211,6 +211,8 @@ class Room:
             self.match.skip()
         elif action == "lobby" and self.match and self.match.over:
             self.match = None
+        elif action == "quit":                  # a partita in corso: giocatori e impostazioni restano
+            self.match = None
 
     def remove_player(self, pid):
         if type(pid) is not int or pid not in self.players:

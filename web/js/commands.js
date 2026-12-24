@@ -1,4 +1,4 @@
-// I comandi dell'host, uguali in TV (sul PC) e sul telefono: volumi, avanti, salta turno, espelli.
+// I comandi dell'host, uguali in TV (sul PC) e sul telefono: volumi, avanti, salta turno, espelli, nuova partita.
 import { h, fill, keyed, set } from './dom.js';
 import { avatar } from './animals.js';
 import { icon } from './icons.js';
@@ -39,8 +39,9 @@ const ahead = s => {
 export function commandPanel(send) {
   const sliders = volumeSliders(v => send({ t: 'host', a: 'volumes', set: v }));
   const body = h('div', { class: 'commands' }), changed = keyed();
+  const quit = h('button', { 'data-cmd': 'quit', onclick: () => ask('Tornare alla schermata iniziale?', 'Questa partita si chiude senza vincitori. Giocatori e impostazioni restano, pronti per una nuova partita.', 'Sì, chiudi la partita', () => send({ t: 'host', a: 'quit' })) }, 'Torna alla schermata iniziale');
   const close = () => { el.remove(); question?.remove(); question = null; };
-  const el = h('div', { class: 'overlay', onclick: e => { if (e.target === el) close(); } }, h('div', { class: 'sheet scroll commandsheet' }, h('h1', null, 'Comandi'), sliders.el, body, h('button', { class: 'good big', onclick: close }, 'Fatto')));
+  const el = h('div', { class: 'overlay', onclick: e => { if (e.target === el) close(); } }, h('div', { class: 'sheet scroll commandsheet' }, h('h1', null, 'Comandi'), sliders.el, body, quit, h('button', { class: 'good big', onclick: close }, 'Fatto')));
   let question = null;
   const ask = (...args) => { question?.remove(); question = confirmSheet(...args); };
   function update(s) {

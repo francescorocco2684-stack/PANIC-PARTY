@@ -47,6 +47,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Non si entra a partita iniziata.
 - Musica, effetti e altri suoni (passi, dadi, turni) hanno volumi separati; 70 è il livello pensato per il gioco.
 - Far saltare il turno: se tocca a quel giocatore finisce subito, altrimenti salta il prossimo (si può annullare).
+- "Torna alla schermata iniziale" chiude la partita in corso senza vincitori; giocatori e impostazioni restano.
 - I comandi "salta" e "rimuovi" dalla TV valgono solo dal PC stesso (indirizzo locale), così nessuno in rete
   può fingersi la TV.
 - In pre-lobby, dopo 90 secondi si parte anche se qualcuno non ha premuto "Pronto".
