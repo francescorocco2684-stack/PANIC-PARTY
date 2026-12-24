@@ -347,6 +347,7 @@ def test_ice_skips_next_turn():
     game = make()
     give(game, 1, "ice")
     game.use_item(1, "ice", target=2)
+    assert "freeze" in kinds(game)
     game.roll(1)
     assert game.current == 3 and "frozen" in kinds(game)
     assert not game.players[2].frozen
@@ -452,7 +453,7 @@ def test_shield_blocks_every_targeted_item_once(item):
     game.players[3].pos = 12
     give(game, 1, item)
     game.use_item(1, item, target=2)
-    assert not victim.shield and "blocked" in kinds(game)
+    assert not victim.shield and "blocked" in kinds(game) and "freeze" not in kinds(game)
     assert (victim.hp, victim.coins, victim.pos, victim.frozen, victim.curse,
             victim.inventory) == (30, 10, 6, False, 0, ["potion"])
     assert game.players[1].inventory == [] and game.players[1].coins == 10

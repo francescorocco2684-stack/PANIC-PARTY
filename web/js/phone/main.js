@@ -3,6 +3,7 @@ import { h, clear } from '../dom.js';
 import lobby from './lobby.js';
 import game from './game.js';
 import { drawGameOver } from '../gameover.js';
+import { createFrost } from './frost.js';
 import { prelobby, play, results, end } from './flow.js';
 
 const app = document.getElementById('app');
@@ -39,6 +40,8 @@ function show(state) {
   }
   document.body.dataset.theme = theme(state);
   current.update(state);
+  const me = state.players.find(p => p.id === state.you);
+  frost.update(!!me?.frozen, state.phase === 'turn' && !state.duel?.pids.includes(state.you));
 }
 
 // ---- quello che capita a chi ha in mano questo telefono, nello stesso momento in cui passa in TV
@@ -60,6 +63,7 @@ function gameOver(e) {
   frame();
 }
 function glitch() { app.classList.add('glitching'); api.vibrate([40, 40, 40, 40, 40]); setTimeout(() => app.classList.remove('glitching'), 1200); }
+const frost = createFrost({ later, speed: () => net.speed(), vibrate: api.vibrate });
 
 const net = connect({
   role: 'phone',
@@ -71,6 +75,8 @@ const net = connect({
       if (e.k === 'private') api.toast(e.text, 4000);
       else if (e.pid === last?.you && e.k === 'death') later(e.at, () => gameOver(e));
       else if (e.pid === last?.you && e.k === 'glitch') later(e.at, glitch);
+      else if (e.pid === last?.you && e.k === 'freeze') frost.hit(e.at);
+      else if (e.pid === last?.you && e.k === 'frozen') frost.skip(e.at);
     }
     else if (msg.t === 'error') { current?.error ? current.error(msg.m) : api.toast(msg.m); }
     else if (msg.t === 'kicked') api.toast('Sei stato tolto dalla partita.');

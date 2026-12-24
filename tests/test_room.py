@@ -205,3 +205,18 @@ def test_death_is_timed_with_the_tv():
     death = [e for e in last(a, "events")["list"] if e["k"] == "death"][0]
     assert death["at"] == 51300 and death["cause"] == "trap"        # dopo il dado
     assert match.busy_until >= 51.3 + config.GAME_OVER_TIME
+
+
+def test_freezing_is_timed_with_the_tv():
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "start"})
+    match, game = room.match, room.match.game
+    clock.t = match.busy_until = 50.0
+    me = game.current
+    game.players[me].inventory = ["ice"]
+    game.use_item(me, "ice", target=3 - me)
+    match._after()
+    freeze = [e for e in last(a, "events")["list"] if e["k"] == "freeze"][0]
+    assert freeze["pid"] == 3 - me and freeze["at"] == int((50 + config.EVENT_PAUSE) * 1000)     # dopo l'oggetto in TV

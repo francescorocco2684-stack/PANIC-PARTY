@@ -16,7 +16,7 @@ from server.settings import active_minigames
 NOTABLE = {"item", "trap", "trophy", "bomb", "teleport", "event", "frozen",
            "blocked", "found", "duel_won", "duel_draw", "chest", "cannon", "glitch"}
 # eventi mostrati anche sul telefono di chi li subisce, nel momento in cui passano in TV
-TIMED = {"death", "glitch"}
+TIMED = {"death", "glitch", "freeze", "frozen"}
 DICE_TIME = 1.3
 
 

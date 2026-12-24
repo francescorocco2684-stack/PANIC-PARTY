@@ -88,3 +88,15 @@ canvas.fit { display: block; margin: 0 auto; max-width: 100%; touch-action: none
 .duelstage > .screen { max-width: 560px; width: 100%; margin: 0 auto; }
 .rps button { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 27px; min-height: 104px; }
 .gameover { position: fixed; z-index: 45; }
+
+/* chi è congelato: il ghiaccio parte dai bordi e appanna verso il centro (frost.js muove --edge-at) */
+.frost { position: fixed; inset: 0; z-index: 30; pointer-events: none; transition: opacity .3s; }
+.frost.away { opacity: 0; }
+.frost > * { position: absolute; inset: 0; width: 100%; height: 100%; --m: radial-gradient(ellipse closest-side, transparent var(--edge-at), #000 calc(var(--edge-at) + 45%)); -webkit-mask: var(--m); mask: var(--m); }
+.frost .mist { -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+.frost .haze { background: radial-gradient(ellipse closest-side, rgba(214,243,255,.42), rgba(168,226,247,.62) 90%, rgba(120,205,238,.85) 140%); }
+/* le punte dei cristalli arrivano un po' prima della nebbia */
+.frost .crystals { --m: radial-gradient(ellipse closest-side, transparent calc(var(--edge-at) - 14%), #000 calc(var(--edge-at) + 12%)); }
+.frost .blocky { image-rendering: pixelated; }
+.frost.resting .mist { display: none; }
+.frost.resting .haze, .frost.resting .crystals { opacity: .8; }

@@ -167,6 +167,7 @@ class Game:
             return
         elif item == "ice":
             victim.frozen = True
+            self.emit("freeze", pid=victim.id)
         elif item == "magnet":
             stolen = min(config.MAGNET_COINS, victim.coins)
             self.add_coins(victim, -stolen)
