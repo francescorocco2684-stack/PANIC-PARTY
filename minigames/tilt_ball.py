@@ -11,12 +11,11 @@ def _unit(value):
 
 class TiltBall(Minigame):
     id = "tilt_ball"
-    name = "Pallina inclinabile"
-    summary = "Inclina il telefono (o usa il joystick) e porta la pallina all'uscita."
+    name = "Labirinto"
+    summary = "Trascina il joystick e porta la pallina all'uscita."
     rules = ("Ognuno ha sul telefono lo stesso labirinto e la sua pallina.",
-             "Inclina il telefono, oppure trascina il joystick.",
+             "Trascina il joystick per far rotolare la pallina.",
              "Vince chi arriva prima all'uscita, in basso a destra.")
-    motion = True
 
     def start(self, now):
         self.end = now + config.BALL_DURATION

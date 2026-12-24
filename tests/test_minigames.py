@@ -305,7 +305,7 @@ def test_draw_rejects_bad_strokes():
 def test_maze_is_the_same_for_all_and_changes_every_game():
     a, b = make("tilt_ball", 3, seed=1), make("tilt_ball", 3, seed=2)
     assert a.phone_state(1)["maze"] == a.phone_state(2)["maze"] != b.phone_state(1)["maze"]
-    assert a.motion and make("shake_bottle").motion and not make("quiz").motion
+    assert make("shake_bottle").motion and not a.motion and not make("quiz").motion
 
 
 def test_tilting_moves_only_your_own_ball():

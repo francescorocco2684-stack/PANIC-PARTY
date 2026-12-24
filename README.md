@@ -20,7 +20,7 @@ Su Linux o macOS: `./avvia.sh`. A mano: `pip install -r requirements.txt` e poi 
 
 | Opzione | A cosa serve |
 |---|---|
-| `--https` | HTTPS con certificato locale: serve per inclinazione e scuotimento |
+| `--https` | HTTPS con certificato locale: serve per lo scuotimento (Scuoti la bottiglia) |
 | `--ip 192.168.1.20` | Forza l'indirizzo, se quello mostrato è sbagliato (VPN, più schede di rete) |
 | `--port 8080` | Cambia porta (predefinita 8000) |
 | `--no-browser` | Non apre la pagina TV |
@@ -59,8 +59,8 @@ ricarica la pagina rientra da solo con lo stesso personaggio. Chi arriva a parti
 
 ## Sensori del telefono (HTTPS)
 
-I browser danno accesso a giroscopio e accelerometro solo in HTTPS. Senza, si gioca comunque:
-joystick a schermo per la pallina, sfregamento veloce per la bottiglia.
+I browser danno accesso all'accelerometro solo in HTTPS. Senza, si gioca comunque:
+in Scuoti la bottiglia basta sfregare veloce lo schermo. Il Labirinto usa solo il joystick a schermo.
 
 1. Avvia con `--https` (`avvia.bat --https`).
 2. Al primo accesso il telefono avvisa che il certificato non è riconosciuto (è generato sul tuo PC):

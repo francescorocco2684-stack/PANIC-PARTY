@@ -1,4 +1,4 @@
-// Inclinazione e scuotimento. Nei browser del telefono funzionano solo in HTTPS e
+// Scuotimento. Nei browser del telefono funziona solo in HTTPS e
 // su iPhone serve un permesso dato con un tocco: senza, ci sono i comandi a tocco.
 import { h, set } from './dom.js';
 
@@ -27,20 +27,6 @@ export function sensorBar(onReady) {
     else set(button, 'Permesso negato: usa il tocco');
   } }, 'Attiva il sensore');
   return button;
-}
-
-// onTilt(x, y) con valori fra -1 e 1; la posizione iniziale del telefono è lo zero.
-export function watchTilt(onTilt) {
-  let base = null;
-  const listener = e => {
-    if (e.beta === null || e.gamma === null) return;
-    if (!base) base = { beta: e.beta, gamma: e.gamma };
-    const clamp = v => Math.max(-1, Math.min(1, v));
-    const dead = v => Math.abs(v) < .08 ? 0 : v;
-    onTilt(dead(clamp((e.gamma - base.gamma) / 22)), dead(clamp((e.beta - base.beta) / 22)));
-  };
-  window.addEventListener('deviceorientation', listener);
-  return () => window.removeEventListener('deviceorientation', listener);
 }
 
 // onShake(forza) a ogni scossone

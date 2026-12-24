@@ -1,6 +1,5 @@
 import { h, set, fill, keyed } from '../dom.js';
 import { INK, drawIcon, timerBar, chip, label, box, finger, drawAnimal } from './kit.js';
-import { sensorBar, watchTilt } from '../sensors.js';
 
 // lato del joystick: più piccolo sui telefoni bassi, così non copre il labirinto
 // (dvh conta anche la barra del browser; chi non lo conosce usa vh)
@@ -31,7 +30,11 @@ export default {
     const f = (t * 1.3) % 6, i = Math.min(4, Math.floor(f)), k = Math.min(1, f - i);
     const x = path[i][0] + (path[i + 1][0] - path[i][0]) * k, y = path[i][1] + (path[i + 1][1] - path[i][1]) * k;
     drawAnimal(c, 'gatto', 250 + x * 100, 40 + y * 100, 60, '#e6394a');
-    c.save(); c.translate(780, 200); c.rotate(Math.sin(t * 2) * .35); drawIcon(c, 'phone', 0, 0, 200); c.restore();
+    // il joystick segue la direzione della pallina
+    const dx = (path[i + 1][0] - path[i][0]) * 45, dy = (path[i + 1][1] - path[i][1]) * 45;
+    c.fillStyle = INK; c.beginPath(); c.arc(780, 200, 88, 0, 7); c.fill();
+    c.fillStyle = '#ffc93c'; c.beginPath(); c.arc(780 + dx, 200 + dy, 38, 0, 7); c.fill();
+    finger(c, 780 + dx, 215 + dy, true);
   },
   tv(root) {
     const canvas = h('canvas', { width: 700, height: 890 });
@@ -63,12 +66,11 @@ export default {
   },
   phone(root, api) {
     const bar = timerBar(api), head = h('p', null, 'Porta la pallina alla bandierina');
-    const canvas = h('canvas', { width: 980, height: 1260, class: 'fit', style: ['vh', 'dvh'].map(u => `max-height:min(56${u}, calc(100${u} - 175px - ${SIDE}))`).join(';') });
+    const canvas = h('canvas', { width: 980, height: 1260, class: 'fit', style: ['vh', 'dvh'].map(u => `max-height:min(62${u}, calc(100${u} - 120px - ${SIDE}))`).join(';') });
     const knob = h('div', { style: 'position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#ffc93c;box-shadow:0 5px 0 #c28a10;pointer-events:none' });
     const stick = h('div', { class: 'stick', style: `position:relative;width:${SIDE};height:${SIDE};border-radius:50%;background:#35208a;touch-action:none;flex:none` }, knob);
-    let tilt = [0, 0], touch = null, stopTilt = null, raf = 0, d = null, me = null, shown = null, lastSent = 0, sentZero = false;
-    const sensor = sensorBar(() => { stopTilt?.(); stopTilt = watchTilt((x, y) => { tilt = [x, y]; }); });
-    root.append(bar.el, head, canvas, h('div', { class: 'grow' }, stick, sensor));
+    let touch = null, raf = 0, d = null, me = null, shown = null, lastSent = 0, sentZero = false;
+    root.append(bar.el, head, canvas, h('div', { class: 'grow' }, stick));
     const c = canvas.getContext('2d');
 
     function move(e) {
@@ -88,8 +90,7 @@ export default {
     const frame = now => {
       raf = requestAnimationFrame(frame);
       if (!d) return;
-      // il joystick, mentre lo tocchi, vince sul sensore
-      const [x, y] = touch || tilt;
+      const [x, y] = touch || [0, 0];
       if (now - lastSent > 60 && !d.done && (x || y || !sentZero)) {
         lastSent = now; sentZero = !x && !y;
         api.send({ a: 'tilt', x: +x.toFixed(2), y: +y.toFixed(2) });
@@ -107,7 +108,7 @@ export default {
         bar.set(d.deadline);
         if (d.done) set(head, 'Arrivato! Aspetta gli altri.');
       },
-      destroy() { cancelAnimationFrame(raf); stopTilt?.(); bar.stop(); },
+      destroy() { cancelAnimationFrame(raf); bar.stop(); },
     };
   },
 };

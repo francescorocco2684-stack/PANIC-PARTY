@@ -27,7 +27,7 @@ Sta in un solo punto (`GAME_NAME` in `config.py`). La cartella resta `party-game
    sul telefono; i tempi di reazione si misurano sul telefono e il server li controlla per plausibilità.
 2. **Sensori e HTTPS**: giroscopio e accelerometro nei browser mobili richiedono HTTPS (su iPhone anche un permesso
    dato con un tocco). Prevedere `--https` con certificato autofirmato generato in locale (non committarlo), e SEMPRE
-   un'alternativa a tocco quando il sensore manca o è negato: joystick per la pallina, sfregamento rapido per lo
+   un'alternativa a tocco quando il sensore manca o è negato: sfregamento rapido per lo
    scuotimento. Il gioco deve essere completo anche in HTTP semplice. Vibrazione e wake lock solo se disponibili.
 
 ## 2. Flusso
@@ -42,7 +42,7 @@ Sta in un solo punto (`GAME_NAME` in `config.py`). La cartella resta `party-game
   telefono); la TV mostra un riepilogo a tutti. Valori predefiniti già pronti, così si può avviare subito.
   - modalità e durata (round o trofei);
   - minigiochi: elenco dei 13 con un interruttore ciascuno, più un interruttore rapido **"Escludi giochi di movimento"**
-    che toglie quelli in cui si inclina o si scuote il telefono (Pallina inclinabile, Scuoti la bottiglia). Ogni
+    che toglie quelli in cui si inclina o si scuote il telefono (Scuoti la bottiglia). Ogni
     minigioco dichiara nei metadati se usa il movimento. Deve restarne attivo almeno uno adatto al numero di giocatori;
   - regole **[default]**: HP e monete iniziali, costo del forziere, tempo massimo per turno, oggetti attivi, suoni.
   Il server valida ogni valore; a partita avviata le impostazioni sono bloccate. Si ricordano per la partita dopo.
@@ -133,8 +133,8 @@ solo Disegna e Bugiardo). Tutti danno una classifica individuale; nei giochi a s
 
 1. **Gara di tap**: tocchi veloci, il personaggio corre in TV. Limite anti-autoclick.
 2. **Riflessi**: premi quando il telefono diventa verde; chi anticipa è eliminato.
-3. **Pallina inclinabile**: ognuno ha sul proprio telefono la sua copia dello stesso identico labirinto e la sua
-   pallina, senza interferenze fra giocatori; vince chi arriva prima all'uscita. Inclinazione o joystick a tocco.
+3. **Labirinto**: ognuno ha sul proprio telefono la sua copia dello stesso identico labirinto e la sua
+   pallina, senza interferenze fra giocatori; vince chi arriva prima all'uscita. Joystick a tocco.
    La TV mostra i progressi di tutti. Il labirinto cambia a ogni partita del minigioco.
 4. **Quiz lampo**: risposta multipla, conta correttezza e velocità. Almeno 100 domande in italiano, verificate.
 5. **Porte trappola**: scelta segreta di una porta, alcune nascondono trappole, vince l'ultimo rimasto.
