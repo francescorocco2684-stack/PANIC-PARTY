@@ -8,6 +8,7 @@ from minigames import REGISTRY
 NUMBERS = {
     "maxHp": config.HP_CHOICES,
     "startCoins": config.START_COIN_CHOICES,
+    "chests": config.CHEST_CHOICES,
     "chestCost": config.CHEST_COST_CHOICES,
     "turnTimeout": config.TURN_TIMEOUT_CHOICES,
 }
@@ -22,7 +23,7 @@ def defaults():
     return {"map": config.MAP, "theme": config.THEME, "mode": "rounds", "target": config.DEFAULT_ROUNDS,
             "minigames": list(REGISTRY), "noMotion": False, "items": list(ITEMS),
             "maxHp": config.MAX_HP, "startCoins": config.START_COINS,
-            "chestCost": config.TROPHY_COST, "turnTimeout": config.TURN_TIMEOUT, "volumes": {v: 70 for v in VOLUMES}}
+            "chests": config.CHESTS.get(config.MAP, 1), "chestCost": config.TROPHY_COST, "turnTimeout": config.TURN_TIMEOUT, "volumes": {v: 70 for v in VOLUMES}}
 
 
 def catalog():
@@ -63,6 +64,8 @@ def apply(current, patch):
             new["mode"] = mode
             new["target"] = config.DEFAULT_ROUNDS if mode == "rounds" else config.DEFAULT_TROPHIES
     if isinstance(patch.get("map"), str) and patch["map"] in MAP_IDS:
+        if patch["map"] != new["map"]:      # cambiando mappa si riparte dal numero di forzieri consigliato
+            new["chests"] = config.CHESTS.get(patch["map"], 1)
         new["map"] = patch["map"]
     if isinstance(patch.get("theme"), str) and patch["theme"] in THEMES:
         new["theme"] = patch["theme"]

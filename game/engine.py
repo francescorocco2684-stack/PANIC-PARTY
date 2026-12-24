@@ -34,7 +34,7 @@ class PlayerState:
 class Game:
     def __init__(self, pids, mode="rounds", target=config.DEFAULT_ROUNDS, board=None, rng=None,
                  max_hp=config.MAX_HP, start_coins=config.START_COINS,
-                 chest_cost=config.TROPHY_COST, items=None):
+                 chest_cost=config.TROPHY_COST, items=None, chests=1):
         self.max_hp, self.chest_cost = max_hp, chest_cost
         self.items = frozenset(ITEMS if items is None else items)     # oggetti che possono uscire
         self.rng = rng or random.Random()
@@ -56,7 +56,9 @@ class Game:
         self._reset_turn()
         far = [s for s in range(len(self.board))
                if self.board.distance(self.board.start, s) >= config.CHEST_MIN_START_DIST]
-        self.chest = self.rng.choice(far or list(range(1, len(self.board))))
+        self.chests = [self.rng.choice(far or list(range(1, len(self.board))))]
+        while len(self.chests) < chests:
+            self.chests.append(self._chest_square([self.board.start, *self.chests]))
         self._begin_turn()
 
     # ------------------------------------------------------------------ utili
@@ -196,7 +198,7 @@ class Game:
             player.pos, victim.pos = victim.pos, player.pos
             self.emit("teleport", moves={player.id: player.pos, victim.id: victim.pos})
         elif item == "chest_teleport":
-            self._move_chest()
+            self._move_chest(self.chests[0] if len(self.chests) == 1 else self.rng.choice(self.chests))
         elif item == "double_die":
             self.double = True
         elif item == "shield":
@@ -228,7 +230,7 @@ class Game:
 
     def can_trap(self, square):
         return (0 <= square < len(self.board) and square != self.board.start
-                and square != self.chest and square not in self.traps and square not in self.lava)
+                and square not in self.chests and square not in self.traps and square not in self.lava)
 
     def _bomb(self, thrower, victim):
         centre = victim.pos
@@ -313,7 +315,7 @@ class Game:
                 if self._spring_trap(player):
                     self.steps_left = 0
                     return self._end_turn()
-            if square == self.chest and (config.CHEST_ON_PASS or last) \
+            if square in self.chests and (config.CHEST_ON_PASS or last) \
                     and player.coins >= self.chest_cost:
                 self._flush_path(player)
                 self._open_chest(player)
@@ -379,7 +381,7 @@ class Game:
         """Un punto a caso, senza attivarne l'effetto: così non si creano catene."""
         types = self.board.types
         free = [s for s in range(len(self.board))
-                if s not in (self.chest, player.pos) and s not in self.traps and types[s] != "glitch"]
+                if s not in (*self.chests, player.pos) and s not in self.traps and types[s] != "glitch"]
         player.pos = self.rng.choice(free)
         self.emit("glitch", pid=player.id, to=player.pos)
 
@@ -408,7 +410,7 @@ class Game:
         for backward in (back, not back):
             graph = self.board.prev if backward else self.board.next
             free = [s for s in sorted(self._around(player.pos, graph))
-                    if s not in (self.chest, player.pos) and s not in self.traps and self.board.types[s] != "door"]
+                    if s not in (*self.chests, player.pos) and s not in self.traps and self.board.types[s] != "door"]
             if free:
                 player.pos = self.rng.choice(free)
                 self.emit("door", pid=player.id, to=player.pos, back=backward)
@@ -428,7 +430,7 @@ class Game:
             else:
                 player.pos = options[0]
                 path.append(player.pos)
-                if player.pos == self.chest:
+                if player.pos in self.chests:
                     hit = "chest"
                 elif player.pos in self.traps and not player.ghost:
                     hit = "trap"
@@ -440,7 +442,7 @@ class Game:
 
     def _erupt(self, pid=None):
         """La lava copre alcune caselle libere per un giro. `pid`: chi ha toccato il cratere."""
-        busy = {p.pos for p in self.players.values()} | self.traps | {self.board.start, self.chest}
+        busy = {p.pos for p in self.players.values()} | self.traps | {self.board.start, *self.chests}
         free = [s for s in range(len(self.board)) if s not in busy and self.board.types[s] != "crater"]
         count = min(len(free), round(len(self.board) * config.LAVA_SHARE))
         self.lava = set(self.rng.sample(free, count))
@@ -450,7 +452,7 @@ class Game:
 
     def _black_hole(self, player):
         targets = [p for p in self.players.values()
-                   if p is not player and not p.ghost and p.pos not in (player.pos, self.chest)]
+                   if p is not player and not p.ghost and p.pos not in (player.pos, *self.chests)]
         victim = self.rng.choice(targets) if targets else None
         if victim:
             player.pos = victim.pos
@@ -541,16 +543,21 @@ class Game:
         if self.mode == "trophies" and player.trophies >= self.target:
             self._finish([player.id])
             return
-        self._move_chest()
+        self._move_chest(player.pos)
 
-    def _move_chest(self):
-        busy = {p.pos for p in self.players.values()} | self.traps | self.lava | {self.board.start, self.chest}
+    def _chest_square(self, away):
+        """Una casella libera per un forziere, lontana da quelle in `away`."""
+        busy = {p.pos for p in self.players.values()} | self.traps | self.lava | {self.board.start, *away}
         free = [s for s in range(len(self.board)) if s not in busy]
         far = [s for s in free
-               if self.board.distance(self.chest, s) >= config.CHEST_MIN_DIST]
-        self.chest = self.rng.choice(far or free or
-                                     [s for s in range(1, len(self.board)) if s != self.chest])
-        self.emit("chest", square=self.chest)
+               if all(self.board.distance(a, s) >= config.CHEST_MIN_DIST for a in away)]
+        return self.rng.choice(far or free or [s for s in range(1, len(self.board)) if s not in away])
+
+    def _move_chest(self, old):
+        """Sposta solo il forziere che sta in `old`; l'altro, se c'è, resta dov'è."""
+        new = self._chest_square(self.chests)
+        self.chests = [new if s == old else s for s in self.chests]
+        self.emit("chest", squares=list(self.chests))
 
     # ------------------------------------------------------- premi e inventario
     def award(self, groups):

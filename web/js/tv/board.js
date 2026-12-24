@@ -15,7 +15,7 @@ export default function boardScreen(root, api) {
   let W = 0, H = 0, lobs = [];
   let state = null, data = null, view = null, raf = 0, step = null, last = 0;
   const queue = [], floats = [], disp = new Map();
-  let die = null, chestShown = null, hot = [], spot = [0, 0], ball = null, bomb = null, noise = 0;
+  let die = null, chestsShown = [], hot = [], spot = [0, 0], ball = null, bomb = null, noise = 0;
   const props = [];           // disegni di passaggio: { dur, draw(t) }
   const prop = (dur, draw) => props.push({ dur, draw, t: 0 });
   const time = h('b');
@@ -253,7 +253,7 @@ export default function boardScreen(root, api) {
         } };
       }
       case 'trophy': say(`${name(e.pid)} apre il forziere e vince un trofeo!`, 'trophy'); big('trophy', `${name(e.pid)}!`); sfx.fanfare(); return { dur: T };
-      case 'chest': chestShown = e.square; return { dur: T };
+      case 'chest': chestsShown = e.squares; return { dur: T };
       case 'found': say(`${name(e.pid)} trova un oggetto`, 'sq_item'); float(e.pid, '', '#fff', 'sq_item'); sfx.item(); return { dur: T };
       case 'event': {
         const texts = { rain: 'Pioggia di monete', lightning: 'Fulmine', party: 'Festa: monete per tutti', hole: 'Tasche bucate', picnic: 'Picnic rigenerante' };
@@ -274,7 +274,7 @@ export default function boardScreen(root, api) {
       if (!d) disp.set(p.id, d = { x: 0, y: 0, square: -1, fx: {} });
       if (!queue.length && !step) { const [x, y] = at(p.pos); d.x = x; d.y = y; d.square = p.pos; d.wide = d.tall = 1; d.lean = 0; d.fx = { frozen: p.frozen, curse: !!p.curse, shield: p.shield, ghost: p.ghost }; }
     }
-    if (!queue.length && !step) { chestShown = state.chest; hot = state.lava; lobs = []; }
+    if (!queue.length && !step) { chestsShown = state.chests; hot = state.lava; lobs = []; }
   }
 
   function frame(now) {
@@ -299,8 +299,8 @@ export default function boardScreen(root, api) {
     hot.forEach(sq => lava(c, ...at(sq), r, t, sq));
     for (const sq of state.traps) drawTrap(c, at(sq)[0], at(sq)[1], r * 1.2);
     const now = turnTime(); if (now !== null) set(time, now);
-    if (chestShown !== null) {
-      const [x, y] = at(chestShown);
+    for (const sq of chestsShown) {
+      const [x, y] = at(sq);
       c.fillStyle = 'rgba(255,201,60,.35)'; c.strokeStyle = '#ffc93c'; c.lineWidth = r * .16; c.beginPath(); c.arc(x, y, r * (1.35 + .1 * Math.sin(t * 4)), 0, 7); c.fill(); c.stroke();
       drawChest(c, x, y - r * .25, r * 1.55);
     }

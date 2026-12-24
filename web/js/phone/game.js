@@ -85,13 +85,13 @@ export default function game(root, api) {
     const canvas = h('canvas', { width: W, height: H, class: 'fit', style: 'width:100%' });
     const c = canvas.getContext('2d'), view = fitBoard(board, 4, 4, W - 8, H - 8);
     let picked = null;
-    const free = s => s !== 0 && s !== state.chest && !state.traps.includes(s) && !state.lava.includes(s);
+    const free = s => s !== 0 && !state.chests.includes(s) && !state.traps.includes(s) && !state.lava.includes(s);
     const ok = h('button', { class: 'good big', disabled: true, onclick: () => onPick(picked) }, 'Tocca una casella');
     function draw() {
       c.clearRect(0, 0, W, H); drawBoard(c, board, view, data.theme);
       for (const s of state.lava) lava(c, ...view.points[s], view.r, 1, s);
       for (const s of state.traps) drawTrap(c, ...view.points[s], view.r * 1.3);
-      drawChest(c, ...view.points[state.chest], view.r * 1.8);
+      for (const s of state.chests) drawChest(c, ...view.points[s], view.r * 1.8);
       for (const p of state.players) {
         const [x, y] = view.points[p.pos];
         c.fillStyle = p.color; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(x + (p.id % 3 - 1) * 6, y - 4, view.r * .6, 0, 7); c.fill(); c.stroke();
@@ -169,7 +169,7 @@ export default function game(root, api) {
         if (s.turn.pid === s.you) api.vibrate([80, 60, 80]);
       }
       if (duel()) return;
-      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chest, s.traps, s.lava, !!s.duel], render);
+      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chests, s.traps, s.lava, !!s.duel], render);
     },
     destroy() { close(); bar.stop(); duelUi?.destroy(); },
   };

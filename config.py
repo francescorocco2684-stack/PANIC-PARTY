@@ -31,10 +31,12 @@ START_COIN_CHOICES = (0, 5, 10, 15, 20)
 CHEST_COST_CHOICES = (10, 15, 20, 25, 30)
 TURN_TIMEOUT_CHOICES = (15, 30, 45, 60)
 ITEM_BEFORE_DICE = True      # l'oggetto si usa prima del dado
+CHEST_CHOICES = (1, 2)       # quanti forzieri insieme sul tabellone
+CHESTS = {"large": 2}        # quanti se ne propongono scegliendo la mappa; altrimenti 1
 CHEST_ON_PASS = True         # il forziere si apre anche solo passandoci
 TRAP_ON_PASS = True          # la trappola scatta anche passandoci
 CHEST_MIN_START_DIST = 8     # primo forziere lontano dalla partenza
-CHEST_MIN_DIST = 8           # il nuovo forziere dista almeno tanto dal precedente
+CHEST_MIN_DIST = 8           # il nuovo forziere dista almeno tanto dal precedente e dall'altro
 DIE_SIDES = 6
 
 MAP = "classic"              # mappa predefinita: file in maps/, si cambia dalle impostazioni

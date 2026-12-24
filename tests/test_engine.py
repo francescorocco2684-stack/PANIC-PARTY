@@ -19,7 +19,7 @@ def line(n=20, types=None):
 
 def make(n=3, board=None, seed=1, **kw):
     game = Game(list(range(1, n + 1)), board=board or line(), rng=random.Random(seed), **kw)
-    game.chest = 15
+    game.chests = [15]
     game.drain()
     return game
 
@@ -59,7 +59,7 @@ def test_random_full_games_on_real_board_never_crash(name, theme):
         n = rng.randint(2, 10)
         mode = rng.choice(["rounds", "trophies"])
         game = Game(list(range(n)), mode, 10 if mode == "rounds" else 2, rng=rng,
-                    board=Board.load(name, theme))
+                    board=Board.load(name, theme), chests=1 + seed % 2)
         for _ in range(8000):
             if game.phase == "over":
                 break
@@ -87,7 +87,7 @@ def test_random_full_games_on_real_board_never_crash(name, theme):
                 assert 0 < p.hp <= config.MAX_HP and p.coins >= 0
                 assert 0 <= p.pos < len(game.board)
                 assert len(p.inventory) <= config.INVENTORY_MAX + (p.id in game.pending_discard), seed
-            assert game.chest != game.board.start
+            assert game.board.start not in game.chests and len(set(game.chests)) == 1 + seed % 2
         assert game.phase == "over", seed
         assert game.winners
 
@@ -263,26 +263,26 @@ def roll(game, value):
 @pytest.mark.parametrize("chest", [3, 5])          # di passaggio e arrivandoci
 def test_chest_opens_with_enough_coins(chest):
     game = make()
-    game.chest = chest
+    game.chests = [chest]
     game.players[1].coins = 25
     roll(game, 5)
     assert game.players[1].trophies == 1 and game.players[1].coins == 5
-    assert game.chest != chest
-    assert game.board.distance(chest, game.chest) >= config.CHEST_MIN_DIST
-    assert game.chest not in {p.pos for p in game.players.values()}
+    assert game.chests[0] != chest
+    assert game.board.distance(chest, game.chests[0]) >= config.CHEST_MIN_DIST
+    assert game.chests[0] not in {p.pos for p in game.players.values()}
 
 
 def test_chest_needs_coins():
     game = make()
-    game.chest = 3
+    game.chests = [3]
     game.players[1].coins = 19
     roll(game, 5)
-    assert game.players[1].trophies == 0 and game.players[1].coins == 19 and game.chest == 3
+    assert game.players[1].trophies == 0 and game.players[1].coins == 19 and game.chests[0] == 3
 
 
 def test_trophy_mode_ends_immediately():
     game = make(mode="trophies", target=1)
-    game.chest = 3
+    game.chests = [3]
     game.players[1].coins = 20
     roll(game, 6)
     assert game.phase == "over" and game.winners == [1] and game.players[1].pos == 3
@@ -410,9 +410,9 @@ def test_swap_and_chest_teleport():
     assert game.players[1].pos == 7 and game.players[2].pos == 0
     game.item_used = False
     give(game, 1, "chest_teleport")
-    old = game.chest
+    old = game.chests[0]
     game.use_item(1, "chest_teleport")
-    assert game.chest != old and game.chest not in (0, 7)
+    assert game.chests[0] != old and game.chests[0] not in (0, 7)
 
 
 def test_bomb_damages_target_and_neighbours_including_thrower():
@@ -599,7 +599,7 @@ def test_curse_with_rocket_and_junction():
 def test_backwards_past_chest_opens_it():
     game = make()
     p = game.players[1]
-    p.pos, p.curse, p.coins, game.chest = 10, 2, 20, 8
+    p.pos, p.curse, p.coins, game.chests = 10, 2, 20, [8]
     roll(game, 4)
     assert p.trophies == 1 and p.pos == 6
 
@@ -784,7 +784,7 @@ def test_revolving_door_moves_a_few_squares_without_effects():
     ahead = set()
     for seed in range(200):
         game = make(board=line(types={3: "door", **{i: "damage" for i in (0, 1, 5, 7, 19)}}), seed=seed)
-        game.traps, game.chest = {6}, 1
+        game.traps, game.chests = {6}, [1]
         game.players[1].pos, game.rigged = 2, 1
         game.roll(1)
         ahead.add(game.players[1].pos)
@@ -795,7 +795,7 @@ def test_revolving_door_moves_a_few_squares_without_effects():
 @pytest.mark.parametrize("setup, pos, hit", [
     (lambda g: setattr(g.players[2], "pos", 8), 7, "player"),
     (lambda g: setattr(g.players[2], "pos", 4), 3, "player"),
-    (lambda g: setattr(g, "chest", 9), 9, "chest"),
+    (lambda g: setattr(g, "chests", [9]), 9, "chest"),
     (lambda g: g.traps.add(6), 6, "trap"),
     (lambda g: None, 3 + config.SLIDE_MAX, None),
 ])
@@ -811,10 +811,10 @@ def test_ice_slab_slides_until_something_stops_you(setup, pos, hit):
 
 def test_ice_slab_opens_the_chest_and_goes_backwards_when_cursed():
     game = make(board=line(types={3: "slide"}))
-    game.chest, game.players[1].coins = 6, 25
+    game.chests, game.players[1].coins = [6], 25
     game.players[1].pos, game.rigged = 2, 1
     game.roll(1)
-    assert game.players[1].trophies == 1 and game.chest != 6
+    assert game.players[1].trophies == 1 and game.chests[0] != 6
     game = make(board=line(types={3: "slide"}))
     game.players[1].pos, game.players[1].curse, game.rigged = 4, 1, 1
     game.players[2].pos = 1
@@ -922,3 +922,30 @@ def test_small_effects_only_without_a_bigger_one():
     game.heal(player, 3)
     game.heal(player, 3, "square")
     assert [e["cause"] for e in game.events if e["k"] == "heal"] == [None, "square"]
+
+
+def test_two_chests_stay_apart_and_only_the_opened_one_moves():
+    for seed in range(60):
+        game = Game([1, 2, 3], board=Board.load("large"), rng=random.Random(seed), chests=2)
+        a, b = game.chests
+        assert game.board.distance(a, b) >= config.CHEST_MIN_DIST
+        player = game.players[1]
+        player.coins, player.pos = 20, b
+        game._open_chest(player)
+        assert (player.coins, player.trophies) == (0, 1)
+        assert game.chests[0] == a and game.chests[1] not in (a, b)
+        assert all(game.board.distance(s, game.chests[1]) >= config.CHEST_MIN_DIST for s in (a, b))
+        assert not game.can_trap(a) and not game.can_trap(game.chests[1])
+        before = list(game.chests)
+        give(game, 1, "chest_teleport")
+        game.use_item(1, "chest_teleport")
+        assert sum(x != y for x, y in zip(before, game.chests)) == 1
+
+
+def test_either_of_two_chests_opens_when_passing():
+    for index in (0, 1):
+        game = make(board=line(60))
+        game.chests = [3, 30] if index == 0 else [30, 3]
+        game.players[1].coins = 25
+        roll(game, 5)
+        assert game.players[1].trophies == 1 and 30 in game.chests and 3 not in game.chests

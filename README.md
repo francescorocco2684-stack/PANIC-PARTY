@@ -50,7 +50,7 @@ La TV può essere in ritardo di circa un secondo: per questo i segnali a tempo c
 
 Sui telefoni si inquadra il QR (o si scrive l'indirizzo mostrato), si scelgono nome, animaletto e colore.
 L'host (il PC, o il primo telefono entrato) apre le impostazioni e avvia: durata, minigiochi attivi,
-giochi di movimento, HP e monete iniziali, costo del forziere, tempo per turno, oggetti, e i tre volumi (musica, effetti, altri suoni).
+giochi di movimento, HP e monete iniziali, uno o due forzieri e il loro costo, tempo per turno, oggetti, e i tre volumi (musica, effetti, altri suoni).
 Mappa e ambientazione (Giardino, Deserto, Pixel, Pirati, Castello, Ghiacciaio, Vulcano, Spazio) si scelgono anche dalla sala d'attesa: ogni ambientazione ha la sua
 casella speciale, la sua musica e la sua schermata Game Over.
 

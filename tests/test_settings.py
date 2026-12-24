@@ -70,3 +70,23 @@ def test_no_items_means_coins_only():
     prizes = game.award([[1]])
     assert prizes[0]["item"] is None and prizes[0]["coins"] == 10
     assert game.players[1].inventory == []
+
+
+def test_number_of_chests_follows_the_map_but_can_be_chosen():
+    s = settings.defaults()
+    assert s["chests"] == 1
+    s = settings.apply(s, {"map": "large"})
+    assert s["chests"] == 2
+    s = settings.apply(s, {"chests": 1})
+    assert s["chests"] == 1
+    assert settings.apply(s, {"map": "large", "theme": "space"})["chests"] == 1      # stessa mappa: resta la scelta
+    assert settings.apply(s, {"map": "classic"})["chests"] == 1
+    assert settings.apply(settings.defaults(), {"chests": 2})["chests"] == 2         # anche sulla piccola
+    for bad in (0, 3, "2", True, None):
+        assert settings.apply(s, {"chests": bad}) == s
+    room, _ = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "settings", "set": {"map": "large"}})
+    room.receive(a, {"t": "start"})
+    assert len(room.match.game.chests) == 2

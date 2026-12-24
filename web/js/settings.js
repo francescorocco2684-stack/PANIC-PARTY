@@ -11,7 +11,7 @@ export function summary(settings, catalog) {
     `${theme.name} · mappa ${map.name.toLowerCase()}, ${map.size} caselle`,
     settings.mode === 'rounds' ? `${settings.target} round: vince chi ha più trofei` : `Vince chi arriva a ${settings.target} trofei`,
     `${active.length} minigiochi su ${catalog.minigames.length}${settings.noMotion ? ' · senza movimento' : ''}`,
-    `${settings.maxHp} HP · ${settings.startCoins} monete · forziere ${settings.chestCost}`,
+    `${settings.maxHp} HP · ${settings.startCoins} monete · ${settings.chests === 1 ? '1 forziere' : `${settings.chests} forzieri`} da ${settings.chestCost}`,
     `${settings.turnTimeout} s per turno · ${settings.items.length} oggetti su ${catalog.items.length} · ${!Object.values(settings.volumes).some(Boolean) ? 'senza suoni' : settings.volumes.music ? 'musica e suoni' : 'senza musica'}`,
   ];
 }
@@ -30,7 +30,7 @@ export function settingsPanel(send, onClose) {
     sliders.update(s.volumes);
     changed([{ ...s, volumes: 0 }], () => {
       const theme = c.themes.find(t => t.id === s.theme);
-      const numbers = [['maxHp', 'HP'], ['startCoins', 'Monete iniziali'], ['chestCost', 'Costo del forziere'], ['turnTimeout', 'Secondi per turno']];
+      const numbers = [['maxHp', 'HP'], ['startCoins', 'Monete iniziali'], ['chests', 'Forzieri'], ['chestCost', 'Costo del forziere'], ['turnTimeout', 'Secondi per turno']];
       fill(body,
         h('h1', null, 'Impostazioni partita'),
         group('Ambientazione', c.themes.map(t => chip(s.theme === t.id, [h('i', { style: `flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${SQUARES[t.square][0]}` }, icon('sq_' + t.square, 34)), t.name], () => patch({ theme: t.id }), { 'data-theme-id': t.id })),

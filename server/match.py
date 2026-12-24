@@ -35,7 +35,7 @@ class Match:
         self.game = Game(list(room.players), settings["mode"], settings["target"], rng=room.rng,
                          board=Board.load(settings["map"], settings["theme"]),
                          max_hp=settings["maxHp"], start_coins=settings["startCoins"],
-                         chest_cost=settings["chestCost"], items=settings["items"])
+                         chest_cost=settings["chestCost"], chests=settings["chests"], items=settings["items"])
         self.bag = Bag(room.rng, room.minigame_order, active_minigames(settings))
         self.phase = "turn"         # turn | prelobby | minigame | results | end
         self.busy_until = 0.0
@@ -441,7 +441,7 @@ class Match:
             players.append(public)
         busy = now < self.busy_until
         view = {"phase": self.phase, "players": players, "round": game.round,
-                "mode": game.mode, "target": game.target, "chest": game.chest,
+                "mode": game.mode, "target": game.target, "chests": game.chests,
                 "traps": sorted(game.traps), "lava": sorted(game.lava), "chestCost": game.chest_cost}
         mine = game.players.get(conn.pid) if conn.role == "phone" else None
         if mine:
