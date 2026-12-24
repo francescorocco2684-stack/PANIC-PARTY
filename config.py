@@ -43,6 +43,13 @@ SQUARE_DAMAGE = 5
 SQUARE_HEAL = 10
 DUEL_STEAL = 5
 
+# --- Ambientazioni: una casella speciale per ognuna (vedi game/themes.py) ------
+THEME = "garden"
+PLANT_ITEMS = ("potion", "trap", "magnet", "double_die", "shield")   # niente di troppo forte
+PLANT_OFFERS = 3
+CANNON_DAMAGE = 8
+CANNON_COINS = 3             # perse, non vanno a chi spara
+
 TRAP_DAMAGE = 10
 MAGNET_COINS = 5
 ROCKET_BONUS = 5
@@ -91,6 +98,7 @@ OFFLINE_TIMEOUT = 4          # attesa massima per chi è disconnesso
 STEP_TIME = 0.35             # durata animazione di un passo in TV
 TURN_PAUSE = 1.6             # pausa dopo un turno
 EVENT_PAUSE = 1.2            # pausa per ogni evento notevole
+GAME_OVER_TIME = 3.4         # schermata Game Over, in TV e sul telefono di chi è stato ucciso
 ROUND_INTRO = 1.5
 READY_TIMEOUT = 90
 COUNTDOWN = 3
@@ -101,6 +109,35 @@ DISCARD_TIMEOUT = 20
 DUEL_DELAY = (1.5, 4.0)
 DUEL_WINDOW = 2.5
 DUEL_REVEAL = 3.0
+DUEL_READY_TIMEOUT = 25      # poi si parte anche senza "Pronto"
+DUEL_OFFLINE = 6             # chi resta scollegato di più: duello pari
+DUEL_LIMIT = 100             # sicurezza
+
+PONG_GOALS = 3
+PONG_TIME = 60
+PONG_OVERTIME = 20           # per finire lo scambio in corso
+PONG_LENGTH = 1.6            # il campo è lungo 1,6 e largo 1
+PONG_PLANE = 0.07            # distanza delle racchette dal fondo
+PONG_PADDLE = 0.27
+PONG_BALL = 0.03
+PONG_SPEED = 0.75            # campi al secondo
+PONG_FASTER = 1.07           # a ogni colpo
+PONG_MAX_SPEED = 1.7
+PONG_SERVE = 1.2
+PONG_PAUSE = 1.3
+PONG_GRACE = 0.06
+
+RPS_WINS = 2
+RPS_ROUNDS = 7
+RPS_TIME = 7
+RPS_REVEAL = 2.6
+
+DUEL_TUG_TIME = 15
+DUEL_TUG_DIFF = 25
+
+DUEL_MEMORY_BASE = 5
+DUEL_MEMORY_STEP = 1.0
+DUEL_MEMORY_MAX = 14
 
 # --- Minigiochi --------------------------------------------------------------
 MINIGAME_HARD_LIMIT = 600    # sicurezza: nessun minigioco dura di più

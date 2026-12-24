@@ -3,7 +3,8 @@ import { h, clear, fill, keyed } from '../dom.js';
 import { avatar } from '../animals.js';
 import { icon } from '../icons.js';
 import { drawBoard, drawChest, drawTrap, fitBoard } from '../board.js';
-import { timerBar, pad } from '../mg/kit.js';
+import { timerBar } from '../mg/kit.js';
+import { duelScreen } from './duel.js';
 
 export function header(state, data) {
   const me = state.players.find(p => p.id === state.you);
@@ -77,7 +78,7 @@ export default function game(root, api) {
     const free = s => s !== 0 && s !== state.chest && !state.traps.includes(s);
     const ok = h('button', { class: 'good big', disabled: true, onclick: () => onPick(picked) }, 'Tocca una casella');
     function draw() {
-      c.clearRect(0, 0, W, H); drawBoard(c, board, view);
+      c.clearRect(0, 0, W, H); drawBoard(c, board, view, data.theme);
       for (const s of state.traps) drawTrap(c, ...view.points[s], view.r * 1.3);
       drawChest(c, ...view.points[state.chest], view.r * 1.8);
       for (const p of state.players) {
@@ -126,9 +127,14 @@ export default function game(root, api) {
         h('p', { class: 'muted' }, 'Sulla TV le due strade lampeggiano.')));
     } else if (mine && turn.step === 'duel') {
       body.append(h('h1', null, 'Chi sfidi?'), h('p', null, 'Il vincitore ruba 5 monete allo sconfitto.'), playerButtons(state, data, turn.choices, target => act({ a: 'duel', target })));
+    } else if (mine && turn.step === 'plant') {
+      body.append(h('h1', null, 'La pianta magica'), h('p', null, 'Raccogli un oggetto: gli altri non vedono quale.'), h('div', { class: 'list' }, (turn.offers || []).map(id => h('button', { class: 'person', 'data-item': id, onclick: () => act({ a: 'plant', item: id }) },
+        icon(id, 54), h('span', { style: 'flex:1' }, h('b', null, data.items[id].name), h('p', { style: 'text-align:left;font-weight:500;font-size:15px' }, data.items[id].desc))))));
+    } else if (mine && turn.step === 'cannon') {
+      body.append(h('div', { style: 'text-align:center' }, icon('sq_cannon', 84)), h('h1', null, 'A chi spari?'), h('p', null, 'Il colpo toglie 8 HP e 3 monete. Lo scudo lo para.'), playerButtons(state, data, turn.choices, target => act({ a: 'cannon', target })));
     } else {
       body.append(h('div', { class: 'grow' }, current && avatar(current.animal, current.color, 130),
-        h('h2', null, current ? (mine ? 'Il tuo turno' : `Turno di ${current.name}`) : 'Un attimo…')), ...inventory(false));
+        h('h2', null, current ? (state.duel ? 'Duello in corso: guarda la TV!' : mine ? 'Il tuo turno' : `Turno di ${current.name}`) : 'Un attimo…')), ...inventory(false));
     }
     if (state.host && !mine && current) body.querySelector('.tray').before(h('div', { class: 'row', style: 'flex:none' },
       h('button', { class: 'small', onclick: () => api.send({ t: 'host', a: 'skip' }) }, 'Salta il turno'),
@@ -139,8 +145,8 @@ export default function game(root, api) {
     const d = state.duel;
     const me = d && d.pids.includes(state.you);
     if (!me) { duelUi?.destroy(); duelUi = null; screen.classList.remove('hidden'); return false; }
-    if (!duelUi) { close(); duelUi = duelController(root, api); screen.classList.add('hidden'); }
-    duelUi.update(d, state.you);
+    if (!duelUi) { close(); duelUi = duelScreen(api); screen.classList.add('hidden'); }
+    duelUi.update(state);
     return true;
   }
 
@@ -155,32 +161,8 @@ export default function game(root, api) {
         if (s.turn.pid === s.you) api.vibrate([80, 60, 80]);
       }
       if (duel()) return;
-      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chest, s.traps], render);
+      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chest, s.traps, !!s.duel], render);
     },
     destroy() { close(); bar.stop(); duelUi?.destroy(); },
-  };
-}
-
-function duelController(root, api) {
-  const info = h('p', null, 'Premi appena diventa verde. Se anticipi, perdi!');
-  let greenAt = 0, pressed = false, green = false;
-  const button = pad('Aspetta…', () => {
-    if (pressed) return;
-    pressed = true;
-    api.send({ t: 'mg', d: greenAt ? { a: 'press', ms: Math.round((performance.now() - greenAt) * api.speed()) } : { a: 'press', early: true } });
-    button.textContent = greenAt ? 'Fatto!' : 'Troppo presto!';
-  }, 'danger');
-  const el = h('div', { class: 'screen' }, h('h1', null, 'Duello!'), info, button);
-  root.append(el);
-  return {
-    update(d, you) {
-      if (d.green && !green && !pressed) {
-        green = true;
-        requestAnimationFrame(() => { greenAt = performance.now(); });
-        button.className = 'pad good'; button.textContent = 'ORA!'; api.vibrate(60);
-      }
-      if (d.done) button.textContent = d.winner === null ? 'Pari!' : d.winner === you ? 'Hai vinto!' : 'Hai perso';
-    },
-    destroy() { el.remove(); },
   };
 }

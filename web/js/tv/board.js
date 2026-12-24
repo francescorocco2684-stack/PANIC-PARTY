@@ -3,7 +3,9 @@ import { h, clear, fill, keyed, set, FONT } from '../dom.js';
 import { avatar, drawAnimal } from '../animals.js';
 import { drawBoard, drawChest, drawTrap, fitBoard, segments } from '../board.js';
 import { icon, drawIcon, iconsReady } from '../icons.js';
-import { garden, freeSpot } from '../scenery.js';
+import { ground, freeSpot } from '../scenery.js';
+import { drawGameOver } from '../gameover.js';
+import { duelStage } from './duel.js';
 import { sfx } from './sound.js';
 
 const SIDE = 468;           // pannello dei giocatori a destra
@@ -12,15 +14,18 @@ export default function boardScreen(root, api) {
   let W = 0, H = 0;
   let state = null, data = null, view = null, raf = 0, step = null, last = 0;
   const queue = [], floats = [], disp = new Map();
-  let die = null, chestShown = null, spot = [0, 0];
+  let die = null, chestShown = null, spot = [0, 0], ball = null, noise = 0;
   const time = h('b');
   const background = h('canvas');
   const canvas = h('canvas', { style: 'position:absolute;left:0;top:0' });
   const c = canvas.getContext('2d');
   const side = h('div', { class: 'side' }), banner = h('div', { class: 'banner' }), log = h('div', { class: 'log' });
-  const duelBox = h('div', { class: 'layer center dim hidden' });
-  root.append(h('div', { class: 'layer' }, background, canvas, side, banner, log, duelBox));
-  const rows = keyed(), title = keyed(), duel = keyed();
+  const layer = h('div', { class: 'layer' }, background, canvas, side, banner, log);
+  const over = h('canvas', { class: 'gameover hidden' }), overC = over.getContext('2d');
+  root.append(layer);
+  const duel = duelStage(root, api);
+  root.append(over);
+  const rows = keyed(), title = keyed();
 
   function prepare() {
     data = api.data();
@@ -37,8 +42,8 @@ export default function boardScreen(root, api) {
   function paintGround() {
     const b = background.getContext('2d');
     b.clearRect(0, 0, W, H);
-    garden(b, W, H, segments(data.board, view), view.r, spot);
-    drawBoard(b, data.board, view);
+    ground(b, W, H, segments(data.board, view), view.r, spot, data.theme);
+    drawBoard(b, data.board, view, data.theme);
   }
 
   const turnTime = () => state?.turn?.deadline ? Math.max(0, Math.ceil((state.turn.deadline - api.now()) / 1000)) + ' s' : null;
@@ -100,9 +105,40 @@ export default function boardScreen(root, api) {
       case 'trap_placed': return { dur: 0 };
       case 'blocked': say(`Lo scudo di ${name(e.pid)} para il colpo!`, 'shield'); float(e.pid, '', '#fff', 'shield'); sfx.item(); return { dur: T };
       case 'bomb': big('boom'); sfx.boom(); return { dur: T };
-      case 'death': say(`${name(e.pid)} torna alla partenza e perde ${e.lost} monete`, 'curse'); sfx.lose();
-        { const d = disp.get(e.pid); if (d) { const to = at(e.to); d.x = to[0]; d.y = to[1]; d.square = e.to; } }
-        return { dur: T };
+      case 'death': {
+        const p = player(e.pid), stage = document.getElementById('stage'), dur = data.gameOverTime;
+        if (!p) return { dur: 0 };
+        over.width = stage.offsetWidth; over.height = stage.offsetHeight; over.classList.remove('hidden'); sfx.gameover(data.theme);
+        return { dur, run(t) {
+          drawGameOver(overC, over.width, over.height, t, { p, theme: data.theme, lost: e.lost, cause: e.cause, dur });
+          if (t < dur) return;
+          over.classList.add('hidden');
+          const d = disp.get(e.pid); if (d) { [d.x, d.y] = at(e.to); d.square = e.to; }
+          say(`${name(e.pid)} torna alla partenza e perde ${e.lost} monete`, 'curse');
+        } };
+      }
+      case 'plant': say(`${name(e.pid)} trova una pianta magica`, 'sq_plant'); float(e.pid, '', '#fff', 'sq_plant'); sfx.heal(); return { dur: 0 };
+      case 'cannon_choice': say(`${name(e.pid)} sale sul cannone`, 'sq_cannon'); sfx.item(); return { dur: 0 };
+      case 'cannon': {
+        const a = disp.get(e.pid), b = disp.get(e.target);
+        say(`${name(e.pid)} spara a ${name(e.target)}!`, 'sq_cannon'); sfx.boom();
+        if (!a || !b) return { dur: T };
+        const from = [a.x, a.y], to = [b.x, b.y], fly = T * .75;
+        return { dur: T, run(t) {
+          const k = Math.min(1, t / fly);
+          if (k < 1) ball = { x: from[0] + (to[0] - from[0]) * k, y: from[1] + (to[1] - from[1]) * k - Math.sin(k * Math.PI) * 220, k };
+          else if (ball) { ball = null; sfx.boom(); floats.push({ x: to[0], y: to[1], text: '', color: '#fff', sign: 'boom', t: 0, big: true }); }
+        } };
+      }
+      case 'glitch': {
+        const d = disp.get(e.pid);
+        say(`Glitch! ${name(e.pid)} finisce chissà dove`, 'sq_glitch'); sfx.glitch(); layer.classList.add('glitching');
+        return { dur: T, run(t) {
+          noise = t < T ? 1 : 0;
+          if (d && t > T * .5 && d.square !== e.to) { [d.x, d.y] = at(e.to); d.square = e.to; }
+          if (t >= T) layer.classList.remove('glitching');
+        } };
+      }
       case 'frozen': say(`${name(e.pid)} è congelato e salta il turno`, 'ice'); sfx.item(); return { dur: T };
       case 'trophy': say(`${name(e.pid)} apre il forziere e vince un trofeo!`, 'trophy'); big('trophy', `${name(e.pid)}!`); sfx.fanfare(); return { dur: T };
       case 'chest': chestShown = e.square; return { dur: T };
@@ -187,6 +223,12 @@ export default function boardScreen(root, api) {
       c.globalAlpha = 1;
       [p.frozen && 'ice', p.curse && 'curse', p.shield && 'shield', p.ghost && 'ghost'].filter(Boolean).forEach((sign, k) => drawIcon(c, sign, x + size * .55, y - lift - size * .4 + k * size * .5, size * .6));
     }
+    if (ball) {
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(ball.x, ball.y, r * .75, 0, 7); c.fill();
+      c.fillStyle = '#1d2433'; c.beginPath(); c.arc(ball.x, ball.y, r * .55, 0, 7); c.fill();
+      c.fillStyle = '#7d8aa5'; c.beginPath(); c.arc(ball.x - r * .18, ball.y - r * .18, r * .15, 0, 7); c.fill();
+    }
+    if (noise) for (let i = 0; i < 16; i++) { c.fillStyle = ['#5ff2ff', '#f04fd0', '#fff', '#ffc93c'][i % 4]; c.globalAlpha = .75; c.fillRect(Math.random() * W, Math.random() * H, 60 + Math.random() * 420, 6 + Math.random() * 26); c.globalAlpha = 1; }
     if (die) drawDie(dt);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     for (let i = floats.length - 1; i >= 0; i--) {
@@ -244,22 +286,6 @@ export default function boardScreen(root, api) {
       h('div', { class: 'num' }, icon('coins', 28), p.coins), h('div', { class: 'num t' }, icon('trophy', 28), p.trophies))));
   }
 
-  function duelView() {
-    const d = state.duel;
-    duelBox.classList.toggle('hidden', !d);
-    banner.classList.toggle('hidden', !!d);
-    if (!d) return;
-    duel([d.green, d.done, d.winner, d.pids], () => {
-      fill(duelBox, icon('sq_duel', 130), h('h1', { class: 'title' }, 'Duello!'),
-        h('div', { class: 'chips' }, d.pids.map(id => {
-          const p = player(id);
-          const note = d.early.includes(id) ? ' – in anticipo!' : d.done && d.times[id] ? ` – ${d.times[id]} ms` : '';
-          return p && h('div', { class: 'chip' + (d.winner === id ? ' done' : '') }, avatar(p.animal, p.color, 110), p.name + note);
-        })),
-        h('h2', { class: 'title' }, d.done ? (d.winner ? `Vince ${name(d.winner)}!` : 'Pari!') : 'Occhio al telefono: premi quando diventa verde'));
-    });
-  }
-
   raf = requestAnimationFrame(frame);
   return {
     update(s) {
@@ -273,14 +299,14 @@ export default function boardScreen(root, api) {
         clear(banner);
         const p = turn && turn.pid !== null && player(turn.pid);
         if (!p) return;
-        const what = { action: 'tocca a te!', choice: 'scegli la strada', duel: 'scegli chi sfidare', dueling: 'duello!', discard: 'scarta un oggetto' }[turn.step];
+        const what = { action: 'tocca a te!', choice: 'scegli la strada', duel: 'scegli chi sfidare', dueling: 'duello!', plant: 'scegli dalla pianta', cannon: 'scegli il bersaglio', discard: 'scarta un oggetto' }[turn.step];
         banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`), h('div', { class: 'time' }, h('span', null, 'Tempo'), time));
         time.parentNode.classList.toggle('hidden', turnTime() === null);
       });
-      duelView();
+      banner.classList.toggle('hidden', duel.update(s));
     },
     events: list => { if (view) queue.push(...list.filter(e => e.k !== 'private')); },
     resize() { if (view) { view = null; prepare(); sync(); } },
-    destroy() { cancelAnimationFrame(raf); },
+    destroy() { cancelAnimationFrame(raf); duel.destroy(); },
   };
 }

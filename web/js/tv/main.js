@@ -3,7 +3,7 @@ import { h, clear } from '../dom.js';
 import lobby from './lobby.js';
 import board from './board.js';
 import { prelobby, play, results, end } from './flow.js';
-import { unlock, setEnabled } from './sound.js';
+import { unlock, setEnabled, music } from './sound.js';
 
 const stage = document.getElementById('stage');
 function fit() {
@@ -26,7 +26,13 @@ fit();
 const screens = { lobby, turn: board, prelobby, minigame: play, results, end };
 const api = { send: m => net.send(m), now: () => net.now(), speed: () => net.speed(), data: () => data };
 
-const theme = p => ['prelobby', 'minigame', 'results'].includes(p) ? 'mg' : 'garden';
+const theme = s => ['prelobby', 'minigame', 'results'].includes(s.phase) ? 'mg' : s.phase === 'lobby' ? s.settings.theme : data.theme;
+const TRACKS = { garden: 'giardino', desert: 'deserto', pixel: 'pixel' };
+// una musica per la sala d'attesa e una per ambientazione; nei minigiochi e nei duelli resta in sottofondo
+function soundtrack(s) {
+  const set = s.phase === 'lobby' ? s.settings : data;
+  music(set.sound && set.music ? (s.phase === 'lobby' ? 'lobby' : TRACKS[data.theme]) : null, theme(s) === 'mg' || s.duel ? .4 : 1);
+}
 function show(s) {
   state = s;
   if (s.phase !== 'lobby' && !data) return;       // aspetta la mappa
@@ -34,10 +40,11 @@ function show(s) {
     current?.destroy();
     clear(view);
     currentKey = s.phase;
-    document.body.dataset.theme = theme(s.phase);
     current = screens[s.phase](view, api);
   }
+  document.body.dataset.theme = theme(s);
   current.update(s);
+  soundtrack(s);
   const playing = s.host && !['lobby', 'end'].includes(s.phase);
   const key = JSON.stringify([playing, playing && s.players.map(p => [p.id, p.name])]);
   if (key === barKey) return;

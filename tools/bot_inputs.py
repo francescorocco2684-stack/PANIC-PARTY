@@ -14,14 +14,13 @@ def duel(data, bot, memory, rng):
         return []
     if not data["green"]:
         return [{"a": "press", "early": True}] if rng.random() < 0.005 else []
-    memory.setdefault("duel", 0)
-    memory["duel"] += 1
-    if memory["duel"] < 2:
+    memory["seen"] = memory.get("seen", 0) + 1
+    if memory["seen"] < 2:
         return []
     return [{"a": "press", "ms": 100}]
 
 
-HANDLERS = {"tap_race": tap_race, "duel": duel}
+HANDLERS = {"tap_race": tap_race, "duel_reflex": duel}
 
 
 def reflex(data, bot, memory, rng):
@@ -148,3 +147,40 @@ def liar(data, bot, memory, rng):
 
 HANDLERS.update(tilt_ball=tilt_ball, draw_guess=draw_guess, shake_bottle=shake_bottle,
                 dragon=dragon, estimate=estimate, liar=liar)
+
+
+# --- duelli ---
+def duel_pong(data, bot, memory, rng):
+    x, y, vx, vy, _ = data["ball"]
+    side = data["pids"].index(bot.pid)
+    if data["stage"] != "play" or (vx > 0) != bool(side) or memory.get("ball") == data["ball"]:
+        return []
+    memory["ball"] = data["ball"]
+    length, plane, _, r = data["field"]
+    wall = length - plane if side else plane
+    k = (y - r + vy * abs(wall - x) / abs(vx)) % (2 * (1 - 2 * r))
+    aim = r + min(k, 2 * (1 - 2 * r) - k) + rng.uniform(-.17, .17)
+    return [{"a": "move", "y": max(0, min(1, aim))}]
+
+
+def duel_rps(data, bot, memory, rng):
+    if data["stage"] != "pick" or data["mine"] or rng.random() > 0.1:
+        return []
+    return [{"v": rng.choice(("rock", "paper", "scissors"))}]
+
+
+def duel_memory(data, bot, memory, rng):
+    """Tutti e due i bot vedono i tocchi: l'errore è a caso."""
+    if data["presses"] != memory.get("presses", 0):
+        memory["presses"] = data["presses"]
+        if data["length"] > len(memory.setdefault("seq", [])):
+            memory["seq"].append(data["last"])
+    if data["turn"] != bot.pid or data["wrong"] or rng.random() > 0.2:
+        return []
+    seq = memory.get("seq", [])
+    if data["progress"] < min(len(seq), data["length"]) and rng.random() > 0.05:
+        return [{"a": "press", "c": seq[data["progress"]]}]
+    return [{"a": "press", "c": rng.randrange(4)}]
+
+
+HANDLERS.update(duel_pong=duel_pong, duel_rps=duel_rps, duel_memory=duel_memory, duel_tug=tug_of_war)

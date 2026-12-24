@@ -1,6 +1,7 @@
 {
-  "name": "Il giardino",
+  "name": "Classica",
   "start": 0,
+  "special": [11, 28],
   "squares": [
     {"id": 0, "x": 80, "y": 80, "type": "empty", "next": [1]},
     {"id": 1, "x": 214, "y": 80, "type": "coins", "next": [2]},

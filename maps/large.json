@@ -1,6 +1,7 @@
 {
-  "name": "Il grande giardino",
+  "name": "Grande",
   "start": 0,
+  "special": [21, 34, 68],
   "squares": [
     {"id": 0, "x": 80, "y": 80, "type": "empty", "next": [1]},
     {"id": 1, "x": 183, "y": 80, "type": "coins", "next": [2]},

@@ -14,7 +14,7 @@ def test_defaults_are_ready_to_start():
 def test_invalid_values_are_ignored():
     base = settings.defaults()
     for patch in (None, [], {"mode": "boh"}, {"target": 11}, {"maxHp": 31}, {"maxHp": True},
-                  {"startCoins": "5"}, {"sound": 1}, {"items": ["nope"]}, {"items": "trap"},
+                  {"startCoins": "5"}, {"sound": 1}, {"theme": "luna"}, {"theme": []}, {"music": 0}, {"items": ["nope"]}, {"items": "trap"},
                   {"minigames": []}, {"minigames": [1]}):
         assert settings.apply(base, patch) == base
 

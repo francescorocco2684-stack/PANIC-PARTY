@@ -11,8 +11,11 @@ class TugOfWar(Minigame):
              "Con squadre dispari conta la media di ognuna.",
              "Fra chi vince, chi ha tirato di più è primo.")
 
+    duration = config.TUG_DURATION
+    win_diff = config.TUG_WIN_DIFF
+
     def start(self, now):
-        self.end = now + config.TUG_DURATION
+        self.end = now + self.duration
         shuffled = list(self.pids)
         self.rng.shuffle(shuffled)
         self.team = {p: i % 2 for i, p in enumerate(shuffled)}
@@ -33,7 +36,7 @@ class TugOfWar(Minigame):
         return self._average(0) - self._average(1)
 
     def tick(self, now):
-        if now >= self.end or abs(self.pull()) >= config.TUG_WIN_DIFF:
+        if now >= self.end or abs(self.pull()) >= self.win_diff:
             self.done = True
 
     def _winner(self):
@@ -52,7 +55,7 @@ class TugOfWar(Minigame):
 
     def tv_state(self):
         return {"deadline": ms(self.end), "pull": round(self.pull(), 2),
-                "goal": config.TUG_WIN_DIFF, "teams": self.team, "taps": self.taps}
+                "goal": self.win_diff, "teams": self.team, "taps": self.taps}
 
     def phone_state(self, pid):
         return {"deadline": ms(self.end), "team": self.team.get(pid),

@@ -4,7 +4,12 @@ import { drawIcon } from './icons.js';
 export const SQUARES = {
   empty: ['#fbf3de', '#c9b58b'], coins: ['#ffc93c', '#c28a10'], damage: ['#ff6b5e', '#b53a30'], item: ['#9d7bff', '#6445c7'],
   heal: ['#4fd08a', '#23895a'], event: ['#4db8ff', '#1f7abb'], duel: ['#ff9a3d', '#bf6412'],
+  plant: ['#c3e65a', '#7d9a26'], cannon: ['#6d7a96', '#3b455d'], glitch: ['#f04fd0', '#96197f'],
 };
+const ROAD = { garden: ['#e7d3a3', '#8c7440'], desert: ['#f3d9a4', '#a5682f'], pixel: ['#5b48c9', '#c9c0ff'] };
+
+// le caselle di una mappa con quelle speciali dell'ambientazione (per le miniature)
+export const themed = (map, square) => map.squares.map(s => map.special.includes(s.id) ? { ...s, type: square } : s);
 
 // Trasformazione che fa stare tutta la mappa nel rettangolo dato; con `stretch` lo riempie,
 // allontanando le caselle senza deformarle.
@@ -26,17 +31,19 @@ export function segments(board, view) {
   return board.flatMap(s => s.next.map(n => [...view.points[s.id], ...view.points[n]]));
 }
 
-export function drawBoard(c, board, view) {
+export function drawBoard(c, board, view, theme = 'garden') {
+  const [road, arrow] = ROAD[theme], pixel = theme === 'pixel';
+  const tile = (x, y, r) => { c.beginPath(); pixel ? c.rect(x - r * .92, y - r * .92, r * 1.84, r * 1.84) : c.arc(x, y, r, 0, 7); c.fill(); };
   const { points: p, r } = view, roads = segments(board, view);
   c.lineCap = c.lineJoin = 'round';
   // un solo tracciato, così le ombre trasparenti non si sommano agli incroci
-  for (const [color, dy, width] of [['rgba(11,47,42,.35)', r * .22, r * .95], ['#e7d3a3', 0, r * .8]]) {
+  for (const [color, dy, width] of [['rgba(11,47,42,.35)', r * .22, r * .95], [road, 0, r * .8]]) {
     c.strokeStyle = color; c.lineWidth = width; c.beginPath();
     for (const [ax, ay, bx, by] of roads) { c.moveTo(ax, ay + dy); c.lineTo(bx, by + dy); }
     c.stroke();
   }
   // frecce del verso di marcia
-  c.strokeStyle = '#8c7440'; c.lineWidth = Math.max(1.5, r * .12);
+  c.strokeStyle = arrow; c.lineWidth = Math.max(1.5, r * .12);
   for (const [ax, ay, bx, by] of roads) {
     c.save(); c.translate((ax + bx) / 2, (ay + by) / 2); c.rotate(Math.atan2(by - ay, bx - ax));
     c.beginPath(); c.moveTo(-r * .12, -r * .18); c.lineTo(r * .12, 0); c.lineTo(-r * .12, r * .18); c.stroke();
@@ -44,8 +51,8 @@ export function drawBoard(c, board, view) {
   }
   for (const s of board) {
     const [x, y] = p[s.id], [face, edge] = SQUARES[s.type] || SQUARES.empty;
-    c.fillStyle = edge; c.beginPath(); c.arc(x, y + r * .2, r, 0, 7); c.fill();
-    c.fillStyle = face; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    c.fillStyle = edge; tile(x, y + r * .2, r);
+    c.fillStyle = face; tile(x, y, r);
     if (s.id === 0) drawIcon(c, 'sq_start', x, y, r * 1.3);
     else if (s.type !== 'empty') drawIcon(c, 'sq_' + s.type, x, y, r * 1.25);
   }

@@ -6,6 +6,7 @@ import pytest
 import config
 from minigames import REGISTRY, Bag
 from minigames.duel import Duel
+from minigames.duels import DUELS
 
 
 def make(game_id, n=4, seed=1):
@@ -395,3 +396,86 @@ def test_liar_rejects_the_truth_and_your_own_lie():
     game.handle(2, {"a": "vote", "i": true}, 102.0)
     assert game.stage == "reveal"
     assert game.tv_state()["points"] == {1: 100, 2: 160, 3: 0}
+
+
+# --- duelli ---
+def duel_game(name, seed=1):
+    game = DUELS[name]([1, 2], random.Random(seed))
+    game.start(100.0)
+    return game
+
+
+def test_pong_perfect_player_wins():
+    for seed in range(20):
+        game, now = duel_game("duel_pong", seed), 100.0
+        while not game.done:
+            now += 1 / 30
+            if game.stage == "play":
+                game.on_input(1, {"a": "move", "y": min(1, max(0, game.ball_y(game.hit_at)))}, now)
+            game.on_input(2, {"a": "move", "y": 0.14}, now)
+            game.tick(now)
+            assert config.PONG_BALL <= game.ball_y(now) <= 1 - config.PONG_BALL
+        assert game.winner == 1 and game.score[1] == config.PONG_GOALS
+
+
+def test_pong_ignores_garbage_and_always_ends():
+    game, now = duel_game("duel_pong"), 100.0
+    for bad in ({"a": "move"}, {"a": "move", "y": "x"}, {"a": "move", "y": float("nan")}, {"a": "move", "y": 9}):
+        game.on_input(1, bad, now)
+    assert game.paddle == {1: 0.5, 2: 0.5}
+    while not game.done:
+        now += 1 / 30
+        for pid in (1, 2):
+            game.on_input(pid, {"a": "move", "y": game.ball_y(game.hit_at)}, now)
+        game.tick(now)
+    assert now - 100 <= config.PONG_TIME + config.PONG_OVERTIME + 1
+
+
+def test_rock_paper_scissors():
+    game, now = duel_game("duel_rps"), 100.0
+    game.on_input(1, {"v": "rock"}, now)
+    assert game.phone_state(2)["picks"] == {} and game.phone_state(2)["chosen"] == [1]
+    game.on_input(1, {"v": "paper"}, now)             # non si cambia idea
+    game.on_input(2, {"v": "scissors"}, now)
+    assert game.round_winner == 1 and game.stage == "show"
+    now = run_until(game, lambda: game.stage == "pick", now)
+    for pid in (1, 2):
+        game.on_input(pid, {"v": "paper"}, now)
+    assert game.round_winner is None
+    now = run_until(game, lambda: game.stage == "pick", now)
+    game.on_input(1, {"v": "paper"}, now)             # l'altro non sceglie
+    finish(game, now)
+    assert game.winner == 1
+    idle = duel_game("duel_rps")
+    finish(idle, 100.0)
+    assert idle.winner is None
+
+
+def test_turn_memory():
+    game, now = duel_game("duel_memory"), 100.0
+    first, second = game.pids[game.turn], game.pids[1 - game.turn]
+    game.on_input(second, {"a": "press", "c": 0}, now)
+    assert game.sequence == []
+    game.on_input(first, {"a": "press", "c": 2}, now)
+    game.on_input(second, {"a": "press", "c": 2}, now)
+    game.on_input(second, {"a": "press", "c": 1}, now)
+    assert game.sequence == [2, 1] and game.pids[game.turn] == first
+    game.on_input(first, {"a": "press", "c": 2}, now)
+    game.on_input(first, {"a": "press", "c": 3}, now)
+    assert game.done and game.winner == second
+    slow = duel_game("duel_memory")
+    loser = slow.pids[slow.turn]
+    finish(slow, 100.0)
+    assert slow.winner == slow.other(loser)
+
+
+def test_tug_duel():
+    game, now = duel_game("duel_tug"), 100.0
+    while not game.done:
+        now += 0.1
+        game.on_input(1, {"a": "tap"}, now)
+        game.tick(now)
+    assert game.winner == 1 and now - 100 < config.DUEL_TUG_TIME
+    still = duel_game("duel_tug")
+    finish(still, 100.0)
+    assert still.winner is None

@@ -48,7 +48,7 @@ class Game:
         self.round = 1
         self.index = 0
         self.phase = "turn"         # turn | minigame | discard | over
-        self.step = "action"        # action | choice | duel | dueling | discard
+        self.step = "action"        # action | choice | duel | dueling | plant | cannon | discard
         self.turn_id = 0            # cambia a ogni nuovo turno
         self._reset_turn()
         far = [s for s in range(len(self.board))
@@ -75,6 +75,7 @@ class Game:
         self.steps_left = 0
         self.backward = False
         self.choices = []
+        self.offers = []            # oggetti offerti dalla pianta
         self._path = []
         self.step = "action"
 
@@ -121,7 +122,7 @@ class Game:
         player.coins -= lost
         player.hp = self.max_hp
         player.pos = self.board.start
-        self.emit("death", pid=player.id, lost=lost, to=player.pos)
+        self.emit("death", pid=player.id, lost=lost, to=player.pos, cause=cause)
         return True
 
     def heal(self, player, amount):
@@ -318,12 +319,58 @@ class Game:
             if rivals:
                 self.step, self.choices = "duel", rivals
                 self.emit("duel_choice", pid=player.id)
+        elif kind == "plant":
+            offers = [i for i in config.PLANT_ITEMS if i in self.items]
+            if offers:
+                self.step = "plant"
+                self.offers = self.rng.sample(offers, min(config.PLANT_OFFERS, len(offers)))
+                self.emit("plant", pid=player.id)
+        elif kind == "cannon":
+            targets = [p.id for p in self.players.values() if p is not player and not p.ghost]
+            if targets:
+                self.step, self.choices = "cannon", targets
+                self.emit("cannon_choice", pid=player.id)
+        elif kind == "glitch":
+            self._glitch(player)
+
+    # ------------------------------------------------- caselle delle ambientazioni
+    def _glitch(self, player):
+        """Un punto a caso, senza attivarne l'effetto: così non si creano catene."""
+        types = self.board.types
+        free = [s for s in range(len(self.board))
+                if s not in (self.chest, player.pos) and s not in self.traps and types[s] != "glitch"]
+        player.pos = self.rng.choice(free)
+        self.emit("glitch", pid=player.id, to=player.pos)
+
+    def choose_plant(self, pid, item):
+        player = self._require_turn(pid, "plant")
+        if not isinstance(item, str) or item not in self.offers:
+            raise GameError("La pianta non offre questo oggetto.")
+        self.offers = []
+        self.step = "action"
+        self._give(player, item)
+        if self.step == "action":
+            self._end_turn()
+
+    def choose_cannon(self, pid, target):
+        player = self._require_turn(pid, "cannon")
+        if type(target) is not int or target not in self.choices:
+            raise GameError("Scegli un avversario.")
+        self.choices = []
+        victim = self.players[target]
+        self.emit("cannon", pid=player.id, target=target)
+        if not self._blocked(victim):
+            self.add_coins(victim, -config.CANNON_COINS)
+            self.damage(victim, config.CANNON_DAMAGE, "cannon")
+        self._end_turn()
 
     def _find_item(self, player):
         weights = {i: w for i, w in config.ITEM_WEIGHTS_SQUARE.items() if i in self.items}
         if not weights:
             return
-        item = self.rng.choices(list(weights), weights=list(weights.values()))[0]
+        self._give(player, self.rng.choices(list(weights), weights=list(weights.values()))[0])
+
+    def _give(self, player, item):
         player.inventory.append(item)
         self.emit("found", pid=player.id)
         self.emit("private", to=player.id, text=f"Hai trovato: {ITEMS[item]['name']}")
@@ -457,6 +504,10 @@ class Game:
                 self.choose_duel(self.current, self.rng.choice(self.choices))
             elif self.step == "dueling":
                 self.resolve_duel(None)
+            elif self.step == "plant":
+                self.choose_plant(self.current, self.rng.choice(self.offers))
+            elif self.step == "cannon":
+                self.choose_cannon(self.current, self.rng.choice(self.choices))
             else:
                 self.roll(self.current)
 
@@ -477,10 +528,11 @@ class Game:
             self.pending_discard = []
             self._begin_turn()
             return
-        if self.phase == "turn" and self.step in ("duel", "dueling") and pid in self.choices:
+        if self.phase == "turn" and self.step in ("duel", "dueling", "cannon") and pid in self.choices:
             self.choices.remove(pid)
             if not self.choices:
-                self.emit("duel_draw")
+                if self.step != "cannon":
+                    self.emit("duel_draw")
                 self._end_turn()
         elif self.phase == "discard" and pid in self.pending_discard:
             self.pending_discard.remove(pid)

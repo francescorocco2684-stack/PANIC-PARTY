@@ -2,6 +2,7 @@ import { connect } from '../net.js';
 import { h, clear } from '../dom.js';
 import lobby from './lobby.js';
 import game from './game.js';
+import { drawGameOver } from '../gameover.js';
 import { prelobby, play, results, end } from './flow.js';
 
 const app = document.getElementById('app');
@@ -26,7 +27,7 @@ const api = {
   vibrate: pattern => { try { navigator.vibrate?.(pattern); } catch { /* non disponibile */ } },
 };
 
-const theme = p => ['prelobby', 'minigame', 'results'].includes(p) ? 'mg' : 'garden';
+const theme = s => ['prelobby', 'minigame', 'results'].includes(s.phase) ? 'mg' : s.phase === 'lobby' ? s.settings.theme : data.theme;
 function show(state) {
   last = state;
   if (state.phase !== 'lobby' && !data) return;     // aspetta la mappa
@@ -34,11 +35,31 @@ function show(state) {
     current?.destroy();
     clear(app);
     currentKey = state.phase;
-    document.body.dataset.theme = theme(state.phase);
     current = screens[state.phase](app, api);
   }
+  document.body.dataset.theme = theme(state);
   current.update(state);
 }
+
+// ---- quello che capita a chi ha in mano questo telefono, nello stesso momento in cui passa in TV
+const later = (at, fn) => setTimeout(fn, Math.max(0, at - net.now()) / net.speed());
+function gameOver(e) {
+  const p = last?.players.find(x => x.id === e.pid);
+  if (!p) return;
+  const el = h('canvas', { class: 'gameover' }), k = Math.min(2, devicePixelRatio || 1), c = el.getContext('2d');
+  el.width = innerWidth * k; el.height = innerHeight * k; el.style.width = innerWidth + 'px'; el.style.height = innerHeight + 'px';
+  document.body.append(el);
+  api.vibrate([200, 80, 200, 80, 400]);
+  const start = performance.now(), dur = data.gameOverTime;
+  const frame = () => {
+    const t = (performance.now() - start) / 1000 * net.speed();
+    if (t >= dur) return el.remove();
+    drawGameOver(c, el.width, el.height, t, { p, theme: data.theme, lost: e.lost, cause: e.cause, dur });
+    requestAnimationFrame(frame);
+  };
+  frame();
+}
+function glitch() { app.classList.add('glitching'); api.vibrate([40, 40, 40, 40, 40]); setTimeout(() => app.classList.remove('glitching'), 1200); }
 
 const net = connect({
   role: 'phone',
@@ -46,7 +67,11 @@ const net = connect({
   onState: s => { window.partyState = s; show(s); },
   onMessage: msg => {
     if (msg.t === 'static') { data = msg; if (last) show(last); }
-    else if (msg.t === 'events') msg.list.filter(e => e.k === 'private').forEach(e => api.toast(e.text, 4000));
+    else if (msg.t === 'events') for (const e of msg.list) {
+      if (e.k === 'private') api.toast(e.text, 4000);
+      else if (e.pid === last?.you && e.k === 'death') later(e.at, () => gameOver(e));
+      else if (e.pid === last?.you && e.k === 'glitch') later(e.at, glitch);
+    }
     else if (msg.t === 'error') { current?.error ? current.error(msg.m) : api.toast(msg.m); }
     else if (msg.t === 'kicked') api.toast('Sei stato tolto dalla partita.');
     else current?.message?.(msg);

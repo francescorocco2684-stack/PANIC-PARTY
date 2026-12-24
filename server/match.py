@@ -9,12 +9,14 @@ from game.engine import Game, GameError
 from game.items import ITEMS
 from minigames import Bag
 from minigames.base import ms
-from minigames.duel import Duel
+from minigames.duels import DUELS
 from server.settings import active_minigames
 
 # pause (in secondi) che il server concede alle animazioni della TV
-NOTABLE = {"item", "trap", "trophy", "death", "bomb", "teleport", "event", "frozen",
-           "blocked", "found", "duel_won", "duel_draw", "chest"}
+NOTABLE = {"item", "trap", "trophy", "bomb", "teleport", "event", "frozen",
+           "blocked", "found", "duel_won", "duel_draw", "chest", "cannon", "glitch"}
+# eventi mostrati anche sul telefono di chi li subisce, nel momento in cui passano in TV
+TIMED = {"death", "glitch"}
 DICE_TIME = 1.3
 
 
@@ -24,15 +26,22 @@ class Match:
         self.rng = room.rng
         self.settings = settings
         self.game = Game(list(room.players), settings["mode"], settings["target"], rng=room.rng,
-                         board=Board.load(settings["map"]),
+                         board=Board.load(settings["map"], settings["theme"]),
                          max_hp=settings["maxHp"], start_coins=settings["startCoins"],
                          chest_cost=settings["chestCost"], items=settings["items"])
         self.bag = Bag(room.rng, room.minigame_order, active_minigames(settings))
         self.phase = "turn"         # turn | prelobby | minigame | results | end
         self.busy_until = 0.0
         self.deadline = 0.0
-        self.duel = None
-        self.duel_close = 0.0
+        self.duel = None            # il gioco del duello in corso
+        self.duel_stage = "ready"   # ready | play | done
+        self.duel_ready = set()
+        self.duel_until = self.duel_countdown = self.duel_started = 0.0
+        self.duel_begun = False
+        self.duel_gone = None       # da quando manca uno dei due
+        self.duel_draw = False      # finito pari perché uno si è scollegato
+        self.duel_count = 0
+        self.duel_left = []         # duelli non ancora usciti
         self.mg_class = self.mg = None
         self.mg_started = 0.0
         self.ready = set()
@@ -61,15 +70,22 @@ class Match:
         if conn.role:
             conn.send({"t": "static", "board": self.game.board.to_dict(), "items": ITEMS,
                        "maxHp": self.game.max_hp, "sound": self.settings["sound"],
+                       "music": self.settings["music"], "theme": self.settings["theme"],
+                       "gameOverTime": config.GAME_OVER_TIME,
                        "stepTime": config.STEP_TIME,
                        "dieTime": DICE_TIME})
             if conn.role == "tv" and self.mg:
                 for message in self.mg.tv_snapshot():
                     conn.send({"t": "mg", **message})
 
-    def _send_events(self, events):
+    def _send_events(self, events, start):
+        """`start`: quando la TV comincia ad animarli."""
         if not events:
             return
+        for event in events:
+            if event["k"] in TIMED:
+                event["at"] = ms(start)
+            start += self._animation([event])
         public = [e for e in events if e["k"] != "private"]
         for conn in self.room.conns:
             if not conn.role:
@@ -86,6 +102,8 @@ class Match:
                 total += (len(e["path"]) - 1) * config.STEP_TIME + 0.2
             elif e["k"] == "dice":
                 total += DICE_TIME
+            elif e["k"] == "death":
+                total += config.GAME_OVER_TIME
             elif e["k"] in NOTABLE:
                 total += config.EVENT_PAUSE
             elif e["k"] == "turn":
@@ -95,9 +113,10 @@ class Match:
     def _after(self, extra=0.0):
         """Dopo ogni azione sul motore: eventi, animazioni e nuove scadenze."""
         events = self.game.drain()
-        self._send_events(events)
         now = self.now()
-        self.busy_until = max(now, self.busy_until) + self._animation(events) + extra
+        start = max(now, self.busy_until)
+        self._send_events(events, start)
+        self.busy_until = start + self._animation(events) + extra
         self._arm()
 
     def _arm(self):
@@ -121,11 +140,15 @@ class Match:
         elif kind == "ready" and self.phase == "prelobby":
             self.ready.add(pid)
             self._check_ready()
+        elif kind == "ready" and self.duel and pid in self.duel.pids and self.duel_stage == "ready":
+            self.duel_ready.add(pid)
+            if len(self.duel_ready) == 2 and not self.duel_countdown:
+                self.duel_countdown = now + config.COUNTDOWN
         elif kind == "mg":
             data = msg.get("d")
             if self.phase == "minigame":
                 self.mg.on_input(pid, data, now)
-            elif self.phase == "turn" and self.duel:
+            elif self.phase == "turn" and self.duel and self.duel_stage == "play":
                 self.duel.on_input(pid, data, now)
 
     def _act(self, conn, pid, msg):
@@ -144,6 +167,10 @@ class Match:
             elif action == "duel":
                 game.choose_duel(pid, msg.get("target"))
                 self._start_duel()
+            elif action == "plant":
+                game.choose_plant(pid, msg.get("item"))
+            elif action == "cannon":
+                game.choose_cannon(pid, msg.get("target"))
             elif action == "discard":
                 game.discard(pid, msg.get("index"))
             else:
@@ -197,8 +224,12 @@ class Match:
         now = self.now()
         if self.phase == "turn":
             if self.duel:
-                self.duel.force_end(now)
-                self.duel_close = now
+                if self.duel_stage == "ready":
+                    self.duel_countdown = self.duel_countdown or now + config.COUNTDOWN
+                elif self.duel_stage == "play":
+                    self.duel.force_end(now)
+                else:
+                    self.duel_until = now
             elif self.game.phase == "turn":
                 self.busy_until = now
                 self._auto_turn()
@@ -222,11 +253,58 @@ class Match:
 
     def _start_duel(self):
         game = self.game
-        self.duel = Duel([game.current, game.choices[0]], self.rng)
+        self.duel_left = self.duel_left or list(DUELS)
+        choice = self.rng.choice(self.duel_left)
+        self.duel_left.remove(choice)
+        self.duel = DUELS[choice]([game.current, game.choices[0]], self.rng)
         for pid in self.duel.pids:
             self.duel.set_connected(pid, self.connected(pid), self.now())
-        self.duel.start(self.now() + config.EVENT_PAUSE)
-        self.duel_close = 0.0
+        self.duel_stage, self.duel_ready, self.duel_begun = "ready", set(), False
+        self.duel_count += 1
+        self.duel_countdown, self.duel_gone, self.duel_draw = 0.0, None, False
+        self.duel_until = self.now() + config.DUEL_READY_TIMEOUT
+
+    def _tick_duel(self, now):
+        duel, game = self.duel, self.game
+        if self.duel_stage != "done":
+            if len(duel.connected) == 2:
+                self.duel_gone = None
+            elif self.duel_gone is None:
+                self.duel_gone = now
+            elif now - self.duel_gone > config.DUEL_OFFLINE:
+                self.duel_draw = True
+                self.duel_stage, self.duel_until = "done", now + config.DUEL_REVEAL
+                return
+        if self.duel_stage == "ready":
+            if not self.duel_countdown and now >= self.duel_until:
+                self.duel_countdown = now + config.COUNTDOWN
+            elif self.duel_countdown and now >= self.duel_countdown:
+                self.duel_stage, self.duel_started, self.duel_begun = "play", now, True
+                duel.start(now)
+        elif self.duel_stage == "play":
+            duel.tick(now)
+            if not duel.done and now - self.duel_started > config.DUEL_LIMIT:
+                duel.force_end(now)
+            if duel.done:
+                self.duel_stage, self.duel_until = "done", now + config.DUEL_REVEAL
+        elif now >= self.duel_until:
+            winner, self.duel = None if self.duel_draw else duel.winner, None
+            game.resolve_duel(winner)
+            self.busy_until = now
+            self._after()
+
+    def _duel_view(self, conn):
+        duel, stage = self.duel, self.duel_stage
+        view = {"n": self.duel_count, "id": duel.id, "name": duel.name, "summary": duel.summary,
+                "rules": duel.rules, "stage": stage, "pids": duel.pids, "ready": sorted(self.duel_ready),
+                "countdown": ms(self.duel_countdown) if self.duel_countdown and stage == "ready" else 0,
+                "deadline": ms(self.duel_until) if stage == "ready" else 0}
+        if stage == "done":
+            view["winner"] = None if self.duel_draw else duel.winner
+            view["left"] = self.duel_draw       # pari perché uno si è scollegato
+        if self.duel_begun:
+            view["data"] = duel.tv_state() if conn.role == "tv" else duel.phone_state(conn.pid)
+        return view
 
     def _enter_prelobby(self):
         self.phase = "prelobby"
@@ -277,7 +355,7 @@ class Match:
         self.results = None
         events, self.held_events = self.held_events, []
         self.phase = "turn"
-        self._send_events(events)
+        self._send_events(events, self.now())
         self.busy_until = self.now() + self._animation(events)
         self._arm()
 
@@ -285,21 +363,13 @@ class Match:
         self.phase = "end"
         self.mg = self.duel = None
         events, self.held_events = self.held_events + self.game.drain(), []
-        self._send_events(events)
+        self._send_events(events, self.now())
 
     def tick(self):
         now, game = self.now(), self.game
         if self.phase == "turn":
             if self.duel:
-                if not self.duel.done:
-                    self.duel.tick(now)
-                elif not self.duel_close:
-                    self.duel_close = now + config.DUEL_REVEAL
-                if self.duel.done and self.duel_close and now >= self.duel_close:
-                    winner, self.duel = self.duel.winner, None
-                    game.resolve_duel(winner)
-                    self.busy_until = now
-                    self._after()
+                self._tick_duel(now)
             elif game.phase == "over":
                 if now >= self.busy_until:
                     self._end()
@@ -360,11 +430,11 @@ class Match:
                     "choices": game.choices if current else [],
                     "deadline": ms(self.deadline), "itemUsed": game.item_used,
                     "n": game.turn_id}
+            if mine and mine.id == current:
+                turn["offers"] = game.offers        # la pianta mostra i suoi oggetti solo a chi sceglie
             view["turn"] = turn
             if self.duel:
-                data = self.duel.tv_state() if conn.role == "tv" \
-                    else self.duel.phone_state(conn.pid)
-                view["duel"] = data
+                view["duel"] = self._duel_view(conn)
         elif self.phase == "prelobby":
             cls = self.mg_class
             view["mg"] = {"id": cls.id, "name": cls.name, "summary": cls.summary,

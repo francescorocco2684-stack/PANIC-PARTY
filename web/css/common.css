@@ -1,14 +1,17 @@
 /* carattere incluso nel gioco: funziona anche senza internet */
 @font-face { font-family: Fredoka; src: url(/static/fonts/fredoka.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-/* due ambienti: il giardino di sera e, nei minigiochi, il viola */
+/* le ambientazioni (giardino, deserto, pixel) e, nei minigiochi, il viola */
 body {
   --ink: #0b2f2a; --ground: #14513f; --hill: #1b624c; --panel: #0b2f2a; --raise: #1a5244; --edge: #061e1a; --soft: #b4d8cb;
   --yellow: #ffc93c; --yellow2: #c28a10; --coral: #ff6b5e; --coral2: #b53a30; --green: #4fd08a; --green2: #23895a; --red: #d8343f; --red2: #8f1c27;
   color: #fff; background: var(--ground); overflow: hidden;
   font-family: Fredoka, ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
 }
-body[data-theme=mg] { --ground: #5636b8; --hill: #6244c6; --panel: #35208a; --raise: #5a3cc0; --edge: #23145f; --soft: #dccfff; }
+[data-theme=desert] { --ground: #97552e; --hill: #a9683c; --panel: #3d1c10; --raise: #6b3820; --edge: #230f08; --soft: #f6d6b4; }
+[data-theme=pixel] { --ground: #1f1650; --hill: #2b2069; --panel: #0f0a30; --raise: #392d86; --edge: #05031a; --soft: #c3bbff; }
+[data-theme=pixel] button { border-radius: 8px; }
+[data-theme=mg] { --ground: #5636b8; --hill: #6244c6; --panel: #35208a; --raise: #5a3cc0; --edge: #23145f; --soft: #dccfff; }
 h1, h2, b { font-weight: 600; }
 button, select {
   font: inherit; font-weight: 600; border: 0; border-radius: 20px;
@@ -28,7 +31,11 @@ button.danger, .sheet button.danger { background: var(--red); color: #fff; --edg
 .avatar, .icon { display: inline-block; vertical-align: middle; flex: none; }
 .muted { color: var(--soft); }
 .hidden { display: none !important; }
-.thumb { display: block; flex: none; border-radius: 16px; background: #1b624c; }
+.thumb { display: block; flex: none; border-radius: 16px; background: var(--hill); }
+/* il glitch: lo schermo sfarfalla */
+.glitching { animation: glitch .24s steps(2) infinite; }
+@keyframes glitch { 0% { transform: translate(0); filter: none; } 25% { transform: translate(-14px, 5px) skewX(3deg); filter: hue-rotate(110deg) saturate(2); } 50% { transform: translate(12px, -6px); filter: invert(.25); } 75% { transform: translate(-6px, -4px) skewX(-4deg); filter: hue-rotate(-120deg) saturate(2.4); } 100% { transform: translate(8px, 4px); filter: none; } }
+.gameover { position: absolute; inset: 0; z-index: 25; }
 /* impostazioni */
 .settings { overflow-y: auto; display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 0; padding: 4px 4px 14px; touch-action: pan-y; overscroll-behavior: contain; scrollbar-color: var(--raise) transparent; }
 .settings h1 { font-size: 1.6em; text-align: left; }

@@ -2,7 +2,7 @@
 import { h, clear, fill, keyed, set } from '../dom.js';
 import { avatar } from '../animals.js';
 import { icon } from '../icons.js';
-import { hills, lights, tree } from '../scenery.js';
+import { hills, lights, plantOf } from '../scenery.js';
 import { sfx } from './sound.js';
 import { minigame } from '../mg/index.js';
 
@@ -101,8 +101,9 @@ export function end(root, api) {
   root.append(scene, box);
   const paint = () => {
     const stage = document.getElementById('stage'), W = scene.width = stage.offsetWidth, H = scene.height = stage.offsetHeight, c = scene.getContext('2d');
-    hills(c, W, H); lights(c, W, 5, 34);
-    for (const [x, y, s] of [[.04, .94, 1.6], [.96, .95, 1.5], [.06, .3, 1.1], [.93, .26, 1.2]]) tree(c, x * W, y * H, s);
+    const theme = api.data()?.theme || 'garden';
+    hills(c, W, H, theme); lights(c, W, 5, 34);
+    for (const [x, y, s] of [[.04, .94, 1.6], [.96, .95, 1.5], [.06, .3, 1.1], [.93, .26, 1.2]]) plantOf(c, theme, x * W, y * H, s);
   };
   paint();
   sfx.fanfare();

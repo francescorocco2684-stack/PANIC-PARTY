@@ -2,6 +2,7 @@
 import config
 from game.board import available
 from game.items import ITEMS
+from game.themes import THEMES
 from minigames import REGISTRY
 
 NUMBERS = {
@@ -17,14 +18,14 @@ MAP_IDS = [m["id"] for m in MAPS]
 
 
 def defaults():
-    return {"map": config.MAP, "mode": "rounds", "target": config.DEFAULT_ROUNDS,
+    return {"map": config.MAP, "theme": config.THEME, "mode": "rounds", "target": config.DEFAULT_ROUNDS,
             "minigames": list(REGISTRY), "noMotion": False, "items": list(ITEMS),
             "maxHp": config.MAX_HP, "startCoins": config.START_COINS,
-            "chestCost": config.TROPHY_COST, "turnTimeout": config.TURN_TIMEOUT, "sound": True}
+            "chestCost": config.TROPHY_COST, "turnTimeout": config.TURN_TIMEOUT, "sound": True, "music": True}
 
 
 def catalog():
-    return {"maps": MAPS, "rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, **NUMBERS,
+    return {"maps": MAPS, "themes": [{"id": i, **t} for i, t in THEMES.items()], "rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, **NUMBERS,
             "minigames": [{"id": i, "name": c.name, "motion": c.motion, "min": c.min_players}
                           for i, c in REGISTRY.items()],
             "items": [{"id": i, "name": v["name"], "icon": v["icon"]} for i, v in ITEMS.items()]}
@@ -62,11 +63,13 @@ def apply(current, patch):
             new["target"] = config.DEFAULT_ROUNDS if mode == "rounds" else config.DEFAULT_TROPHIES
     if isinstance(patch.get("map"), str) and patch["map"] in MAP_IDS:
         new["map"] = patch["map"]
+    if isinstance(patch.get("theme"), str) and patch["theme"] in THEMES:
+        new["theme"] = patch["theme"]
     for key, allowed in NUMBERS.items():
         value = patch.get(key)
         if type(value) is int and value in allowed:
             new[key] = value
-    for key in ("noMotion", "sound"):
+    for key in ("noMotion", "sound", "music"):
         if type(patch.get(key)) is bool:
             new[key] = patch[key]
     if "items" in patch:

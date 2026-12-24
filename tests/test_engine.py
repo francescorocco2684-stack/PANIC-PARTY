@@ -6,6 +6,7 @@ import config
 from game.board import Board
 from game.engine import Game, GameError
 from game.items import ITEMS
+from game.themes import THEMES
 from game.prizes import draw_item, item_weights, placements, prize_places
 
 HOSTILE_TARGETED = ["ice", "magnet", "swap", "bomb", "thief", "curse"]
@@ -50,14 +51,15 @@ def test_board_is_always_walkable(name, size):
             assert board.start in seen
 
 
-@pytest.mark.parametrize("name", ["classic", "large"])
-def test_random_full_games_on_real_board_never_crash(name):
+@pytest.mark.parametrize("name, theme", [("classic", None), ("large", None), ("classic", "garden"),
+                                         ("classic", "desert"), ("large", "desert"), ("large", "pixel")])
+def test_random_full_games_on_real_board_never_crash(name, theme):
     for seed in range(150):
         rng = random.Random(seed)
         n = rng.randint(2, 10)
         mode = rng.choice(["rounds", "trophies"])
         game = Game(list(range(n)), mode, 10 if mode == "rounds" else 2, rng=rng,
-                    board=Board.load(name))
+                    board=Board.load(name, theme))
         for _ in range(8000):
             if game.phase == "over":
                 break
@@ -674,3 +676,79 @@ def test_remove_player_who_must_discard():
     game.award([[1]])
     game.remove_player(1)
     assert game.phase == "turn" and game.current == 2
+
+
+# ------------------------------------------------------------ ambientazioni
+@pytest.mark.parametrize("name, count", [("classic", 2), ("large", 3)])
+@pytest.mark.parametrize("theme", list(THEMES))
+def test_each_theme_adds_a_few_special_squares_on_empty_ones(name, count, theme):
+    plain, board = Board.load(name), Board.load(name, theme)
+    special = [i for i, t in board.types.items() if t == THEMES[theme]["square"]]
+    assert len(special) == count and board.start not in special
+    assert all(plain.types[i] == "empty" for i in special)
+    assert list(board.types.values()).count("empty") * 2 >= len(board) - 6
+
+
+def arrive(kind, **kw):
+    game = make(board=line(types={3: kind}), **kw)
+    game.players[1].pos = 2
+    game.rigged = 1
+    game.roll(1)
+    return game
+
+
+def test_plant_lets_you_pick_a_weak_item():
+    game = arrive("plant")
+    assert game.step == "plant" and len(game.offers) == 3 and set(game.offers) <= set(config.PLANT_ITEMS)
+    with pytest.raises(GameError):
+        game.choose_plant(1, "tornado")
+    with pytest.raises(GameError):
+        game.choose_plant(2, game.offers[0])
+    item = game.offers[1]
+    game.choose_plant(1, item)
+    assert game.players[1].inventory == [item] and game.current == 2
+
+
+def test_plant_with_full_inventory_and_without_items():
+    game = make(board=line(types={3: "plant"}))
+    give(game, 1, "ice", "ice", "ice")
+    game.players[1].pos, game.rigged = 2, 1
+    game.roll(1)
+    game.choose_plant(1, game.offers[0])
+    assert game.step == "discard"
+    game.discard(1, 0)
+    assert len(game.players[1].inventory) == 3 and game.current == 2
+    assert arrive("plant", items=["bomb"]).current == 2
+
+
+def test_cannon_hits_and_coins_vanish():
+    game = arrive("cannon")
+    assert game.step == "cannon" and game.choices == [2, 3]
+    with pytest.raises(GameError):
+        game.choose_cannon(1, 1)
+    game.choose_cannon(1, 3)
+    assert (game.players[3].hp, game.players[3].coins) == (30 - config.CANNON_DAMAGE, 10 - config.CANNON_COINS)
+    assert game.players[1].coins == 10 and game.current == 2
+
+
+def test_cannon_respects_shield_ghost_and_removal():
+    game = make(board=line(types={3: "cannon"}))
+    game.players[2].shield, game.players[3].ghost = True, True
+    game.players[1].pos, game.rigged = 2, 1
+    game.roll(1)
+    assert game.choices == [2]
+    game.choose_cannon(1, 2)
+    assert game.players[2].hp == 30 and game.players[2].coins == 10 and not game.players[2].shield
+    game = arrive("cannon")
+    game.remove_player(2)
+    game.remove_player(3)
+    assert game.phase == "over"
+
+
+def test_glitch_never_reaches_the_chest_and_does_not_chain():
+    for seed in range(200):
+        game = make(board=line(types={3: "glitch", 7: "glitch", **{i: "damage" for i in (4, 5, 6, 8)}}), seed=seed)
+        game.traps = {9}
+        game.players[1].pos, game.rigged = 2, 1
+        game.roll(1)
+        assert game.players[1].pos not in (3, 7, 9, 15) and game.players[1].hp == 30 and game.current == 2

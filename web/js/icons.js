@@ -34,6 +34,13 @@ const ART = {
   sq_heal: shape(HEART, W),
   sq_event: line('M-13 -12C-13 -31 15 -31 15 -12C15 0 0 -2 0 9', W, 10) + dot(0, 24, 6.5, W),
   sq_duel: SWORDS,
+  sq_plant: shape('M-14 8H14L10 29H-10Z', '#b4562f') + `<rect x="-17" y="4" width="34" height="8" rx="4" fill="#d9734a"/>` + line('M0 5V-12', '#23895a', 5) + shape('M0 -6Q-22 -4 -24 -22Q-4 -24 0 -6ZM0 -10Q20 -10 23 -29Q2 -28 0 -10Z', '#23895a') + dot(0, -17, 7, '#ff5fa2') + dot(0, -17, 3, Y),
+  sq_cannon: '<g transform="rotate(-28)">' + `<rect x="-22" y="-13" width="46" height="21" rx="9" fill="${W}"/><rect x="18" y="-16" width="9" height="27" rx="4" fill="${Y}"/>` + '</g>' + dot(-6, 15, 12, '#c98a4b') + dot(-6, 15, 4.5, '#7a3a05'),
+  sq_glitch: `<rect x="-22" y="-20" width="30" height="9" fill="${W}"/><rect x="-10" y="-8" width="34" height="9" fill="#5ff2ff"/><rect x="-26" y="4" width="32" height="9" fill="${Y}"/><rect x="-6" y="16" width="26" height="9" fill="${W}"/><rect x="14" y="-22" width="8" height="8" fill="#5ff2ff"/><rect x="12" y="5" width="9" height="8" fill="${W}"/>`,
+  // sasso, carta, forbici
+  rock: shape('M-26 10L-20 -12L-4 -24L14 -20L27 -2L22 18L-4 25Z', '#a9b4c0') + shape('M-20 -12L-4 -24L14 -20L2 -8Z', '#d5dde6') + shape('M2 -8L14 -20L27 -2L22 18Z', '#8693a3'),
+  paper: shape('M-19 -28H9L20 -17V28H-19Z', W) + shape('M9 -28V-17H20Z', '#c5d3e6') + line('M-10 -8H11M-10 3H11M-10 14H4', '#9bb0c9', 4),
+  scissors: line('M-14 -26L9 9M14 -26L-9 9', '#e3eaf3', 8) + `<circle cx="-13" cy="18" r="9" fill="none" stroke="${R}" stroke-width="6"/><circle cx="13" cy="18" r="9" fill="none" stroke="${R}" stroke-width="6"/>` + dot(0, -4, 3, INK),
   sq_start: line('M-12 -24V26', '#8c7440', 6) + shape('M-9 -24H24L15 -11L24 2H-9Z', R),
   // oggetti
   trap: `<ellipse cx="0" cy="14" rx="28" ry="11" fill="#6b7a90"/>` + [-20, -10, 0, 10, 20].map(x => shape(`M${x - 7} 13L${x} -16L${x + 7} 13Z`, '#e3eaf3')).join('') + `<ellipse cx="0" cy="14" rx="9" ry="4" fill="${R}"/>`,

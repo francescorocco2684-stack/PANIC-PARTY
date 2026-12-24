@@ -1,17 +1,17 @@
 // La schermata unica delle impostazioni, uguale su PC e telefono dell'host.
 import { h, fill, keyed } from './dom.js';
 import { icon } from './icons.js';
-import { thumbnail } from './board.js';
+import { SQUARES, thumbnail, themed } from './board.js';
 
 export function summary(settings, catalog) {
   const active = catalog.minigames.filter(m => settings.minigames.includes(m.id) && !(settings.noMotion && m.motion));
-  const map = catalog.maps.find(m => m.id === settings.map);
+  const map = catalog.maps.find(m => m.id === settings.map), theme = catalog.themes.find(t => t.id === settings.theme);
   return [
-    `Mappa: ${map.name}, ${map.size} caselle`,
+    `${theme.name} · mappa ${map.name.toLowerCase()}, ${map.size} caselle`,
     settings.mode === 'rounds' ? `${settings.target} round: vince chi ha più trofei` : `Vince chi arriva a ${settings.target} trofei`,
     `${active.length} minigiochi su ${catalog.minigames.length}${settings.noMotion ? ' · senza movimento' : ''}`,
     `${settings.maxHp} HP · ${settings.startCoins} monete · forziere ${settings.chestCost}`,
-    `${settings.turnTimeout} s per turno · ${settings.items.length} oggetti su ${catalog.items.length} · suoni ${settings.sound ? 'sì' : 'no'}`,
+    `${settings.turnTimeout} s per turno · ${settings.items.length} oggetti su ${catalog.items.length} · ${!settings.sound ? 'senza suoni' : settings.music ? 'musica e suoni' : 'solo effetti sonori'}`,
   ];
 }
 
@@ -27,10 +27,13 @@ export function settingsPanel(send, onClose) {
 
   function update({ settings: s, catalog: c }) {
     changed([s], () => {
+      const theme = c.themes.find(t => t.id === s.theme);
       const numbers = [['maxHp', 'HP'], ['startCoins', 'Monete iniziali'], ['chestCost', 'Costo del forziere'], ['turnTimeout', 'Secondi per turno']];
       fill(body,
         h('h1', null, 'Impostazioni partita'),
-        group('Mappa', c.maps.map(m => chip(s.map === m.id, [thumbnail(m.squares, 96, 64), h('span', null, m.name, h('small', null, `${m.size} caselle`))], () => patch({ map: m.id }), { 'data-map': m.id, cls: ' mapchip' }))),
+        group('Ambientazione', c.themes.map(t => chip(s.theme === t.id, [h('i', { style: `flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${SQUARES[t.square][0]}` }, icon('sq_' + t.square, 34)), t.name], () => patch({ theme: t.id }), { 'data-theme-id': t.id })),
+          h('p', { style: 'width:100%;text-align:left' }, theme.special)),
+        group('Mappa', c.maps.map(m => chip(s.map === m.id, [thumbnail(themed(m, theme.square), 96, 64), h('span', null, m.name, h('small', null, `${m.size} caselle`))], () => patch({ map: m.id }), { 'data-map': m.id, cls: ' mapchip' }))),
         group('A turni (round)', c.rounds.map(v => chip(s.mode === 'rounds' && s.target === v, v, () => patch({ mode: 'rounds', target: v }), { 'data-mode': 'rounds', 'data-target': v }))),
         group('A trofei', c.trophies.map(v => chip(s.mode === 'trophies' && s.target === v, v, () => patch({ mode: 'trophies', target: v }), { 'data-mode': 'trophies', 'data-target': v }))),
         group('Minigiochi',
@@ -39,7 +42,7 @@ export function settingsPanel(send, onClose) {
             () => patch({ minigames: toggle(s.minigames, m.id) }), { disabled: s.noMotion && m.motion }))),
         ...numbers.map(([key, title]) => group(title, c[key].map(v => chip(s[key] === v, v, () => patch({ [key]: v }))))),
         group('Oggetti attivi', c.items.map(i => chip(s.items.includes(i.id), [icon(i.id, 26), i.name], () => patch({ items: toggle(s.items, i.id) })))),
-        group('Suoni della TV', chip(s.sound, 'Sì', () => patch({ sound: true })), chip(!s.sound, 'No', () => patch({ sound: false }))));
+        group('Suoni della TV', chip(s.sound && s.music, 'Musica ed effetti', () => patch({ sound: true, music: true })), chip(s.sound && !s.music, 'Solo effetti', () => patch({ sound: true, music: false })), chip(!s.sound, 'Nessuno', () => patch({ sound: false }))));
     });
   }
   return { el, update, close: () => el.remove(), get open() { return el.isConnected; } };

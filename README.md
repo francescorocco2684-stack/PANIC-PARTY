@@ -50,7 +50,9 @@ La TV può essere in ritardo di circa un secondo: per questo i segnali a tempo c
 
 Sui telefoni si inquadra il QR (o si scrive l'indirizzo mostrato), si scelgono nome, animaletto e colore.
 L'host (il PC, o il primo telefono entrato) apre le impostazioni e avvia: durata, minigiochi attivi,
-giochi di movimento, HP e monete iniziali, costo del forziere, tempo per turno, oggetti, suoni.
+giochi di movimento, HP e monete iniziali, costo del forziere, tempo per turno, oggetti, musica ed effetti.
+Mappa e ambientazione (Giardino, Deserto, Pixel) si scelgono anche dalla sala d'attesa: ogni ambientazione ha la sua
+casella speciale (pianta, cannone, glitch), la sua musica e la sua schermata Game Over.
 
 Dalla pagina TV **sul PC** l'host può anche saltare o rimuovere un giocatore. Chi perde la connessione o
 ricarica la pagina rientra da solo con lo stesso personaggio. Chi arriva a partita iniziata aspetta la successiva.
@@ -73,7 +75,10 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 - **Nome del gioco**: `GAME_NAME` in `config.py`.
 - **Bilanciamento e tempi**: tutto in `config.py`.
 - **Tabellone**: si sceglie in Impostazioni → Mappa. Ogni file in `maps/` (caselle con `id`, posizione, `type`,
-  `next`) compare da solo nel menu; `MAP` in `config.py` è quella predefinita.
+  `next`; `special` elenca le caselle che diventano quella dell'ambientazione) compare da solo nel menu; `MAP` in
+  `config.py` è quella predefinita.
+- **Ambientazioni**: `game/themes.py`; disegni in `web/js/scenery.js` e `web/js/gameover.js`; musiche in `web/audio/`.
+- **Duelli**: classi in `minigames/duels.py`, grafica in `web/js/mg/duel_*.js`.
 - **Aspetto**: colori in cima a `web/css/common.css` (giardino e, per i minigiochi, viola); icone in `web/js/icons.js`;
   alberi, tendoni e lucine in `web/js/scenery.js`; carattere Fredoka (licenza libera OFL) in `web/fonts/`.
 - **Nuovo minigioco**: una classe che estende `minigames/base.py`, registrata in `minigames/__init__.py`,
@@ -84,7 +89,7 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 
 ```
 game/       regole del gioco, senza rete (casualità iniettabile)
-minigames/  logica dei 13 minigiochi e dati
+minigames/  logica dei 13 minigiochi, dei 5 duelli e dati
 server/     FastAPI, WebSocket, lobby, svolgimento della partita
 web/        pagine TV e telefono (HTML, CSS, moduli ES, Canvas)
 tools/      bot di prova e verifica nel browser

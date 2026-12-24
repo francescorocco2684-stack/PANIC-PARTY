@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bot_inputs import mg_inputs                      # noqa: E402
 from game.players import ANIMALS, COLORS              # noqa: E402
 
-stats = {"turns": set(), "minigames": {}, "items": {}, "duels": 0, "drops": {}, "errors": {},
+stats = {"turns": set(), "minigames": {}, "items": {}, "duels": 0, "duel_games": set(), "special": {}, "drops": {}, "errors": {},
          "phases": set()}
 
 
@@ -81,6 +81,8 @@ class Bot:
                     stats["items"][event["item"]] = stats["items"].get(event["item"], 0) + 1
                 elif event["k"] == "duel":
                     stats["duels"] += 1
+                elif event["k"] in ("plant", "cannon", "glitch", "death"):
+                    stats["special"][event["k"]] = stats["special"].get(event["k"], 0) + 1
 
     async def drop(self, seconds):
         ws, self.ws = self.ws, None
@@ -117,8 +119,14 @@ class Bot:
         elif phase == "turn":
             duel = state.get("duel")
             if duel and self.pid in duel["pids"]:
-                for payload in mg_inputs("duel", duel, self):
-                    await self.send({"t": "mg", "d": payload})
+                if self.memory.get("duel") != duel["n"]:
+                    self.memory = {"duel": duel["n"]}
+                if duel["stage"] == "ready" and self.pid not in duel["ready"] and self.rng.random() < 0.2:
+                    await self.send({"t": "ready"})
+                elif duel["stage"] == "play":
+                    stats["duel_games"].add((duel["id"], duel["n"]))
+                    for payload in mg_inputs(duel["id"], duel["data"], self):
+                        await self.send({"t": "mg", "d": payload})
             elif now - self.last_act > 0.15:
                 await self.play_turn(state, now)
         elif phase == "prelobby":
@@ -146,6 +154,10 @@ class Bot:
             await self.send({"t": "act", "a": "choose", "square": self.rng.choice(turn["choices"])})
         elif step == "duel":
             await self.send({"t": "act", "a": "duel", "target": self.rng.choice(turn["choices"])})
+        elif step == "plant":
+            await self.send({"t": "act", "a": "plant", "item": self.rng.choice(turn["offers"])})
+        elif step == "cannon":
+            await self.send({"t": "act", "a": "cannon", "target": self.rng.choice(turn["choices"])})
         elif step == "action":
             if me["inventory"] and not turn["itemUsed"] and self.rng.random() < 0.6:
                 item = self.rng.choice(me["inventory"])
@@ -167,7 +179,7 @@ async def play_game(bots, host, mode, target, timeout):
         await asyncio.sleep(0.05)
     else:
         raise RuntimeError("la lobby non si è riempita")
-    await host.send({"t": "settings", "set": {"mode": mode, "target": target, "map": MAP}})
+    await host.send({"t": "settings", "set": {"mode": mode, "target": target, "map": MAP, "theme": THEME}})
     await host.send({"t": "start"})
     tv = bots[-1]
     started = changed = time.monotonic()
@@ -236,7 +248,8 @@ def report(log_text):
     print("Turni giocati:", len(stats["turns"]))
     print("Minigiochi giocati:", {k: len(v) for k, v in sorted(stats["minigames"].items())})
     print("Oggetti usati:", sum(stats["items"].values()), f"({len(stats['items'])} tipi su 15)")
-    print("Duelli:", stats["duels"])
+    print("Duelli:", stats["duels"], sorted(g for g, _ in stats["duel_games"]))
+    print("Caselle speciali e morti:", stats["special"])
     print("Disconnessioni per fase:", stats["drops"])
     missing = set(REGISTRY) - set(stats["minigames"])
     problems = []
@@ -250,6 +263,7 @@ def report(log_text):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--map", default="classic")
+    parser.add_argument("--theme", default="garden")
     parser.add_argument("--players", type=int, default=10)
     parser.add_argument("--speed", type=float, default=15)
     parser.add_argument("--rounds", type=int, default=15)
@@ -257,7 +271,7 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=900, help="secondi reali per partita")
     args = parser.parse_args()
-    MAP = args.map
+    MAP, THEME = args.map, args.theme
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]

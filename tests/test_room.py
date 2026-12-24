@@ -1,7 +1,10 @@
 import json
 import random
 
+import pytest
+
 import config
+from minigames.duels import DUELS
 from server.room import Conn, Room
 
 
@@ -102,8 +105,103 @@ def test_host_skip_while_choosing_the_duel_opponent_starts_the_duel():
     game.choices = [p for p in (a.pid, b.pid) if p != game.current]
     match.skip()
     assert game.step == "dueling" and match.duel
-    clock.t += config.EVENT_PAUSE + max(config.DUEL_DELAY) + config.DUEL_WINDOW
-    for _ in range(50):
-        clock.t += 0.2
-        match.tick()
+    assert match.duel_stage == "ready"
+    match.skip()                    # l'host può far partire anche senza "Pronto"
+    clock.t += config.COUNTDOWN
+    match.tick()
+    assert match.duel_stage == "play"
+    run_duel(match, clock)
     assert match.duel is None and game.step != "dueling"
+
+
+def run_duel(match, clock):
+    for _ in range(3000):
+        if match.duel is None:
+            return
+        clock.t += 0.05
+        match.tick()
+    raise AssertionError("il duello non finisce")
+
+
+def start_duel(game_id):
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    b = join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "start"})
+    match, game = room.match, room.match.game
+    clock.t += 30
+    if game.current != a.pid:
+        a, b = b, a
+    game.step, game.choices = "duel", [b.pid]
+    match.duel_left = [game_id]
+    room.receive(a, {"t": "act", "a": "duel", "target": b.pid})
+    assert match.duel.id == game_id
+    return room, clock, match, a, b
+
+
+@pytest.mark.parametrize("game_id", list(DUELS))
+def test_every_duel_waits_for_both_ready_and_always_ends(game_id):
+    room, clock, match, a, b = start_duel(game_id)
+    room.receive(a, {"t": "ready"})
+    clock.t += 5
+    match.tick()
+    assert match.duel_stage == "ready" and match.view(a)["duel"]["ready"] == [a.pid]
+    assert "data" not in match.view(a)["duel"]
+    room.receive(b, {"t": "ready"})
+    clock.t += config.COUNTDOWN
+    match.tick()
+    assert match.duel_stage == "play" and "data" in match.view(b)["duel"]
+    run_duel(match, clock)
+    assert match.game.step != "dueling"
+
+
+def test_duel_starts_by_itself_and_is_a_draw_when_someone_leaves():
+    room, clock, match, a, b = start_duel("duel_pong")
+    clock.t += config.DUEL_READY_TIMEOUT
+    match.tick()
+    clock.t += config.COUNTDOWN
+    match.tick()
+    assert match.duel_stage == "play"
+    coins = [p.coins for p in match.game.players.values()]
+    room.drop_conn(b)
+    match.tick()
+    clock.t += config.DUEL_OFFLINE + 0.1
+    match.tick()
+    assert match.duel_stage == "done" and match.view(a)["duel"]["left"]
+    clock.t += config.DUEL_REVEAL
+    match.tick()
+    assert match.duel is None and [p.coins for p in match.game.players.values()] == coins
+
+
+def test_plant_offers_are_private_and_theme_reaches_the_screens():
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    b = join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "settings", "set": {"theme": "pixel", "music": False}})
+    room.receive(a, {"t": "start"})
+    static = last(a, "static")
+    assert static["theme"] == "pixel" and static["music"] is False
+    assert "glitch" in {s["type"] for s in static["board"]}
+    match, game = room.match, room.match.game
+    clock.t += 30
+    me, other = (a, b) if game.current == a.pid else (b, a)
+    game.step, game.offers = "plant", ["potion", "trap"]
+    assert match.view(me)["turn"]["offers"] == ["potion", "trap"]
+    assert "offers" not in match.view(other)["turn"]
+    room.receive(me, {"t": "act", "a": "plant", "item": "trap"})
+    assert game.players[me.pid].inventory == ["trap"]
+
+
+def test_death_is_timed_with_the_tv():
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "start"})
+    match, game = room.match, room.match.game
+    clock.t = match.busy_until = 50.0
+    game.emit("dice", pid=1, values=[3], bonus=0, backward=False)
+    game.damage(game.players[1], 99, "trap")
+    match._after()
+    death = [e for e in last(a, "events")["list"] if e["k"] == "death"][0]
+    assert death["at"] == 51300 and death["cause"] == "trap"        # dopo il dado
+    assert match.busy_until >= 51.3 + config.GAME_OVER_TIME

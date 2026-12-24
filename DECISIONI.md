@@ -12,7 +12,19 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - HP iniziali uguali agli HP massimi.
 
 ## Duello (casella)
-- Un solo segnale stile Riflessi; non fa parte dei minigiochi estratti. Il Fantasma non si può sfidare.
+- Cinque giochi per due, estratti a caso (Pong, Riflessi, Sasso carta forbici, Memoria a turni, Tiro alla fune); non fanno
+  parte dei minigiochi normali. Il Fantasma non si può sfidare.
+- Si parte quando entrambi premono "Pronto", o dopo 25 secondi. Se qualcuno resta scollegato 6 secondi è pari.
+- Pong: ai 3 punti o dopo 60 secondi (si finisce lo scambio in corso). Il campo si vede sui telefoni; la pallina viaggia
+  come "ultimo rimbalzo", così ogni schermo la muove da sé.
+
+## Ambientazioni e caselle speciali
+- 2 caselle speciali sulla mappa da 50 e 3 su quella da 75, ricavate da caselle vuote (che restano la maggioranza).
+- Pianta: 3 oggetti fra Pozione, Trappola, Calamita, Dado doppio e Scudo; l'offerta la vede solo chi sceglie.
+- Cannone: 8 HP e 3 monete, che spariscono. Scudo e Fantasma proteggono.
+- Glitch: mai sul forziere né su un altro glitch; la casella d'arrivo non ha effetto.
+- Game Over di 3,4 secondi, in TV e solo sul telefono di chi è stato eliminato.
+- Nei minigiochi e nei duelli la musica resta, ma più bassa.
 
 ## Premi
 - Pari merito con classifica "olimpica" (1, 1, 3): chi è a pari posto riceve lo stesso premio.
@@ -41,8 +53,8 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Le domande del quiz (109), le parole, le stime e le curiosità sono scritte a mano: conviene rileggerle.
 
 ## Tabellone
-- La mappa "Il giardino" ha un anello esterno di 34 caselle e tre scorciatoie interne con più danni.
-- "Il grande giardino" (75 caselle, `maps/large.json`): anello esterno di 42 e 33 caselle interne con 8 bivi; stesse
+- La mappa "Classica" ha un anello esterno di 34 caselle e tre scorciatoie interne con più danni.
+- "Grande" (75 caselle, `maps/large.json`): anello esterno di 42 e 33 caselle interne con 8 bivi; stesse
   proporzioni fra i tipi di casella (vuote in maggioranza). La mappa si sceglie nelle impostazioni.
 
 ## Aspetto

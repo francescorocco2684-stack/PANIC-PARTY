@@ -1,7 +1,7 @@
 import { h, fill, keyed, GAME_NAME } from '../dom.js';
 import { avatar, ANIMAL_NAMES } from '../animals.js';
 import { icon } from '../icons.js';
-import { hills, lights, tree } from '../scenery.js';
+import { hills, lights, plantOf } from '../scenery.js';
 import { settingsPanel, summary } from '../settings.js';
 
 export default function lobby(root, api) {
@@ -20,7 +20,12 @@ export default function lobby(root, api) {
   // sfondo: colline, due alberi e le lucine
   scene.width = innerWidth; scene.height = innerHeight;
   const c = scene.getContext('2d');
-  hills(c, innerWidth, innerHeight); tree(c, innerWidth * .1, 190, .9); tree(c, innerWidth * .9, 200, 1.05); lights(c, innerWidth, 2, 18);
+  let painted = null;
+  function paint(theme) {
+    if (theme === painted) return;
+    painted = theme; c.clearRect(0, 0, innerWidth, innerHeight);
+    hills(c, innerWidth, innerHeight, theme); plantOf(c, theme, innerWidth * .1, 190, .9); plantOf(c, theme, innerWidth * .9, 200, 1.05); lights(c, innerWidth, 2, 18);
+  }
   const panel = settingsPanel(api.send);
 
   function submit() {
@@ -68,6 +73,7 @@ export default function lobby(root, api) {
 
   function update(s) {
     state = s;
+    paint(s.settings.theme);
     const joined = s.you !== null && !editing;
     form.classList.toggle('hidden', joined);
     waiting.classList.toggle('hidden', !joined);

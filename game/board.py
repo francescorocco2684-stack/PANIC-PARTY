@@ -8,9 +8,10 @@ from collections import deque
 from pathlib import Path
 
 import config
+from game.themes import THEMES
 
 MAPS = Path(__file__).resolve().parent.parent / "maps"
-TYPES = ("empty", "coins", "damage", "item", "heal", "event", "duel")
+TYPES = ("empty", "coins", "damage", "item", "heal", "event", "duel") + tuple(t["square"] for t in THEMES.values())
 
 
 def available():
@@ -19,7 +20,7 @@ def available():
     for path in MAPS.glob("*.json"):
         data = json.loads(path.read_text(encoding="utf-8"))
         found.append({"id": path.stem, "name": data.get("name", path.stem),
-                      "size": len(data["squares"]),
+                      "size": len(data["squares"]), "special": data.get("special", []),
                       # per la miniatura nella scelta della mappa
                       "squares": [{k: s[k] for k in ("id", "x", "y", "type", "next")} for s in data["squares"]]})
     return sorted(found, key=lambda m: (m["size"], m["id"]))
@@ -47,13 +48,17 @@ class Board:
             raise ValueError(f"Tipi di casella sconosciuti: {unknown}")
 
     @classmethod
-    def load(cls, name=None):
+    def load(cls, name=None, theme=None):
+        """La mappa `name`; con un'ambientazione, le caselle `special` diventano la sua casella speciale."""
         data = json.loads((MAPS / f"{name or config.MAP}.json").read_text(encoding="utf-8"))
         squares = sorted(data["squares"], key=lambda s: s["id"])
         if [s["id"] for s in squares] != list(range(len(squares))):
             raise ValueError("Gli id delle caselle devono essere 0, 1, 2…")
+        types = {s["id"]: s["type"] for s in squares}
+        if theme:
+            types.update({i: THEMES[theme]["square"] for i in data.get("special", [])})
         return cls([(s["x"], s["y"]) for s in squares], {s["id"]: s["next"] for s in squares},
-                   {s["id"]: s["type"] for s in squares}, data.get("start", 0), data.get("name", ""))
+                   types, data.get("start", 0), data.get("name", ""))
 
     def __len__(self):
         return len(self.points)

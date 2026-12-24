@@ -1,14 +1,16 @@
-"""La sfida della casella Duello: un solo segnale, vince il riflesso più pronto.
-
-Non è nel mazzo dei minigiochi: la usa la partita per due giocatori alla volta.
-"""
+"""Riflessi per due: un solo segnale, vince il più pronto. È uno dei giochi della casella Duello."""
 import config
-from minigames.base import Minigame, ms
+from minigames.base import Minigame
 
 
 class Duel(Minigame):
-    id = "duel"
-    name = "Duello"
+    id = "duel_reflex"
+    name = "Riflessi"
+    summary = "Aspetta il verde e tocca più in fretta dell'altro. Se anticipi, perdi!"
+    rules = ("Guardate il VOSTRO telefono, non la TV.",
+             "Quando diventa verde, toccate subito: vince il più veloce.",
+             "Chi tocca prima del verde perde il duello.")
+    winner = None
 
     def start(self, now):
         self.go = now + self.rng.uniform(*config.DUEL_DELAY)
@@ -62,8 +64,7 @@ class Duel(Minigame):
 
     def _state(self):
         return {"green": self.green, "done": self.done, "winner": self.winner,
-                "times": self.times, "early": sorted(self.early), "pids": self.pids,
-                "deadline": ms(self.end)}
+                "times": self.times, "early": sorted(self.early), "pids": self.pids}
 
     def tv_state(self):
         return self._state()
