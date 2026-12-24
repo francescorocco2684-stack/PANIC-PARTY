@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { minigame } from '../mg/index.js';
 import { timerBar } from '../mg/kit.js';
 import { header, discardPanel } from './game.js';
+import { confirmSheet } from '../commands.js';
 import { sensorBar } from '../sensors.js';
 
 export function prelobby(root, api) {
@@ -16,7 +17,7 @@ export function prelobby(root, api) {
       const ready = s.ready.includes(s.you);
       changed([s.mg, s.ready, s.players, s.countdown > 0], () => {
         const me = s.players.find(p => p.id === s.you);
-        fill(el, header(s, api.data()) || '', h('h1', null, s.mg.name), h('div', { class: 'card' }, h('p', null, s.mg.summary)),
+        fill(el, header(s, api.data(), api) || '', h('h1', null, s.mg.name), h('div', { class: 'card' }, h('p', null, s.mg.summary)),
           h('div', { class: 'grow' }, !me ? h('p', null, 'Stai guardando.') : h('button', {
             class: 'big goready ' + (ready ? 'good' : 'accent'), disabled: ready,
             onclick: () => api.send({ t: 'ready' }),
@@ -24,7 +25,7 @@ export function prelobby(root, api) {
             h('p', null, s.countdown ? 'Si parte!' : `Pronti: ${s.ready.length} di ${s.players.length}`),
             // il permesso per i sensori su iPhone va chiesto con un tocco, meglio prima di iniziare
             s.mg.motion && me ? sensorBar() : null),
-          s.host && !s.countdown ? h('button', { class: 'small host', onclick: () => api.send({ t: 'host', a: 'skip' }) }, 'Inizia senza aspettare') : '');
+          s.host && !s.countdown ? h('button', { class: 'small host', onclick: () => confirmSheet('Iniziare senza aspettare?', 'Il minigioco parte anche se qualcuno non è pronto.', 'Sì, vai', () => api.send({ t: 'host', a: 'skip' })) }, 'Inizia senza aspettare') : '');
       });
     },
     destroy() {},
@@ -68,7 +69,7 @@ export function results(root, api) {
       const r = s.results;
       changed([r.rows, r.discarding, s.players, s.me, s.host], () => {
         const data = api.data(), row = r.rows.find(x => x.pid === s.you);
-        fill(el, header(s, data) || '');
+        fill(el, header(s, data, api) || '');
         if (!row) return el.append(h('h2', null, 'Guarda la classifica in TV'));
         if (s.me?.mustDiscard) { bar.set(r.deadline); return el.append(bar.el, ...discardPanel(data, s.me.inventory, api.send)); }
         const item = row.item && data.items[row.item];

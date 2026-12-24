@@ -260,7 +260,7 @@ class ColorSequence(Memory):
 
 class Western(DuelGame):
     id = "duel_western"
-    name = "Duello western"
+    name = "Western"
     summary = "Spara solo quando leggi “FUOCO!”. Attenzione alle parole finte."
     rules = ("Guardate il VOSTRO telefono: compaiono delle parole.",
              "Toccate appena leggete “FUOCO!”. Le altre sono trappole.",

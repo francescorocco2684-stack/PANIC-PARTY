@@ -6,11 +6,12 @@ export function duelScreen(api) {
   const box = h('div', { class: 'screen' }), el = h('div', { class: 'duelstage', 'data-theme': 'mg' }, box);
   document.body.append(el);
   const send = { ...api, send: d => api.send({ t: 'mg', d }) }, changed = keyed();
-  let stage = null, inner = null, d = null, players = null;
+  let stage = null, inner = null, d = null, players = null, n = null;
   return {
     update(s) {
       d = s.duel; players = new Map(s.players.map(p => [p.id, p]));
       const ctx = () => ({ players, you: s.you, api: send });
+      if (d.n !== n) { n = d.n; inner?.destroy?.(); inner = null; stage = null; changed(null, () => {}); }
       if (d.stage === 'ready') {
         stage = 'ready';
         const ready = d.ready.includes(s.you), foe = players.get(d.pids.find(p => p !== s.you));

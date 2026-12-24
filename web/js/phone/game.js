@@ -2,15 +2,25 @@
 import { h, clear, fill, keyed } from '../dom.js';
 import { avatar } from '../animals.js';
 import { icon } from '../icons.js';
-import { drawBoard, drawChest, drawTrap, fitBoard } from '../board.js';
+import { SQUARES, drawBoard, drawChest, drawTrap, fitBoard } from '../board.js';
+import { lava } from '../effects.js';
 import { timerBar } from '../mg/kit.js';
 import { duelScreen } from './duel.js';
 
-export function header(state, data) {
+// la legenda: cosa fa ogni casella di questo tabellone
+function legend(data) {
+  const el = h('div', { class: 'overlay', onclick: e => { if (e.target === el) el.remove(); } }, h('div', { class: 'sheet scroll legend' }, h('h1', null, 'Le caselle'),
+    data.legend.map(s => { const [face, edge] = SQUARES[s.type] || SQUARES.empty; return h('div', { class: 'square' }, h('i', { style: `background:${face};box-shadow:0 4px 0 ${edge}` }, s.type === 'empty' ? null : icon('sq_' + s.type, 34)), h('div', null, h('b', null, s.name), h('p', null, s.desc))); }),
+    h('button', { class: 'good big', onclick: () => el.remove() }, 'Ho capito')));
+  document.body.append(el);
+}
+
+export function header(state, data, api) {
   const me = state.players.find(p => p.id === state.you);
   if (!me) return null;
   const status = [me.frozen && 'ice', me.curse && 'curse', me.shield && 'shield', me.ghost && 'ghost'].filter(Boolean);
   return h('div', { class: 'me' }, avatar(me.animal, me.color, 54), h('div', { class: 'name' }, me.name, status.map(s => icon(s, 28))),
+    h('div', { class: 'tools' }, state.host ? h('button', { 'aria-label': 'Comandi dell\'host', onclick: api.commands }, icon('gear', 26)) : null, h('button', { 'aria-label': 'Cosa fanno le caselle', onclick: () => legend(data) }, icon('info', 26))),
     h('div', { class: 'stats' }, h('span', { class: 'stat' }, icon('heart', 24), `${me.hp}/${data.maxHp}`), h('span', { class: 'stat' }, icon('coins', 24), me.coins), h('span', { class: 'stat' }, icon('trophy', 24), me.trophies)));
 }
 
@@ -75,10 +85,11 @@ export default function game(root, api) {
     const canvas = h('canvas', { width: W, height: H, class: 'fit', style: 'width:100%' });
     const c = canvas.getContext('2d'), view = fitBoard(board, 4, 4, W - 8, H - 8);
     let picked = null;
-    const free = s => s !== 0 && s !== state.chest && !state.traps.includes(s);
+    const free = s => s !== 0 && s !== state.chest && !state.traps.includes(s) && !state.lava.includes(s);
     const ok = h('button', { class: 'good big', disabled: true, onclick: () => onPick(picked) }, 'Tocca una casella');
     function draw() {
       c.clearRect(0, 0, W, H); drawBoard(c, board, view, data.theme);
+      for (const s of state.lava) lava(c, ...view.points[s], view.r, 1, s);
       for (const s of state.traps) drawTrap(c, ...view.points[s], view.r * 1.3);
       drawChest(c, ...view.points[state.chest], view.r * 1.8);
       for (const p of state.players) {
@@ -107,7 +118,7 @@ export default function game(root, api) {
 
   function render() {
     const data = api.data(), { turn, me } = state;
-    fill(top, header(state, data) || '');
+    fill(top, header(state, data, api) || '');
     clear(body);
     if (!me) return body.append(h('div', { class: 'grow' }, h('h2', null, 'Partita in corso'), h('p', null, 'Potrai giocare alla prossima.')));
     const mine = turn.pid === state.you;
@@ -136,9 +147,6 @@ export default function game(root, api) {
       body.append(h('div', { class: 'grow' }, current && avatar(current.animal, current.color, 130),
         h('h2', null, current ? (state.duel ? 'Duello in corso: guarda la TV!' : mine ? 'Il tuo turno' : `Turno di ${current.name}`) : 'Un attimo…')), ...inventory(false));
     }
-    if (state.host && !mine && current) body.querySelector('.tray').before(h('div', { class: 'row', style: 'flex:none' },
-      h('button', { class: 'small', onclick: () => api.send({ t: 'host', a: 'skip' }) }, 'Salta il turno'),
-      h('button', { class: 'small', onclick: () => sheet(h('h2', null, `Togliere ${current.name}?`), h('button', { class: 'danger big', onclick: () => { close(); api.send({ t: 'host', a: 'remove', pid: current.id }); } }, 'Togli dalla partita')) }, 'Togli')));
   }
 
   function duel() {
@@ -161,7 +169,7 @@ export default function game(root, api) {
         if (s.turn.pid === s.you) api.vibrate([80, 60, 80]);
       }
       if (duel()) return;
-      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chest, s.traps, !!s.duel], render);
+      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chest, s.traps, s.lava, !!s.duel], render);
     },
     destroy() { close(); bar.stop(); duelUi?.destroy(); },
   };

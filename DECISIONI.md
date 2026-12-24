@@ -12,17 +12,27 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - HP iniziali uguali agli HP massimi.
 
 ## Duello (casella)
-- Cinque giochi per due, estratti a caso (Pong, Riflessi, Sasso carta forbici, Memoria a turni, Tiro alla fune); non fanno
+- Otto giochi per due, estratti a caso (Pong, Riflessi, Sasso carta forbici, Memoria a turni, Tiro alla fune, Western,
+  Mini air hockey, Sequenza di colori); non fanno
   parte dei minigiochi normali. Il Fantasma non si può sfidare.
 - Si parte quando entrambi premono "Pronto", o dopo 25 secondi. Se qualcuno resta scollegato 6 secondi è pari.
 - Pong: ai 3 punti o dopo 60 secondi (si finisce lo scambio in corso). Il campo si vede sui telefoni; la pallina viaggia
   come "ultimo rimbalzo", così ogni schermo la muove da sé.
+- Western: parole finte prima di "FUOCO!"; chi spara prima regala il punto; si vince a 2. Conta il momento in cui il
+  segnale è comparso su quel telefono, non la velocità della rete.
+- Mini air hockey: ai 3 gol o dopo 60 secondi; in parità gol d'oro. Si gioca guardando il telefono.
 
 ## Ambientazioni e caselle speciali
 - 2 caselle speciali sulla mappa da 50 e 3 su quella da 75, ricavate da caselle vuote (che restano la maggioranza).
 - Pianta: 3 oggetti fra Pozione, Trappola, Calamita, Dado doppio e Scudo; l'offerta la vede solo chi sceglie.
 - Cannone: 8 HP e 3 monete, che spariscono. Scudo e Fantasma proteggono.
 - Glitch: mai sul forziere né su un altro glitch; la casella d'arrivo non ha effetto.
+- Pirati, forziere sepolto: 65% 7 monete, altrimenti un granchio toglie 4 HP.
+- Castello, porta girevole: 2-4 caselle avanti o indietro; la casella d'arrivo non ha effetto.
+- Ghiacciaio, lastra scivolosa: si scivola fino a un giocatore, un bivio, il forziere o una trappola (che scatta).
+- Vulcano: ogni 3 round, o quando qualcuno finisce su un cratere, la lava copre il 12% delle caselle per un giro di turni:
+  6 HP a chi ci si ferma.
+- Spazio, buco nero: porta sulla casella di un altro giocatore a caso.
 - Game Over di 3,4 secondi, in TV e solo sul telefono di chi è stato eliminato.
 - Nei minigiochi e nei duelli la musica resta, ma più bassa.
 
@@ -35,6 +45,8 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 ## Partita e connessioni
 - Le impostazioni restano in memoria finché il server è acceso.
 - Non si entra a partita iniziata.
+- Musica, effetti e altri suoni (passi, dadi, turni) hanno volumi separati; 70 è il livello pensato per il gioco.
+- Far saltare il turno: se tocca a quel giocatore finisce subito, altrimenti salta il prossimo (si può annullare).
 - I comandi "salta" e "rimuovi" dalla TV valgono solo dal PC stesso (indirizzo locale), così nessuno in rete
   può fingersi la TV.
 - In pre-lobby, dopo 90 secondi si parte anche se qualcuno non ha premuto "Pronto".

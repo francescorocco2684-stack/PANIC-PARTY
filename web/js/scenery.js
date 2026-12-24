@@ -1,4 +1,5 @@
-// Le ambientazioni: giardino di sera, deserto al tramonto e mondo a pixel.
+// Le ambientazioni: giardino di sera, deserto al tramonto e mondo a pixel. Le altre stanno in worlds.js.
+import { WORLDS } from './worlds.js';
 const SHADOW = 'rgba(11,47,42,.3)';
 const oval = (c, x, y, rx, ry, color, rot = 0) => { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); };
 
@@ -85,6 +86,7 @@ export function sprite(c, name, x, y, size) {
 
 // ------------------------------------------------------------------ sfondi
 export function hills(c, w, h, theme = 'garden') {
+  if (WORLDS[theme]) return WORLDS[theme].back(c, w, h);
   if (theme === 'pixel') {
     c.strokeStyle = 'rgba(123,104,238,.16)'; c.lineWidth = 2; c.beginPath();
     for (let x = 0; x < w; x += 48) { c.moveTo(x, 0); c.lineTo(x, h); }
@@ -97,7 +99,7 @@ export function hills(c, w, h, theme = 'garden') {
   for (const [x, y, rx, ry] of h > w ? tall : [[.17, .28, .22, .2], [.68, .36, .25, .18], [.35, .82, .26, .2], [.88, .8, .18, .2]]) oval(c, x * w, y * h, rx * w, ry * h, color);
 }
 // l'elemento tipico, usato attorno alle schermate
-export function plantOf(c, theme, x, y, s) { theme === 'desert' ? cactus(c, x, y, s) : theme === 'pixel' ? sprite(c, 'tree', x, y, 76 * s) : tree(c, x, y, s); }
+export function plantOf(c, theme, x, y, s) { WORLDS[theme] ? WORLDS[theme].plant(c, x, y, s) : theme === 'desert' ? cactus(c, x, y, s) : theme === 'pixel' ? sprite(c, 'tree', x, y, 76 * s) : tree(c, x, y, s); }
 
 const DECOR = {
   garden: [[74, pond], [58, tent], [50, tent], [54, (c, x, y) => blanket(c, x, y, 50)]],
@@ -122,10 +124,10 @@ export function ground(c, w, h, segments, r, spot, theme = 'garden') {
       if (gap(x, y) > size) { placed.push([x, y, size + 8]); draw(x, y); return; }
     }
   };
-  for (const [size, draw] of DECOR[theme]) put(size, (x, y) => draw(c, x, y, size));
+  for (const [size, draw] of WORLDS[theme]?.decor || DECOR[theme]) put(size, (x, y) => draw(c, x, y, size));
   for (let i = 0; i < 26; i++) {
-    const s = .6 + random() * .55, stone = theme === 'desert' && i % 3 === 2;
-    put(40 * s, (x, y) => stone ? rocks(c, x, y, 34 * s) : plantOf(c, theme, x, y, s * (theme === 'desert' ? .85 : 1)), 60);
+    const s = .6 + random() * .55, world = WORLDS[theme], stone = (world || theme === 'desert') && i % 3 === 2;
+    put(40 * s, (x, y) => stone ? (world?.stone || rocks)(c, x, y, 34 * s) : plantOf(c, theme, x, y, s * (world || theme === 'desert' ? .85 : 1)), 60);
   }
 }
 

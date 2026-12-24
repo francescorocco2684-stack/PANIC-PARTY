@@ -5,8 +5,10 @@ export const SQUARES = {
   empty: ['#fbf3de', '#c9b58b'], coins: ['#ffc93c', '#c28a10'], damage: ['#ff6b5e', '#b53a30'], item: ['#9d7bff', '#6445c7'],
   heal: ['#4fd08a', '#23895a'], event: ['#4db8ff', '#1f7abb'], duel: ['#ff9a3d', '#bf6412'],
   plant: ['#c3e65a', '#7d9a26'], cannon: ['#6d7a96', '#3b455d'], glitch: ['#f04fd0', '#96197f'],
+  treasure: ['#f3cd86', '#a8752c'], door: ['#a4673c', '#643717'], slide: ['#c4f0fd', '#5fb2cf'], crater: ['#6b3f3a', '#2c1414'], blackhole: ['#37288a', '#150d40'],
 };
-const ROAD = { garden: ['#e7d3a3', '#8c7440'], desert: ['#f3d9a4', '#a5682f'], pixel: ['#5b48c9', '#c9c0ff'] };
+const ROAD = { garden: ['#e7d3a3', '#8c7440'], desert: ['#f3d9a4', '#a5682f'], pixel: ['#5b48c9', '#c9c0ff'],
+  pirates: ['#f0d79c', '#a5783a'], castle: ['#8d86a6', '#352c4d'], glacier: ['#e6f6fd', '#5a9cc0'], volcano: ['#8f6a5f', '#331614'], space: ['#4757b8', '#c3ceff'] };
 
 // le caselle di una mappa con quelle speciali dell'ambientazione (per le miniature)
 export const themed = (map, square) => map.squares.map(s => map.special.includes(s.id) ? { ...s, type: square } : s);

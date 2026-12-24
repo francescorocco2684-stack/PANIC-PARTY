@@ -2,8 +2,8 @@
 
 **Tutto quello che segue è stato realizzato** (i numeri definitivi sono in `config.py` e `DECISIONI.md`).
 
-Restano fuori: le cinque musiche pirati, castello, ghiacciaio, vulcano e spazio. Non sono ancora nel progetto, e per quelle
-ambientazioni non c'è ancora un'idea di casella speciale.
+Le idee del secondo documento (Pirati, Castello, Ghiacciaio, Vulcano, Spazio, nuovi duelli, effetti su TV e telefoni,
+comandi dell'host, legenda, suoni) sono descritte in fondo.
 
 ## Una casella speciale per ogni ambientazione
 Ogni tabellone ha qualcosa di strano e tutto suo: poche caselle, in numero proporzionato alla mappa per tenere il gioco
@@ -47,3 +47,12 @@ bilanciato. Le voci **[proposta]** sono suggerimenti ancora da confermare.
 - Composte apposta per il gioco. Inizio e fine combaciano: vanno ripetute con Web Audio (`AudioBufferSourceNode` con
   `loop = true`), senza dissolvenze; l'elemento `<audio loop>` può lasciare una piccola pausa.
 - Da rispettare: l'impostazione dei suoni e il clic iniziale richiesto dal browser per far partire l'audio.
+
+## Seconda tornata (realizzata)
+- **Pirati**: forziere sepolto, monete o granchio. **Castello**: porte girevoli. **Ghiacciaio**: scivoli finché sbatti.
+  **Vulcano**: la lava rende pericolose alcune caselle per un giro. **Spazio**: buco nero verso un altro giocatore.
+  Ognuno con la sua musica (`.mp3`, ripetute da 4 s a 4 s + un giro) e il suo Game Over.
+- **Duelli**: Western, Mini air hockey, Sequenza di colori.
+- **Effetti**: bomba (BOOM e scossa solo per chi è colpito), ghiaccio, maledizione, trappola, calamita, scudo, fantasma,
+  pozione, cannone; in TV sul personaggio e sul telefono di chi li subisce.
+- **Host**: tre volumi, pulsante Comandi, conferma su ogni comando. **Telefono**: legenda delle caselle.

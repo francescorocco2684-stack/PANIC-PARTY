@@ -2,8 +2,9 @@
 import { drawAnimal } from './animals.js';
 import { FONT } from './dom.js';
 import { cactus, sprite, tree } from './scenery.js';
+import { SCENES as MORE, INKS } from './gameovers.js';
 
-const CAUSES = { trap: 'Colpa di una trappola', bomb: 'Colpa di una bomba', cannon: 'Centrato da una cannonata', event: 'Colpito da un fulmine', square: 'Una casella di troppo' };
+const CAUSES = { trap: 'Colpa di una trappola', bomb: 'Colpa di una bomba', cannon: 'Centrato da una cannonata', event: 'Colpito da un fulmine', lava: 'Un bagno nella lava', crab: 'Colpa di un granchio', square: 'Una casella di troppo' };
 const ease = k => 1 - (1 - Math.max(0, Math.min(1, k))) ** 3;
 const rnd = i => (Math.sin(i * 127.1) * 43758.5453 % 1 + 1) % 1;
 
@@ -78,9 +79,9 @@ const SCENES = {
 export function drawGameOver(c, W, H, t, { p, theme, lost, cause, dur }) {
   const u = Math.min(W * 1.25, H) / 100, tall = H > W;
   c.save();
-  (SCENES[theme] || SCENES.garden)(c, W, H, t, p, u);
+  (SCENES[theme] || MORE[theme] || SCENES.garden)(c, W, H, t, p, u);
   const pixel = theme === 'pixel', font = pixel ? '"Courier New", monospace' : FONT, y = H * (tall ? .27 : .3);
-  const pop = pixel ? 1 : ease(t / .35), ink = theme === 'desert' ? '#3d1c10' : pixel ? '#96197f' : '#061e1a';
+  const pop = pixel ? 1 : ease(t / .35), ink = theme === 'desert' ? '#3d1c10' : pixel ? '#96197f' : INKS[theme] || '#061e1a';
   if (!pixel || t < .3 || Math.floor(t * 4) % 4 !== 3) text(c, 'GAME OVER', W / 2, y, u * 17 * pop + 1, pixel ? '#5ff2ff' : '#ffc93c', ink, font, W * .92);
   const lines = [`${p.name} · ${CAUSES[cause] || 'Fuori combattimento'}`, lost ? `Perde ${lost} monet${lost === 1 ? 'a' : 'e'} e torna alla partenza` : 'Torna alla partenza'];
   if (t > .5) { c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.roundRect(W * .5 - Math.min(W * .48, u * 62), H * .885 - u * 8.5, Math.min(W * .96, u * 124), u * 17, u * (pixel ? 0 : 5)); c.fill(); }

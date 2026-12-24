@@ -4,6 +4,8 @@ import lobby from './lobby.js';
 import game from './game.js';
 import { drawGameOver } from '../gameover.js';
 import { createFrost } from './frost.js';
+import { createEffects } from './fx.js';
+import { commandPanel } from '../commands.js';
 import { prelobby, play, results, end } from './flow.js';
 
 const app = document.getElementById('app');
@@ -13,7 +15,9 @@ document.body.append(status);
 let current = null, currentKey = null, toastEl = null, data = null, last = null;
 const screens = { lobby, turn: game, prelobby, minigame: play, results, end };
 
+const panel = commandPanel(m => net.send(m));
 const api = {
+  commands: () => panel.open(last),
   send: msg => net.send(msg),
   now: () => net.now(),
   speed: () => net.speed(),
@@ -41,7 +45,10 @@ function show(state) {
   document.body.dataset.theme = theme(state);
   current.update(state);
   const me = state.players.find(p => p.id === state.you);
-  frost.update(!!me?.frozen, state.phase === 'turn' && !state.duel?.pids.includes(state.you));
+  const board = state.phase === 'turn' && !state.duel?.pids.includes(state.you);
+  frost.update(!!me?.frozen, board);
+  fx.update(me, board);
+  if (panel.isOpen) state.host && !['lobby', 'end'].includes(state.phase) ? panel.update(state) : panel.close();
 }
 
 // ---- quello che capita a chi ha in mano questo telefono, nello stesso momento in cui passa in TV
@@ -64,6 +71,7 @@ function gameOver(e) {
 }
 function glitch() { app.classList.add('glitching'); api.vibrate([40, 40, 40, 40, 40]); setTimeout(() => app.classList.remove('glitching'), 1200); }
 const frost = createFrost({ later, speed: () => net.speed(), vibrate: api.vibrate });
+const fx = createEffects({ later, speed: () => net.speed(), vibrate: api.vibrate, app });
 
 const net = connect({
   role: 'phone',
@@ -77,6 +85,7 @@ const net = connect({
       else if (e.pid === last?.you && e.k === 'glitch') later(e.at, glitch);
       else if (e.pid === last?.you && e.k === 'freeze') frost.hit(e.at);
       else if (e.pid === last?.you && e.k === 'frozen') frost.skip(e.at);
+      else if (e.pid === last?.you && fx.handles(e.k)) fx.hit(e);
     }
     else if (msg.t === 'error') { current?.error ? current.error(msg.m) : api.toast(msg.m); }
     else if (msg.t === 'kicked') api.toast('Sei stato tolto dalla partita.');

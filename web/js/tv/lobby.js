@@ -4,6 +4,8 @@ import { icon } from '../icons.js';
 import { SQUARES, thumbnail, themed } from '../board.js';
 import { hills, plantOf, lights } from '../scenery.js';
 import { settingsPanel, summary } from '../settings.js';
+import { confirmSheet } from '../commands.js';
+import { sfx } from './sound.js';
 
 export default function lobby(root, api) {
   const changed = keyed();
@@ -35,7 +37,7 @@ export default function lobby(root, api) {
     fill(head, h('h2', null, n === 0 ? 'Chi gioca?' : n < 10 ? 'Chi manca?' : 'Ci siamo tutti'), h('span', null, `${n} giocator${n === 1 ? 'e' : 'i'} su 10`));
     const list = s.players.map(p => h('div', { class: 'seat' + (p.connected ? '' : ' off') },
       avatar(p.animal, p.color, 122), h('span', null, p.name), p.id === s.hostPid ? icon('crown', 40) : null,
-      s.host ? h('button', { 'aria-label': `Togli ${p.name}`, onclick: () => api.send({ t: 'host', a: 'remove', pid: p.id }) }, '✕') : null));
+      s.host ? h('button', { 'aria-label': `Togli ${p.name}`, onclick: () => confirmSheet(`Togliere ${p.name}?`, 'Può rientrare inquadrando di nuovo il codice.', 'Sì, togli', () => api.send({ t: 'host', a: 'remove', pid: p.id })) }, '✕') : null));
     while (list.length < 10) list.push(h('div', { class: 'seat empty' }, 'libero'));
     fill(seats, ...list);
     const theme = s.catalog.themes.find(t => t.id === s.settings.theme);
@@ -46,7 +48,7 @@ export default function lobby(root, api) {
     fill(themes, s.catalog.themes.map(t => h('button', {
       class: t.id === theme.id ? 'on' : '', disabled: !s.host, 'aria-pressed': String(t.id === theme.id), 'data-theme-id': t.id,
       onclick: () => api.send({ t: 'settings', set: { theme: t.id } }),
-    }, h('i', { style: `background:${SQUARES[t.square][0]}` }, icon('sq_' + t.square, 44)), t.name)));
+    }, h('i', { style: `background:${SQUARES[t.square][0]}` }, icon('sq_' + t.square, 38)), t.name)));
     const lines = h('div', { class: 'summary' }, summary(s.settings, s.catalog).slice(1).map(l => h('div', null, l)));
     if (!s.host) return fill(controls, lines, h('p', null, 'La partita si avvia dal PC o dal primo telefono entrato.'));
     fill(controls, lines,
@@ -56,9 +58,10 @@ export default function lobby(root, api) {
 
   return {
     update: s => {
+      if (latest && s.players.length > latest.players.length) sfx.join();
       latest = s;
       if (panel.open) panel.update(s);
-      changed([s.players, s.settings, s.host, s.hostPid, s.url], () => draw(s));
+      changed([s.players, { ...s.settings, volumes: 0 }, s.host, s.hostPid, s.url], () => draw(s));
     },
     error: m => { error.textContent = m; setTimeout(() => { error.textContent = ''; }, 3000); },
     resize: paint,

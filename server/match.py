@@ -19,6 +19,8 @@ NOTABLE = {"item", "trap", "trophy", "teleport", "event", "frozen",
            "treasure", "door", "blackhole", "eruption", "magnet", "skipped"}
 # eventi mostrati anche sul telefono di chi li subisce, nel momento in cui passano in TV
 TIMED = {"death", "glitch", "freeze", "frozen", "boom", "sand", "trap", "magnet", "potion", "cursed"}
+# il colpo arriva un po' prima che finisca l'animazione della TV: (evento, anticipo)
+EARLY = {"boom": config.BOMB_TIME * 0.34, "sand": config.EVENT_PAUSE * 0.25}
 DICE_TIME = 1.3
 
 
@@ -86,7 +88,7 @@ class Match:
             return
         for event in events:
             if event["k"] in TIMED:
-                event["at"] = ms(start)
+                event["at"] = ms(start - EARLY.get(event["k"], 0))
             start += self._animation([event])
         public = [e for e in events if e["k"] != "private"]
         for conn in self.room.conns:

@@ -7,7 +7,7 @@ import { sfx } from './sound.js';
 import { minigame } from '../mg/index.js';
 
 export function prelobby(root, api) {
-  let state, stop = 0, module = null, id = null, counted = 0;
+  let state, stop = 0, module = null, id = null, counted = 0, heard = 0;
   const changed = keyed();
   const title = h('h1', { class: 'title' }), rules = h('ul', { class: 'rules' });
   const demo = h('canvas', { width: 900, height: 420, class: 'demo' });
@@ -30,6 +30,8 @@ export function prelobby(root, api) {
     update(s) {
       state = s;
       if (s.mg.id !== id) { id = s.mg.id; module = null; minigame(id).then(m => { module = m; }); }
+      if (state && s.ready.length > heard) sfx.confirm();
+      heard = s.ready.length;
       changed([s.mg, s.ready, s.players], () => {
         title.textContent = s.mg.name;
         fill(rules, ...s.mg.rules.map(r => h('li', null, r)));

@@ -1,9 +1,11 @@
 import { connect } from '../net.js';
 import { h, clear } from '../dom.js';
+import { icon } from '../icons.js';
 import lobby from './lobby.js';
 import board from './board.js';
 import { prelobby, play, results, end } from './flow.js';
-import { unlock, setEnabled, music } from './sound.js';
+import { commandPanel } from '../commands.js';
+import { unlock, setVolumes, music } from './sound.js';
 
 const stage = document.getElementById('stage');
 function fit() {
@@ -27,11 +29,12 @@ const screens = { lobby, turn: board, prelobby, minigame: play, results, end };
 const api = { send: m => net.send(m), now: () => net.now(), speed: () => net.speed(), data: () => data };
 
 const theme = s => ['prelobby', 'minigame', 'results'].includes(s.phase) ? 'mg' : s.phase === 'lobby' ? s.settings.theme : data.theme;
-const TRACKS = { garden: 'giardino', desert: 'deserto', pixel: 'pixel' };
+const TRACKS = { garden: 'giardino', desert: 'deserto', pixel: 'pixel', pirates: 'pirati', castle: 'castello', glacier: 'ghiacciaio', volcano: 'vulcano', space: 'spazio' };
+const panel = commandPanel(m => net.send(m));
 // una musica per la sala d'attesa e una per ambientazione; nei minigiochi e nei duelli resta in sottofondo
 function soundtrack(s) {
-  const set = s.phase === 'lobby' ? s.settings : data;
-  music(set.sound && set.music ? (s.phase === 'lobby' ? 'lobby' : TRACKS[data.theme]) : null, theme(s) === 'mg' || s.duel ? .4 : 1);
+  setVolumes(s.volumes);
+  music(s.volumes.music ? (s.phase === 'lobby' ? 'lobby' : TRACKS[data.theme]) : null, theme(s) === 'mg' || s.duel ? .4 : 1);
 }
 function show(s) {
   state = s;
@@ -46,24 +49,18 @@ function show(s) {
   current.update(s);
   soundtrack(s);
   const playing = s.host && !['lobby', 'end'].includes(s.phase);
-  const key = JSON.stringify([playing, playing && s.players.map(p => [p.id, p.name])]);
-  if (key === barKey) return;
-  barKey = key;
+  if (panel.isOpen) playing ? panel.update(s) : panel.close();
+  if (String(playing) === barKey) return;
+  barKey = String(playing);
   clear(hostbar);
-  if (!playing) return;
-  const who = h('select', { onchange: () => {
-    const p = state.players.find(x => x.id === +who.value);
-    if (p && confirm(`Togliere ${p.name} dalla partita?`)) net.send({ t: 'host', a: 'remove', pid: p.id });
-    who.value = '';
-  } }, h('option', { value: '' }, 'Togli giocatore…'), s.players.map(p => h('option', { value: p.id }, p.name)));
-  hostbar.append(h('button', { onclick: () => net.send({ t: 'host', a: 'skip' }) }, 'Salta'), who);
+  if (playing) hostbar.append(h('button', { onclick: () => panel.open(state) }, icon('gear', 26), 'Comandi'));
 }
 
 const net = connect({
   role: 'tv',
   onState: s => { window.partyState = s; show(s); },
   onMessage: msg => {
-    if (msg.t === 'static') { data = msg; setEnabled(msg.sound); if (state) show(state); }
+    if (msg.t === 'static') { data = msg; if (state) show(state); }
     else if (msg.t === 'error') current?.error?.(msg.m);
     else if (msg.t === 'events') current?.events?.(msg.list);
     else current?.message?.(msg);

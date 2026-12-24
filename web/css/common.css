@@ -1,7 +1,7 @@
 /* carattere incluso nel gioco: funziona anche senza internet */
 @font-face { font-family: Fredoka; src: url(/static/fonts/fredoka.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-/* le ambientazioni (giardino, deserto, pixel) e, nei minigiochi, il viola */
+/* le ambientazioni e, nei minigiochi, il viola */
 body {
   --ink: #0b2f2a; --ground: #14513f; --hill: #1b624c; --panel: #0b2f2a; --raise: #1a5244; --edge: #061e1a; --soft: #b4d8cb;
   --yellow: #ffc93c; --yellow2: #c28a10; --coral: #ff6b5e; --coral2: #b53a30; --green: #4fd08a; --green2: #23895a; --red: #d8343f; --red2: #8f1c27;
@@ -11,6 +11,11 @@ body {
 [data-theme=desert] { --ground: #97552e; --hill: #a9683c; --panel: #3d1c10; --raise: #6b3820; --edge: #230f08; --soft: #f6d6b4; }
 [data-theme=pixel] { --ground: #1f1650; --hill: #2b2069; --panel: #0f0a30; --raise: #392d86; --edge: #05031a; --soft: #c3bbff; }
 [data-theme=pixel] button { border-radius: 8px; }
+[data-theme=pirates] { --ground: #126c86; --hill: #1a7f9b; --panel: #0b3a4c; --raise: #1b6179; --edge: #062531; --soft: #bfe6f1; }
+[data-theme=castle] { --ground: #3a3252; --hill: #463d62; --panel: #1f1833; --raise: #4b4070; --edge: #110c20; --soft: #cfc6ea; }
+[data-theme=glacier] { --ground: #3b7ea6; --hill: #4b91b9; --panel: #143f5a; --raise: #2b6a8f; --edge: #0b2738; --soft: #d3effb; }
+[data-theme=volcano] { --ground: #3d1d1b; --hill: #4d2521; --panel: #1d0c0c; --raise: #5c2a23; --edge: #0f0505; --soft: #f3c4ae; }
+[data-theme=space] { --ground: #11153a; --hill: #1d2257; --panel: #070a22; --raise: #2c3580; --edge: #03040f; --soft: #bcc8ff; }
 [data-theme=mg] { --ground: #5636b8; --hill: #6244c6; --panel: #35208a; --raise: #5a3cc0; --edge: #23145f; --soft: #dccfff; }
 h1, h2, b { font-weight: 600; }
 button, select {
@@ -45,3 +50,21 @@ button.danger, .sheet button.danger { background: var(--red); color: #fff; --edg
 .sheet .settings button.primary { background: var(--yellow); --edge: var(--yellow2); }
 .settings .mapchip { padding: 10px 18px 10px 10px; gap: 14px; text-align: left; }
 .settings .mapchip small { display: block; font-size: .85em; font-weight: 500; }
+/* comandi dell'host e conferme */
+.volumes { display: flex; flex-direction: column; gap: 10px; }
+.volume { display: flex; align-items: center; gap: 12px; font-size: 1em; font-weight: 600; }
+.volume span { width: 6.2em; }
+.volume b { width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.volume input { flex: 1; min-width: 0; width: auto; height: 34px; padding: 0; margin: 0; background: transparent; accent-color: var(--yellow); cursor: pointer; touch-action: none; }
+.commands { display: flex; flex-direction: column; gap: 10px; }
+.commands .person { display: flex; align-items: center; gap: 12px; background: var(--raise); border-radius: 18px; padding: 8px 12px; }
+.commands .person .name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.commands .person .small { background: var(--panel); white-space: nowrap; }
+.sheet .commands .small.accent { background: var(--yellow); }
+.sheet .commands .small.danger { background: var(--red); }
+.overlay.confirm { z-index: 70; }
+.confirm .sheet h1, .confirm .sheet p { text-align: center; }
+/* la terra trema */
+.quake { animation: quake .12s linear infinite; }
+@keyframes quake { 0%, 100% { transform: translate(0); } 25% { transform: translate(9px, -6px); } 50% { transform: translate(-8px, 5px); } 75% { transform: translate(6px, 8px); } }
+@media (prefers-reduced-motion: reduce) { .quake { animation: none; } }

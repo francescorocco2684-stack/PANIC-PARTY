@@ -3,6 +3,7 @@ import { avatar, ANIMAL_NAMES } from '../animals.js';
 import { icon } from '../icons.js';
 import { hills, lights, plantOf } from '../scenery.js';
 import { settingsPanel, summary } from '../settings.js';
+import { confirmSheet } from '../commands.js';
 
 export default function lobby(root, api) {
   let state, animal = null, color = null, editing = false;
@@ -67,7 +68,7 @@ export default function lobby(root, api) {
       h('div', { class: 'list card' }, state.players.map(p => h('div', { class: 'person' + (p.connected ? '' : ' off') },
         avatar(p.animal, p.color, 34), h('span', { class: 'name' }, p.name),
         p.id === state.hostPid ? icon('crown', 28) : null,
-        state.host && p.id !== state.you ? h('button', { class: 'small', onclick: () => api.send({ t: 'host', a: 'remove', pid: p.id }) }, 'Togli') : null))),
+        state.host && p.id !== state.you ? h('button', { class: 'small', onclick: () => confirmSheet(`Togliere ${p.name}?`, 'Può rientrare inquadrando di nuovo il codice.', 'Sì, togli', () => api.send({ t: 'host', a: 'remove', pid: p.id })) }, 'Togli') : null))),
       ...settings);
   }
 
@@ -79,7 +80,7 @@ export default function lobby(root, api) {
     waiting.classList.toggle('hidden', !joined);
     join.textContent = s.you !== null ? 'Salva' : 'Entra in partita';
     if (panel.open) s.host ? panel.update(s) : panel.close();
-    if (joined) changed([s.players, s.settings, s.host, s.you], drawWaiting);
+    if (joined) changed([s.players, summary(s.settings, s.catalog), s.host, s.you], drawWaiting);
     else changed([s.players, s.you, 'form'], drawChoices);
   }
 
