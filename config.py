@@ -98,6 +98,7 @@ OFFLINE_TIMEOUT = 4          # attesa massima per chi è disconnesso
 STEP_TIME = 0.35             # durata animazione di un passo in TV
 TURN_PAUSE = 1.6             # pausa dopo un turno
 EVENT_PAUSE = 1.2            # pausa per ogni evento notevole
+BOMB_TIME = 1.9              # volo ad arco della bomba ed esplosione
 GAME_OVER_TIME = 3.4         # schermata Game Over, in TV e sul telefono di chi è stato ucciso
 ROUND_INTRO = 1.5
 READY_TIMEOUT = 90

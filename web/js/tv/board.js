@@ -14,7 +14,7 @@ export default function boardScreen(root, api) {
   let W = 0, H = 0;
   let state = null, data = null, view = null, raf = 0, step = null, last = 0;
   const queue = [], floats = [], disp = new Map();
-  let die = null, chestShown = null, spot = [0, 0], ball = null, noise = 0;
+  let die = null, chestShown = null, spot = [0, 0], ball = null, bomb = null, noise = 0;
   const time = h('b');
   const background = h('canvas');
   const canvas = h('canvas', { style: 'position:absolute;left:0;top:0' });
@@ -33,6 +33,7 @@ export default function boardScreen(root, api) {
     const stage = document.getElementById('stage');
     W = stage.offsetWidth - SIDE; H = stage.offsetHeight;
     for (const el of [background, canvas]) { el.width = W; el.height = H; }
+    canvas.width = W + SIDE;            // le esplosioni sul bordo destro continuano sotto il pannello
     view = fitBoard(data.board, 16, 144, W - 32, H - 156, true);
     spot = freeSpot(view.points, W, H);
     paintGround();
@@ -55,13 +56,16 @@ export default function boardScreen(root, api) {
     log.append(h('div', null, sign && icon(sign, 44), text));
     while (log.children.length > 2) log.firstChild.remove();
     const el = log.lastChild;
-    setTimeout(() => el.remove(), 7000);
+    setTimeout(() => { el.remove(); if (!log.children.length) log.classList.remove('high'); }, 7000);
   }
   function float(pid, text, color, sign) {
     const d = disp.get(pid);
     if (d) floats.push({ x: d.x, y: d.y - view.r * 1.6, text, color, sign, t: 0 });
   }
   function big(sign, text = '', color = '#ffc93c') { floats.push({ x: W / 2, y: H / 2, text, color, sign, t: 0, big: true }); }
+
+  // il punto appena sopra la pedina, dove si tiene la bomba
+  function held(pid) { const d = disp.get(pid); return d?.px === undefined ? null : { x: d.px, y: d.py - view.r * 1.7 }; }
 
   // Ogni evento diventa un passo di animazione lungo quanto previsto dal server.
   function animate(e) {
@@ -83,7 +87,11 @@ export default function boardScreen(root, api) {
       case 'dice': die = { values: e.values, bonus: e.bonus, back: e.backward, t: 0 }; sfx.dice();
         return { dur: data.dieTime };
       case 'turn': sfx.turn(); return { dur: .2 };
-      case 'item': say(`${name(e.pid)} usa ${item.name}${e.target ? ' contro ' + name(e.target) : ''}`, e.item); big(e.item); sfx.item();
+      case 'item': say(`${name(e.pid)} usa ${item.name}${e.target ? ' contro ' + name(e.target) : ''}`, e.item); sfx.item();
+        // la bomba compare in mano a chi la lancia, pronta a partire
+        if (e.item === 'bomb') log.classList.toggle('high', held(e.pid)?.y > H * .6);      // la scritta non copre il lancio
+        if (e.item === 'bomb') return { dur: T, run(t) { const p = held(e.pid); if (p) bomb = { ...p, size: Math.min(1, t * 3) * (1 + .06 * Math.sin(t * 22)), turn: Math.sin(t * 9) * .15, trail: [] }; } };
+        big(e.item);
         return { dur: T };
       case 'teleport': {
         const moves = Object.entries(e.moves).map(([id, sq]) => [disp.get(+id), sq]).filter(m => m[0]);
@@ -104,7 +112,26 @@ export default function boardScreen(root, api) {
       case 'trap': say(`${name(e.pid)} finisce in una trappola!`, 'trap'); sfx.hurt(); return { dur: T };
       case 'trap_placed': return { dur: 0 };
       case 'blocked': say(`Lo scudo di ${name(e.pid)} para il colpo!`, 'shield'); float(e.pid, '', '#fff', 'shield'); sfx.item(); return { dur: T };
-      case 'bomb': big('boom'); sfx.boom(); return { dur: T };
+      case 'bomb': {
+        const from = held(e.pid), a = disp.get(e.target), to = a && [a.px, a.py], fly = data.bombTime * .66;
+        if (!from || !to) { bomb = null; return { dur: data.bombTime }; }
+        // parabola: più alta se il bersaglio è lontano, senza uscire dallo schermo
+        const far = Math.hypot(to[0] - from.x, to[1] - from.y), trail = [];
+        const high = Math.max(70, Math.min(170 + far * .3, (from.y + to[1]) / 2 - 60));
+        let landed = false;
+        sfx.whoosh();
+        return { dur: data.bombTime, run(t) {
+          const k = Math.min(1, t / fly), arc = 4 * k * (1 - k);
+          if (k < 1) {
+            const x = from.x + (to[0] - from.x) * k, ground = from.y + (to[1] - from.y) * k;
+            trail.push([x, ground - arc * high]); if (trail.length > 26) trail.shift();
+            bomb = { x, y: ground - arc * high, size: 1 + arc * .45, turn: k * 7 * Math.sign(to[0] - from.x || 1), trail, ground: ground + view.r * 1.3, arc };
+          } else if (!landed) {
+            landed = true; bomb = null;
+            if (!e.blocked) { sfx.boom(); floats.push({ x: to[0], y: to[1], text: '', color: '#fff', sign: 'boom', t: 0, big: true, blast: true }); }
+          }
+        } };
+      }
       case 'death': {
         const p = player(e.pid), stage = document.getElementById('stage'), dur = data.gameOverTime;
         if (!p) return { dur: 0 };
@@ -183,7 +210,7 @@ export default function boardScreen(root, api) {
 
   function draw(t, dt) {
     const r = view.r;
-    c.clearRect(0, 0, W, H);
+    c.clearRect(0, 0, canvas.width, H);
     for (const sq of state.traps) drawTrap(c, at(sq)[0], at(sq)[1], r * 1.2);
     const now = turnTime(); if (now !== null) set(time, now);
     if (chestShown !== null) {
@@ -214,6 +241,7 @@ export default function boardScreen(root, api) {
       const size = r * (n > 4 ? 1.2 : n > 1 ? 1.4 : 1.65) * (p.id === current ? 1.15 : 1);
       const mine = p.id === current;
       const x = d.x + Math.cos(a) * spread, y = d.y + Math.sin(a) * spread - size * .78, lift = mine ? Math.abs(Math.sin(t * 4)) * r * .3 : 0, ring = mine ? '#ffc93c' : '#fff';
+      d.px = x; d.py = y;
       c.globalAlpha = p.ghost ? .45 : p.connected ? 1 : .6;
       // segnaposto: ombra a terra, punta e faccia
       if (mine) { c.strokeStyle = ring; c.lineWidth = r * .18; c.beginPath(); c.arc(d.x, d.y, r * 1.3, 0, 7); c.stroke(); }
@@ -228,6 +256,7 @@ export default function boardScreen(root, api) {
       c.fillStyle = '#1d2433'; c.beginPath(); c.arc(ball.x, ball.y, r * .55, 0, 7); c.fill();
       c.fillStyle = '#7d8aa5'; c.beginPath(); c.arc(ball.x - r * .18, ball.y - r * .18, r * .15, 0, 7); c.fill();
     }
+    if (bomb) drawBomb(t);
     if (noise) for (let i = 0; i < 16; i++) { c.fillStyle = ['#5ff2ff', '#f04fd0', '#fff', '#ffc93c'][i % 4]; c.globalAlpha = .75; c.fillRect(Math.random() * W, Math.random() * H, 60 + Math.random() * 420, 6 + Math.random() * 26); c.globalAlpha = 1; }
     if (die) drawDie(dt);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
@@ -241,7 +270,13 @@ export default function boardScreen(root, api) {
       c.font = `600 ${size}px ${FONT}`;
       c.lineWidth = size * .18; c.strokeStyle = '#0b2f2a'; c.fillStyle = f.color;
       const y = f.y - (f.big ? 0 : f.t * 70);
-      if (f.big) {
+      if (f.blast) {
+        // esplosione sulla pedina: lampo, onda d'urto e scintille
+        const k = f.t / life, wave = r * (1.5 + 6 * (1 - (1 - k) ** 2));
+        c.strokeStyle = '#ffc93c'; c.lineWidth = r * .7 * (1 - k); c.beginPath(); c.arc(f.x, f.y, wave, 0, 7); c.stroke();
+        for (let n = 0; n < 12; n++) { const a = n * .524 + .2, d = wave * (n % 2 ? .75 : 1.05); c.fillStyle = n % 3 ? '#ff6b5e' : '#ffc93c'; c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, r * .3 * (1 - k), 0, 7); c.fill(); }
+        drawIcon(c, 'boom', f.x, f.y, r * 6 * Math.min(1, .35 + f.t * 5) * (1 - k * .25));
+      } else if (f.big) {
         if (f.sign) { c.fillStyle = 'rgba(6,30,26,.85)'; c.beginPath(); c.arc(f.x, y, size * 1.5, 0, 7); c.fill(); drawIcon(c, f.sign, f.x, y, size * 2.1); }
         c.fillStyle = f.color;
         if (f.text) { c.strokeText(f.text, f.x, y + size * 2.1); c.fillText(f.text, f.x, y + size * 2.1); }
@@ -252,6 +287,18 @@ export default function boardScreen(root, api) {
       }
       c.globalAlpha = 1;
     }
+  }
+
+  function drawBomb(t) {
+    const r = view.r, b = bomb;
+    if (b.arc !== undefined) { c.fillStyle = 'rgba(6,30,26,.35)'; c.beginPath(); c.ellipse(b.x, b.ground, r * (.75 - b.arc * .3), r * (.26 - b.arc * .1), 0, 0, 7); c.fill(); }
+    b.trail.forEach(([x, y], i) => { const k = i / b.trail.length; c.fillStyle = `rgba(255,255,255,${k * .5})`; c.beginPath(); c.arc(x, y, r * (.12 + .3 * k), 0, 7); c.fill(); });
+    const size = r * 2.3 * b.size;
+    c.save(); c.translate(b.x, b.y); c.rotate(b.turn); drawIcon(c, 'bomb', 0, 0, size);
+    // scintilla in cima alla miccia
+    c.translate(size * .375, -size * .345); c.fillStyle = Math.sin(t * 40) > 0 ? '#ffc93c' : '#ff6b5e';
+    c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * .628 + t * 9, d = size * (i % 2 ? .07 : .19); c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.fill();
+    c.restore();
   }
 
   function drawDie(dt) {

@@ -69,6 +69,7 @@ h2 { font-size: 46px; line-height: 1.2; }
 .banner > div.time { background: var(--panel); color: #fff; padding: 0 30px; font-variant-numeric: tabular-nums; }
 .banner .time span { font-size: 26px; font-weight: 500; color: var(--soft); }
 .log { position: absolute; left: calc((100% - 468px) * .275); bottom: 130px; width: 800px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.log.high { bottom: 45%; }
 .log div { align-self: flex-start; background: rgba(6,30,26,.92); color: #fff; border-radius: 24px; padding: 8px 22px 8px 14px; font-size: 28px; font-weight: 600; display: flex; align-items: center; gap: 12px; animation: slide .3s ease-out; }
 @keyframes slide { from { transform: translateX(-60px); opacity: 0; } }
 .hostbar { position: absolute; right: 24px; bottom: 12px; display: flex; gap: 10px; opacity: .75; z-index: 30; }

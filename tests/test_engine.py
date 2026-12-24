@@ -445,6 +445,17 @@ def test_thrower_can_die_from_own_bomb_and_still_rolls():
     assert game.players[1].pos > 0
 
 
+def test_bomb_flies_from_the_thrower_to_the_victim():
+    for shield in (False, True):
+        game = make()
+        give(game, 1, "bomb")
+        game.players[2].shield = shield
+        game.use_item(1, "bomb", target=2)
+        bomb = [e for e in game.events if e["k"] == "bomb"][0]
+        assert (bomb["pid"], bomb["target"], bomb["blocked"]) == (1, 2, shield)
+        assert kinds(game).index("bomb") < kinds(game).index("blocked" if shield else "damage")
+
+
 @pytest.mark.parametrize("item", HOSTILE_TARGETED)
 def test_shield_blocks_every_targeted_item_once(item):
     game = make()

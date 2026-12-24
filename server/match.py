@@ -13,7 +13,7 @@ from minigames.duels import DUELS
 from server.settings import active_minigames
 
 # pause (in secondi) che il server concede alle animazioni della TV
-NOTABLE = {"item", "trap", "trophy", "bomb", "teleport", "event", "frozen",
+NOTABLE = {"item", "trap", "trophy", "teleport", "event", "frozen",
            "blocked", "found", "duel_won", "duel_draw", "chest", "cannon", "glitch"}
 # eventi mostrati anche sul telefono di chi li subisce, nel momento in cui passano in TV
 TIMED = {"death", "glitch", "freeze", "frozen"}
@@ -72,7 +72,7 @@ class Match:
                        "maxHp": self.game.max_hp, "sound": self.settings["sound"],
                        "music": self.settings["music"], "theme": self.settings["theme"],
                        "gameOverTime": config.GAME_OVER_TIME,
-                       "stepTime": config.STEP_TIME,
+                       "stepTime": config.STEP_TIME, "bombTime": config.BOMB_TIME,
                        "dieTime": DICE_TIME})
             if conn.role == "tv" and self.mg:
                 for message in self.mg.tv_snapshot():
@@ -102,6 +102,8 @@ class Match:
                 total += (len(e["path"]) - 1) * config.STEP_TIME + 0.2
             elif e["k"] == "dice":
                 total += DICE_TIME
+            elif e["k"] == "bomb":
+                total += config.BOMB_TIME
             elif e["k"] == "death":
                 total += config.GAME_OVER_TIME
             elif e["k"] in NOTABLE:

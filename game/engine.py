@@ -163,9 +163,12 @@ class Game:
         if item == "trap":
             self.traps.add(square)
             self.emit("trap_placed", square=square)
-        elif victim and self._blocked(victim):
             return
-        elif item == "ice":
+        if item == "bomb":         # vola anche contro uno scudo, che poi la para
+            self.emit("bomb", pid=pid, target=victim.id, blocked=victim.shield)
+        if victim and self._blocked(victim):
+            return
+        if item == "ice":
             victim.frozen = True
             self.emit("freeze", pid=victim.id)
         elif item == "magnet":
@@ -214,7 +217,6 @@ class Game:
         near = [p for p in self.players.values()
                 if p is not victim and not p.ghost
                 and self.board.distance(centre, p.pos) <= config.BOMB_RADIUS]
-        self.emit("bomb", square=centre)
         self.damage(victim, config.BOMB_DAMAGE, "bomb")
         for other in near:
             # lo scudo non ferma lo schizzo della propria bomba
