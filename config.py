@@ -104,7 +104,7 @@ ITEM_WEIGHTS_LAST = {
 # --- Tempi -------------------------------------------------------------------
 TURN_TIMEOUT = 30
 CHOICE_TIMEOUT = 20
-OFFLINE_TIMEOUT = 4          # attesa massima per chi è disconnesso
+OFFLINE_TIMEOUT = 15         # attesa massima per chi è disconnesso
 STEP_TIME = 0.35             # durata animazione di un passo in TV
 TURN_PAUSE = 1.6             # pausa dopo un turno
 EVENT_PAUSE = 1.2            # pausa per ogni evento notevole
@@ -125,12 +125,15 @@ DISCARD_TIMEOUT = 20
 # --- Duello (casella) --------------------------------------------------------
 DUEL_REVEAL = 3.0
 DUEL_READY_TIMEOUT = 25      # poi si parte anche senza "Pronto"
-DUEL_OFFLINE = 6             # chi resta scollegato di più: duello pari
-DUEL_LIMIT = 100             # sicurezza
+DUEL_OFFLINE = 20            # chi resta scollegato di più mentre si gioca: duello pari
+DUEL_OFFLINE_READY = 60      # alla schermata "Pronto" si aspetta più a lungo
+DUEL_LIMIT = 270             # sicurezza: a oltranza si finisce sempre prima
 
 PONG_GOALS = 3
 PONG_TIME = 60
 PONG_OVERTIME = 20           # per finire lo scambio in corso
+PONG_SHRINK = 40             # in parità le racchette si accorciano, in tanti secondi
+PONG_SMALL = 0.09
 PONG_LENGTH = 1.6            # il campo è lungo 1,6 e largo 1
 PONG_PLANE = 0.07            # distanza delle racchette dal fondo
 PONG_PADDLE = 0.27
@@ -145,9 +148,12 @@ PONG_GRACE = 0.06
 
 DUEL_TUG_TIME = 15
 DUEL_TUG_DIFF = 25
+DUEL_TUG_EXTRA = 4           # secondi di ogni supplementare
+DUEL_TUG_EXTRAS = 6
 
 WESTERN_WINS = 2
 WESTERN_ROUNDS = 5
+WESTERN_MAX = 14             # sicurezza, a oltranza
 WESTERN_DELAY = (3.0, 7.0)   # attesa di "FUOCO!", con qualche parola finta in mezzo
 WESTERN_WINDOW = 2.5
 WESTERN_GRACE = 0.5          # il tocco dell'altro può essere ancora in viaggio
@@ -156,12 +162,14 @@ WESTERN_FAKES = ("FIENO!", "FUMO!", "FERMI!", "FORNO!", "FUORI!", "FUNGO!")
 
 FENCING_WINS = 3
 FENCING_ROUNDS = 9
+FENCING_MAX = 24             # sicurezza, a oltranza
 FENCING_TIME = 6
 FENCING_REVEAL = 2.9
 
 HOCKEY_GOALS = 3
 HOCKEY_TIME = 60
-HOCKEY_EXTRA = 25            # in parità: gol d'oro
+HOCKEY_EXTRA = 45            # in parità: gol d'oro
+HOCKEY_WIDER = 0.015         # nel gol d'oro la porta si allarga, ogni secondo
 HOCKEY_LENGTH = 1.6          # il campo è lungo 1,6 e largo 1
 HOCKEY_GOAL = 0.48           # larghezza della porta
 HOCKEY_PUCK = 0.05
@@ -311,7 +319,7 @@ INTRUDER_STOP = 2            # chi sbaglia aspetta
 INTRUDER_SHOW = 3.5
 
 PENALTY_SHOTS = 3
-PENALTY_MAX = 6              # tiri a testa, poi è pari
+PENALTY_MAX = 14             # sicurezza: tiri a testa a oltranza
 PENALTY_TIME = 6
 PENALTY_SHOW = 2.9
 
@@ -322,7 +330,8 @@ MAGIC_SPEED = 0.95           # corse della barra al secondo
 MAGIC_FASTER = 0.025         # in più a ogni tocco
 MAGIC_GAP = 0.2
 MAGIC_LAG = 0.6
-MAGIC_EVEN = 0.04
+MAGIC_EVEN = 0.04            # più vicini di così al centro è parità: si va a oltranza
+MAGIC_EXTRA = 8              # durata di ogni supplementare
 MAGIC_SHOW = 1.8
 
 # --- Scommesse di chi guarda un duello ---------------------------------------

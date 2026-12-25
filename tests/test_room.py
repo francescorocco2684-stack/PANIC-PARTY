@@ -454,3 +454,24 @@ def test_who_has_no_coins_cannot_bet_and_who_leaves_loses_nothing():
     room.receive(a, {"t": "ready"})
     room.receive(b, {"t": "ready"})
     end_duel(match, clock, a.pid)
+
+
+def test_duel_waits_for_a_phone_that_drops_at_the_ready_screen():
+    room, clock, match, a, b = start_duel("duel_magic")
+    room.receive(a, {"t": "ready"})
+    token = room.players[b.pid].token
+    gone = b.pid
+    room.drop_conn(b)
+    for _ in range(40):                    # molto più dei vecchi 6 secondi
+        clock.t += 1
+        match.tick()
+    assert match.duel_stage == "ready" and match.view(a)["duel"]["away"] == [gone] and not match.duel_countdown
+    again = Conn(local=False)
+    room.add_conn(again)
+    room.receive(again, {"t": "hello", "role": "phone", "token": token})
+    room.receive(again, {"t": "ready"})
+    clock.t += config.COUNTDOWN
+    match.tick()
+    clock.t += config.COUNTDOWN
+    match.tick()
+    assert match.duel_stage == "play" and match.view(a)["duel"]["away"] == []

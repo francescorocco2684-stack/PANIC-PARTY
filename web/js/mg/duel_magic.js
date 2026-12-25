@@ -4,7 +4,7 @@ import { pixelStage, pixelDemo, sec, cast, SAMPLE, calmNow } from './pixel.js';
 import { sounds, cl } from './scene.js';
 
 // i raggi scivolano verso il nuovo punto invece di saltare
-function beams() { let lean = 0; return (d, players, api, t, dt, overAt) => { lean += (d.lean - lean) * Math.min(1, dt * 8); const win = d.leader === null ? null : d.pids.indexOf(d.leader); return { t, calm: calmNow, lean: d.over && win !== null ? win ? -1 : 1 : lean, left: cl((d.deadline - api.now()) / d.length), over: d.over ? t - overAt : null, win, players: d.pids.map(id => cast(players.get(id))) }; }; }
+function beams() { let lean = 0; return (d, players, api, t, dt, overAt) => { lean += (d.lean - lean) * Math.min(1, dt * 8); const win = d.leader === null ? null : d.pids.indexOf(d.leader); return { t, calm: calmNow, extra: d.extra, lean: d.over && win !== null ? win ? -1 : 1 : lean, left: cl((d.deadline - api.now()) / d.length), over: d.over ? t - overAt : null, win, players: d.pids.map(id => cast(players.get(id))) }; }; }
 
 export default {
   demo: pixelDemo(createMagic, t => ({ lean: Math.sin(t * .9) * .6, left: 1 - t % 9 / 9, over: null, win: null, players: SAMPLE.slice(0, 2) })),

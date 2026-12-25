@@ -301,7 +301,7 @@ class Game:
 
     def _flush_path(self, player):
         if len(self._path) > 1:
-            self.emit("move", pid=player.id, path=self._path)
+            self.emit("move", pid=player.id, path=self._path, left=self.steps_left)
         self._path = [player.pos]
 
     def _advance(self, player, forced=None):

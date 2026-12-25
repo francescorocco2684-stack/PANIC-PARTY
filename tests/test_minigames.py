@@ -461,7 +461,7 @@ def test_pong_ignores_garbage_and_always_ends():
         for pid in (1, 2):
             game.on_input(pid, {"a": "move", "y": game.ball_y(game.hit_at)}, now)
         game.tick(now)
-    assert now - 100 <= config.PONG_TIME + config.PONG_OVERTIME + 1
+    assert game.winner and now - 100 <= config.PONG_TIME + config.PONG_SHRINK + config.PONG_OVERTIME + 4
 
 
 def test_turn_memory():
@@ -754,13 +754,15 @@ def test_penalty_shootout():
             game.on_input(2, {"v": 1 if game.shooter == 0 else 0}, now)
         game.tick(now)
     assert game.winner == 1 and sum(game.marks[2]) == 0 and len(game.marks[1]) <= 3
-    even, now = duel_game("duel_penalty"), 100.0
+    even, now = duel_game("duel_penalty"), 100.0                 # sei parate a testa, poi il 2 sbaglia
     while not even.done:
         now += 0.05
-        for p in (1, 2):
-            even.on_input(p, {"v": 0}, now)                      # tutti parati
+        late = min(len(m) for m in even.marks.values()) >= 6
+        even.on_input(1, {"v": 0}, now)
+        even.on_input(2, {"v": 1 if late and even.shooter == 0 else 0}, now)
+        assert even.extra == (min(len(m) for m in even.marks.values()) >= 3) or even.stage != "pick"
         even.tick(now)
-    assert even.winner is None and all(len(m) == config.PENALTY_MAX for m in even.marks.values())
+    assert even.winner == 1 and len(even.marks[1]) == 7
     idle = duel_game("duel_penalty")
     assert finish(idle, 100.0) - 100 < config.DUEL_LIMIT and idle.winner is None
 
@@ -797,3 +799,27 @@ def test_magic_duel():
     idle = duel_game("duel_magic")
     finish(idle, 100.0)
     assert idle.winner is None
+
+
+def test_magic_goes_on_when_the_beams_are_even():
+    game, now = duel_game("duel_magic"), 100.0
+    game.acted.add(1)
+    now += config.MAGIC_TIME + 0.1
+    game.tick(now)
+    assert game.extra and not game.until
+    game.lean = 0.01
+    cast_at(game, 1, now)
+    game.tick(now + 5)
+    assert game.until and game.leader == 1
+
+
+def test_tug_goes_on_when_the_taps_are_even():
+    game, now = duel_game("duel_tug"), 100.0
+    for p in (1, 2):
+        game.on_input(p, {"a": "tap"}, now)
+    now += config.DUEL_TUG_TIME + 0.1
+    game.tick(now)
+    assert game.extra and not game.until
+    game.on_input(1, {"a": "tap"}, now + 1)
+    finish(game, now + 1)
+    assert game.winner == 1

@@ -295,7 +295,9 @@ class Match:
             if self.revenge:
                 self.revenge.update(stage="done", until=now)
             elif self.duel:
-                if self.duel_stage == "ready":
+                if self.duel_stage == "ready" and len(self.duel.connected) < 2:
+                    self._duel_off(now)
+                elif self.duel_stage == "ready":
                     self.duel_countdown = self.duel_countdown or now + config.COUNTDOWN
                 elif self.duel_stage == "play":
                     self.duel.force_end(now)
@@ -381,9 +383,11 @@ class Match:
                 self.duel_gone = None
             elif self.duel_gone is None:
                 self.duel_gone = now
-            elif now - self.duel_gone > config.DUEL_OFFLINE:
-                self.duel_draw = True
-                self.duel_stage, self.duel_until = "done", now + config.DUEL_REVEAL
+            elif now - self.duel_gone > (config.DUEL_OFFLINE_READY if self.duel_stage == "ready" else config.DUEL_OFFLINE):
+                return self._duel_off(now)
+            if self.duel_gone is not None and self.duel_stage == "ready":
+                # si aspetta chi manca; al ritorno c'è di nuovo tempo per premere "Pronto"
+                self.duel_countdown, self.duel_until = 0.0, max(self.duel_until, now + 10)
                 return
         if self.duel_stage == "ready":
             self._check_duel_ready(now)
@@ -405,12 +409,18 @@ class Match:
             self.busy_until = now
             self._after()
 
+    def _duel_off(self, now):
+        """Pari perché uno dei due non è più collegato."""
+        self.duel_draw = [p for p in self.duel.pids if p not in self.duel.connected] or True
+        self.duel_stage, self.duel_until = "done", now + config.DUEL_REVEAL
+
     def _duel_view(self, conn):
         duel, stage = self.duel, self.duel_stage
         view = {"n": self.duel_count, "id": duel.id, "name": duel.name, "summary": duel.summary,
                 "rules": duel.rules, "stage": stage, "pids": duel.pids, "ready": sorted(self.duel_ready),
                 "countdown": ms(self.duel_countdown) if self.duel_countdown and stage == "ready" else 0,
-                "deadline": ms(self.duel_until) if stage == "ready" else 0}
+                "deadline": ms(self.duel_until) if stage == "ready" else 0, "extra": duel.extra,
+                "away": [p for p in duel.pids if p not in duel.connected]}
         if stage == "done":
             view["winner"] = None if self.duel_draw else duel.winner
             view["left"] = self.duel_draw       # pari perché uno si è scollegato
@@ -543,7 +553,7 @@ class Match:
             turn = {"pid": current, "step": game.step, "busy": busy,
                     "choices": game.choices if current else [],
                     "deadline": ms(self.deadline), "itemUsed": game.item_used,
-                    "n": game.turn_id}
+                    "n": game.turn_id, "steps": game.steps_left if game.step == "choice" else 0}
             if mine and mine.id == current:
                 turn["offers"] = game.offers        # la pianta mostra i suoi oggetti solo a chi sceglie
             view["turn"] = turn

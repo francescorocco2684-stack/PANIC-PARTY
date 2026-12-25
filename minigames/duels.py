@@ -12,7 +12,9 @@ from minigames.tug_of_war import TugOfWar
 
 
 class DuelGame(Minigame):
+    """In parità si va a oltranza (`extra`): il pari resta solo se nessuno ha giocato."""
     winner = None
+    extra = False
 
     def other(self, pid):
         return self.pids[1] if pid == self.pids[0] else self.pids[0]
@@ -36,11 +38,13 @@ class Pong(DuelGame):
         self.end = now + config.PONG_TIME
         self.score = {p: 0 for p in self.pids}
         self.paddle = {p: 0.5 for p in self.pids}
+        self.size = config.PONG_PADDLE
         self.scorer = None
         self._serve(now, self.rng.randrange(2))
 
     def _serve(self, now, side):
         self.stage = "play"
+        self.extra = now >= self.end
         angle = self.rng.uniform(-0.6, 0.6)
         self._launch(config.PONG_LENGTH / 2, 0.5, side, angle, config.PONG_SPEED, now + config.PONG_SERVE)
 
@@ -64,23 +68,33 @@ class Pong(DuelGame):
         y = data.get("y")
         if data.get("a") == "move" and type(y) in (int, float) and 0 <= y <= 1:
             self.acted.add(pid)
-            half = config.PONG_PADDLE / 2
+            half = self.size / 2
             self.paddle[pid] = round(max(half, min(1 - half, y)), 3)
+
+    def _even(self):
+        a, b = self.pids
+        return self.score[a] == self.score[b]
 
     def tick(self, now):
         if self.done:
             return
+        if now >= self.end and self._even() and self.acted:
+            self.extra = True
+            left = max(0.0, 1 - (now - self.end) / config.PONG_SHRINK)
+            self.size = config.PONG_SMALL + (config.PONG_PADDLE - config.PONG_SMALL) * left
         if self.stage == "goal":
             if now >= self.until:
-                if self.score[self.scorer] >= config.PONG_GOALS or now >= self.end:
+                if self.score[self.scorer] >= config.PONG_GOALS or now >= self.end and not (self._even() and self.acted):
                     self.force_end(now)
                 else:
                     self._serve(now, self.pids.index(self.other(self.scorer)))
         # un attimo di tolleranza: la mossa può essere ancora in viaggio dal telefono
         elif now >= self.hit_at + config.PONG_GRACE:
             pid, y = self.pids[self.toward], self.ball_y(self.hit_at)
-            offset = (y - self.paddle[pid]) / (config.PONG_PADDLE / 2 + config.PONG_BALL)
-            if abs(offset) <= 1.05:
+            offset = (y - self.paddle[pid]) / (self.size / 2 + config.PONG_BALL)
+            # se dopo tanto nessuno sbaglia, la racchetta non basta più: passa il prossimo colpo
+            tired = self.extra and now >= self.end + config.PONG_SHRINK + config.PONG_OVERTIME
+            if abs(offset) <= 1.05 and not tired:
                 wall = config.PONG_LENGTH - config.PONG_PLANE if self.toward else config.PONG_PLANE
                 self._launch(wall, y, 1 - self.toward, offset * 0.95,
                              min(config.PONG_MAX_SPEED, self.speed * config.PONG_FASTER), self.hit_at)
@@ -88,7 +102,7 @@ class Pong(DuelGame):
                 self.scorer = self.other(pid)
                 self.score[self.scorer] += 1
                 self.stage, self.until = "goal", now + config.PONG_PAUSE
-        elif now >= self.end + config.PONG_OVERTIME:
+        elif now >= self.end + config.PONG_OVERTIME and not self.extra:
             self.force_end(now)
 
     def force_end(self, now):
@@ -97,9 +111,9 @@ class Pong(DuelGame):
 
     def tv_state(self):
         return {"pids": self.pids, "stage": self.stage, "score": self.score, "paddle": self.paddle,
-                "goals": config.PONG_GOALS, "scorer": self.scorer, "deadline": ms(self.end),
+                "goals": config.PONG_GOALS, "scorer": self.scorer, "deadline": 0 if self.extra else ms(self.end),
                 "ball": [round(self.x, 4), round(self.y, 4), round(self.vx, 4), round(self.vy, 4), ms(self.at)],
-                "field": [config.PONG_LENGTH, config.PONG_PLANE, config.PONG_PADDLE, config.PONG_BALL]}
+                "field": [config.PONG_LENGTH, config.PONG_PLANE, round(self.size, 3), config.PONG_BALL]}
 
     def phone_state(self, pid):
         return self.tv_state()
@@ -149,12 +163,14 @@ class Fencing(DuelGame):
                 self.score[self.round_winner] += 1
             self.stage, self.until = "show", now + self.REVEAL
         elif self.stage == "show" and now >= self.until:
-            if max(self.score.values()) >= self.WINS or self.round >= self.ROUNDS:
+            over = self.round >= self.ROUNDS
+            self.extra = over and self._even() and bool(self.acted)
+            if max(self.score.values()) >= self.WINS or over and not self.extra or self.round >= config.FENCING_MAX:
                 self.force_end(now)
             else:
                 self._next(now)
 
-    force_end = Pong.force_end
+    _even, force_end = Pong._even, Pong.force_end
 
     def tv_state(self):
         shown = self.stage == "show"
@@ -184,7 +200,9 @@ class TurnMemory(DuelGame):
 
     def _turn(self, now):
         self.progress = 0
-        self.until = now + config.DUEL_MEMORY_BASE + len(self.sequence) * config.DUEL_MEMORY_STEP
+        n, top = len(self.sequence), config.DUEL_MEMORY_MAX
+        self.extra = n >= top           # da qui il tempo cala a ogni turno, finché qualcuno sbaglia
+        self.until = now + max(1.5, config.DUEL_MEMORY_BASE + min(n, top) * config.DUEL_MEMORY_STEP - 2.5 * max(0, n - top))
 
     def handle(self, pid, data, now):
         color = data.get("c")
@@ -200,8 +218,6 @@ class TurnMemory(DuelGame):
             self.progress += 1
             return
         self.sequence.append(color)
-        if len(self.sequence) >= config.DUEL_MEMORY_MAX:
-            return self.finish()
         self.turn = 1 - self.turn
         self._turn(now)
 
@@ -234,6 +250,22 @@ class TugDuel(TugOfWar):
              "oppure chi è avanti quando finisce il tempo.")
     duration = config.DUEL_TUG_TIME
     win_diff = config.DUEL_TUG_DIFF
+    extras = 0
+
+    @property
+    def extra(self):
+        return self.extras > 0
+
+    def tick(self, now):
+        """A tempo scaduto in parità: brevi supplementari, dove basta staccarsi di poco."""
+        if not self.until and self.acted:
+            pull = abs(self.pull())
+            if self.extras and pull >= max(1, 4 - self.extras):
+                self.end = now
+            elif now >= self.end and pull < 1e-9 and self.extras < config.DUEL_TUG_EXTRAS:
+                self.extras += 1
+                self.end = now + config.DUEL_TUG_EXTRA
+        super().tick(now)
 
     @property
     def winner(self):
@@ -243,6 +275,7 @@ class TugDuel(TugOfWar):
 
 class ColorSequence(Memory):
     """La Memoria dei minigiochi, uno contro uno."""
+    extra = False
     id = "duel_simon"
     name = "Sequenza di colori"
     summary = "Ripeti la sequenza, che si allunga ogni volta. Vince chi resiste di più."
@@ -255,7 +288,7 @@ class ColorSequence(Memory):
         if not self.acted or len(self.pids) < 2:
             return None
         a, b = self.pids
-        first, second = self._score(a), self._score(b)
+        first, second = (*self._score(a), -self.spent[a]), (*self._score(b), -self.spent[b])      # al millesimo
         return None if first == second else a if first > second else b
 
 
@@ -319,12 +352,14 @@ class Western(DuelGame):
             first = [p for p, t in self.times.items() if t == best]
             self._show(first[0] if len(first) == 1 else None, now)
         elif self.stage == "show" and now >= self.until:
-            if max(self.score.values()) >= config.WESTERN_WINS or self.round >= config.WESTERN_ROUNDS:
+            over = self.round >= config.WESTERN_ROUNDS
+            self.extra = over and self._even() and bool(self.acted)
+            if max(self.score.values()) >= config.WESTERN_WINS or over and not self.extra or self.round >= config.WESTERN_MAX:
                 self.force_end(now)
             else:
                 self._next(now)
 
-    force_end = Pong.force_end
+    _even, force_end = Pong._even, Pong.force_end
 
     def tv_state(self):
         return {"pids": self.pids, "stage": self.stage, "round": self.round, "score": self.score,
@@ -351,7 +386,7 @@ class AirHockey(DuelGame):
         length = config.HOCKEY_LENGTH
         self.mallet = {p: [0.25 if i == 0 else length - 0.25, 0.5] for i, p in enumerate(self.pids)}
         self.target = {p: list(m) for p, m in self.mallet.items()}
-        self.scorer, self.golden = None, False
+        self.scorer, self.golden, self.mouth = None, False, config.HOCKEY_GOAL
         self._serve(now, self.rng.randrange(2))
 
     def _serve(self, now, side):
@@ -382,9 +417,14 @@ class AirHockey(DuelGame):
                 self._serve(now, self.pids.index(self.other(self.scorer)))
             return
         if now >= self.end:
-            if self.golden or len(set(self.score.values())) > 1:
+            if len(set(self.score.values())) > 1 or self.golden and not self.acted:
                 return self.force_end(now)
-            self.golden, self.end = True, now + config.HOCKEY_EXTRA
+            if self.golden:         # nessun gol d'oro: vince chi ha il disco nella metà dell'altro
+                return self.finish(self.pids[self.puck[0] < config.HOCKEY_LENGTH / 2])
+            self.golden = self.extra = True
+            self.end = now + config.HOCKEY_EXTRA
+        if self.golden:
+            self.mouth = min(0.94, self.mouth + config.HOCKEY_WIDER * dt)
         steps = max(1, math.ceil(dt / 0.006))
         for _ in range(steps):
             self._move(dt / steps)
@@ -430,7 +470,7 @@ class AirHockey(DuelGame):
         if not r <= p[1] <= 1 - r:
             p[1] = max(r, min(1 - r, p[1]))
             v[1] = abs(v[1]) * 0.92 * (1 if p[1] < 0.5 else -1)
-        length, mouth = config.HOCKEY_LENGTH, abs(p[1] - 0.5) < config.HOCKEY_GOAL / 2 - r * 0.5
+        length, mouth = config.HOCKEY_LENGTH, abs(p[1] - 0.5) < self.mouth / 2 - r * 0.5
         if mouth:
             if p[0] < -r or p[0] > length + r:
                 self.scorer = self.pids[1] if p[0] < 0 else self.pids[0]
@@ -444,10 +484,10 @@ class AirHockey(DuelGame):
 
     def tv_state(self):
         return {"pids": self.pids, "stage": self.stage, "score": self.score, "goals": config.HOCKEY_GOALS, "golden": self.golden,
-                "scorer": self.scorer, "deadline": ms(self.end),
+                "scorer": self.scorer, "deadline": 0 if self.golden else ms(self.end),
                 "puck": [*(round(x, 4) for x in (*self.puck, *self.speed)), ms(self.last)],
                 "mallet": {p: [round(x, 3) for x in m] for p, m in self.mallet.items()},
-                "field": [config.HOCKEY_LENGTH, config.HOCKEY_GOAL, config.HOCKEY_PUCK, config.HOCKEY_MALLET]}
+                "field": [config.HOCKEY_LENGTH, round(self.mouth, 3), config.HOCKEY_PUCK, config.HOCKEY_MALLET]}
 
     def phone_state(self, pid):
         return self.tv_state()
@@ -464,6 +504,7 @@ class Penalty(DuelGame):
 
     def start(self, now):
         self.marks = {p: [] for p in self.pids}      # 1 gol, 0 parato
+        self.slow = {p: 0.0 for p in self.pids}      # quanto ci mette a scegliere
         self.shooter = self.rng.randrange(2)
         self._next(now)
 
@@ -476,6 +517,7 @@ class Penalty(DuelGame):
         if self.stage == "pick" and pid not in self.picks and type(side) is int and 0 <= side <= 2:
             self.acted.add(pid)
             self.picks[pid] = side
+            self.slow[pid] += now - self.since
             self.tick(now)
 
     def _decided(self):
@@ -491,6 +533,7 @@ class Penalty(DuelGame):
             return
         if self.stage == "pick" and (len(self.picks) == 2 or now >= self.until):
             for pid in self.pids:                    # chi non sceglie va a caso
+                self.slow[pid] += 0 if pid in self.picks else config.PENALTY_TIME
                 self.picks.setdefault(pid, self.rng.randrange(3))
             pid = self.pids[self.shooter]
             self.marks[pid].append(int(self.picks[pid] != self.picks[self.other(pid)]))
@@ -500,17 +543,20 @@ class Penalty(DuelGame):
                 self.force_end(now)
             else:
                 self.shooter = 1 - self.shooter
+                self.extra = min(len(m) for m in self.marks.values()) >= config.PENALTY_SHOTS
                 self._next(now)
 
     def force_end(self, now):
         a, b = self.pids
         x, y = sum(self.marks[a]), sum(self.marks[b])
+        if x == y:                  # dopo tantissimi tiri: vince chi ha scelto più in fretta
+            x, y = self.slow[b], self.slow[a]
         self.stage = "over"
         self.finish(None if x == y or not self.acted else a if x > y else b)
 
     def tv_state(self):
         shot = self.stage == "shot"
-        return {"pids": self.pids, "stage": self.stage, "since": ms(self.since), "shooter": self.shooter,
+        return {"pids": self.pids, "extra": self.extra, "stage": self.stage, "since": ms(self.since), "shooter": self.shooter,
                 "marks": self.marks, "picks": self.picks if shot else {}, "chosen": sorted(self.picks),
                 "deadline": ms(self.until) if self.stage == "pick" else 0, "winner": self.winner,
                 "length": config.PENALTY_TIME * 1000}
@@ -531,6 +577,7 @@ class Magic(DuelGame):
 
     def start(self, now):
         self.lean = 0.0             # da -1 a 1: più è alto, più vince il primo
+        self.extras = 0
         self.end, self.until, self.leader = now + config.MAGIC_TIME, 0, None
         self.bars = {p: {"n": 0, "p": self.rng.uniform(0, 2), "at": now, "zone": self._zone(0), "v": 0}
                      for p in self.pids}
@@ -560,7 +607,7 @@ class Magic(DuelGame):
         self.bars[pid] = {"n": n, "p": round(phase, 4), "at": when, "zone": self._zone(n) if v else bar["zone"], "v": v}
         push = config.MAGIC_PUSH[v] * (1 if pid == self.pids[0] else -1)
         self.lean = round(max(-1.0, min(1.0, self.lean + push)), 3)
-        if abs(self.lean) >= 1:
+        if abs(self.lean) >= 1 or self.extra and abs(self.lean) >= config.MAGIC_EVEN:
             self._over(now)
 
     def _over(self, now):
@@ -572,7 +619,10 @@ class Magic(DuelGame):
             return
         if not self.until:
             if now >= self.end:
-                self._over(now)
+                if self.acted and abs(self.lean) < config.MAGIC_EVEN and self.extras < 6:
+                    self.extra, self.extras, self.end = True, self.extras + 1, now + config.MAGIC_EXTRA
+                else:
+                    self._over(now)
         elif now >= self.until:
             self.finish(self.leader)
 
@@ -582,7 +632,7 @@ class Magic(DuelGame):
         self.finish(self.leader)
 
     def tv_state(self):
-        return {"pids": self.pids, "lean": self.lean, "over": bool(self.until), "leader": self.leader,
+        return {"pids": self.pids, "extra": self.extra, "lean": self.lean, "over": bool(self.until), "leader": self.leader,
                 "deadline": ms(self.end), "length": config.MAGIC_TIME * 1000}
 
     def phone_state(self, pid):

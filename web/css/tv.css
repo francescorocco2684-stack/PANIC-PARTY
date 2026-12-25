@@ -65,8 +65,12 @@ h2 { font-size: 46px; line-height: 1.2; }
 .num.t { width: 68px; }
 .prow.turn .num { background: var(--ink); }
 .banner { position: absolute; left: 24px; right: 484px; top: 14px; display: flex; justify-content: space-between; pointer-events: none; }
-.banner > div { height: 72px; border-radius: 40px; font-size: 42px; font-weight: 600; padding: 0 32px 0 10px; display: flex; gap: 16px; align-items: center; background: var(--yellow); color: var(--ink); white-space: nowrap; }
-.banner > div.time { background: var(--panel); color: #fff; padding: 0 30px; font-variant-numeric: tabular-nums; }
+.banner > div:not(.right), .banner .right > div { height: 72px; border-radius: 40px; font-size: 42px; font-weight: 600; padding: 0 32px 0 10px; display: flex; gap: 16px; align-items: center; background: var(--yellow); color: var(--ink); white-space: nowrap; }
+.banner .right { display: flex; gap: 14px; }
+.banner .right > .steps { background: #fff; padding: 0 28px; gap: 12px; font-variant-numeric: tabular-nums; }
+.banner .steps b { font-size: 56px; }
+.banner .steps span { font-size: 30px; }
+.banner .right > div.time { background: var(--panel); color: #fff; padding: 0 30px; font-variant-numeric: tabular-nums; }
 .banner .time span { font-size: 26px; font-weight: 500; color: var(--soft); }
 .log { position: absolute; left: calc((100% - 468px) * .275); bottom: 130px; width: 800px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .log.high { bottom: 45%; }

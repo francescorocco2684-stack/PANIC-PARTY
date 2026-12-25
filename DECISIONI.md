@@ -111,3 +111,11 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 
 - Due icone sul Desktop: "Party Panic" (`avvia.bat`) e "Party Panic con 3 bot" (`avvia-con-bot.bat`). Aperto da lì il gioco non dipende da altri programmi: aperto dall'app Claude si era chiuso con un aggiornamento dell'app.
 - Le impostazioni non si ricordano: ogni avvio riparte da quelle normali, con tutti i minigiochi. Un secondo avvio riporta alla partita già aperta.
+
+## Duelli senza pari
+
+- In parità si va a oltranza in tutti e nove i duelli (rigori, supplementari brevi, gol d'oro con la porta che si allarga, racchette che si accorciano). Il pari resta solo se nessuno gioca o se uno è scollegato.
+- Scollegato alla schermata "Pronto": si aspetta fino a 60 secondi, l'host può saltare. Durante il gioco: 20 secondi. Prima bastavano 6 secondi e il duello si annullava.
+- Il telefono riapre da solo una linea muta (niente risposta per 9 secondi, o subito al ritorno in primo piano).
+- In alto a destra sul tabellone, e sul telefono ai bivi, si legge quanti passi restano.
+- Se si scollega chi è di turno si aspettano 15 secondi (prima 4), poi il gioco muove per lui; mai oltre il tempo normale del turno.

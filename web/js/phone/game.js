@@ -141,7 +141,7 @@ export default function game(root, api) {
         ...inventory(usable, !me.inventory.length ? 'Nessun oggetto per ora' : usable ? 'Vuoi usare un oggetto prima?' : 'Oggetto già usato'));
     } else if (mine && turn.step === 'choice') {
       const from = current.pos;
-      body.append(h('h1', null, 'Da che parte?'), h('div', { class: 'grow' }, h('div', { class: 'arrows' },
+      body.append(h('h1', null, 'Da che parte?'), h('p', null, turn.steps === 1 ? 'Ti resta 1 passo' : `Ti restano ${turn.steps} passi`), h('div', { class: 'grow' }, h('div', { class: 'arrows' },
         turn.choices.map(square => h('button', { class: 'accent', 'data-square': square, onclick: () => act({ a: 'choose', square }) }, arrow(from, square)))),
         h('p', { class: 'muted' }, 'Sulla TV le due strade lampeggiano.')));
     } else if (mine && turn.step === 'duel') {

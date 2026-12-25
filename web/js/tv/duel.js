@@ -23,7 +23,8 @@ export function duelStage(root, api) {
       return [i ? icon('sq_duel', 110) : null, p && h('div', { class: 'p' + (ok ? ' ok' : '') }, avatar(p.animal, p.color, 130), p.name, h('small', null, ok ? 'pronto' : p.connected ? 'aspettiamo' : 'scollegato'))];
     })));
     const frame = t => {
-      set(call, d?.ready.length === 2 && !d.countdown ? 'Sfidanti pronti! Un attimo per le puntate degli altri…' : 'Sfidanti, premete “Pronto” sul telefono');
+      const away = d?.away.map(id => players.get(id)?.name).filter(Boolean).join(' e ');
+      set(call, away ? `Aspettiamo ${away}: il telefono si è scollegato` : d?.ready.length === 2 && !d.countdown ? 'Sfidanti pronti! Un attimo per le puntate degli altri…' : 'Sfidanti, premete “Pronto” sul telefono');
       raf = requestAnimationFrame(frame);
       ctx.clearRect(0, 0, 900, 420); ctx.save(); module?.demo?.(ctx, Math.max(0, t - start) / 1000, 900, 420); ctx.restore();
       count.classList.toggle('hidden', !d?.countdown);
@@ -33,10 +34,11 @@ export function duelStage(root, api) {
   }
 
   function play() {
-    const area = h('div', { class: 'mgarea' }), clock = h('div', { class: 'clock hidden' }), mine = n;
-    fill(box, h('h1', { class: 'title mgtitle' }, title(d.name)), area, clock);
+    const area = h('div', { class: 'mgarea' }), clock = h('div', { class: 'clock hidden' }), mine = n, head = h('h1', { class: 'title mgtitle' });
+    fill(box, head, area, clock);
     const tick = () => {
       raf = requestAnimationFrame(tick);
+      if (d) set(head, title(d.name) + (d.extra ? ' · parità, si va a oltranza!' : ''));
       const deadline = d?.stage === 'play' && d.data?.deadline;
       clock.classList.toggle('hidden', !deadline);
       if (deadline) set(clock, Math.max(0, Math.ceil((deadline - api.now()) / 1000)));
@@ -62,7 +64,7 @@ export function duelStage(root, api) {
         if (stage === 'done') {
           const p = players.get(d.winner);
           sfx.fanfare();
-          box.append(h('div', { class: 'duelwin' }, h('div', null, p ? avatar(p.animal, p.color, 92) : icon('sq_duel', 84), p ? `Vince ${p.name}!` : d.left ? 'Pari: qualcuno si è scollegato' : 'Pari!')));
+          box.append(h('div', { class: 'duelwin' }, h('div', null, p ? avatar(p.animal, p.color, 92) : icon('sq_duel', 84), p ? `Vince ${p.name}!` : d.left ? `Pari: ${d.left === true ? 'qualcuno' : d.left.map(id => players.get(id)?.name).join(' e ')} si è scollegato` : 'Pari: nessuno ha giocato')));
         }
       }
       drawTop?.();

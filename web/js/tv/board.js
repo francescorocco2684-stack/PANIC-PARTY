@@ -19,7 +19,9 @@ export default function boardScreen(root, api) {
   let die = null, chestsShown = [], gate = null, drop = 1, hot = [], spot = [0, 0], ball = null, bomb = null, noise = 0;
   const props = [];           // disegni di passaggio: { dur, draw(t) }
   const prop = (dur, draw) => props.push({ dur, draw, t: 0 });
-  const time = h('b');
+  const time = h('b'), stepsLeft = h('b'), stepsWord = h('span'), stepsBox = h('div', { class: 'steps hidden' }, stepsLeft, stepsWord);
+  // quanti passi mancano: scala a ogni casella e resta fermo mentre si sceglie ai bivi
+  function steps(n) { set(stepsLeft, n || ''); set(stepsWord, n === 1 ? 'passo' : 'passi'); stepsBox.classList.toggle('hidden', !n); }
   const background = h('canvas');
   const canvas = h('canvas', { style: 'position:absolute;left:0;top:0' });
   const c = canvas.getContext('2d');
@@ -89,6 +91,7 @@ export default function boardScreen(root, api) {
             drop = Math.max(0, Math.min(1, Math.abs(away) * 1.8 - .75));
             if (away > .8 && !shut) { shut = true; sfx.gate(); }
           }
+          steps(e.left + e.path.length - 1 - Math.min(e.path.length - 1, Math.floor(t / data.stepTime + .02)));
           if (!d) return;
           const f = Math.min(e.path.length - 1, t / data.stepTime), i = Math.min(e.path.length - 2, Math.floor(f)), k = f - i;
           const a = at(e.path[i]), b = at(e.path[i + 1]);
@@ -99,7 +102,7 @@ export default function boardScreen(root, api) {
       }
       case 'dice': die = { values: e.values, bonus: e.bonus, back: e.backward, t: 0 }; sfx.dice();
         return { dur: data.dieTime };
-      case 'turn': { const d = disp.get(e.pid); if (d) d.fx.ghost = false; sfx.turn(); return { dur: .2 }; }
+      case 'turn': { steps(0); const d = disp.get(e.pid); if (d) d.fx.ghost = false; sfx.turn(); return { dur: .2 }; }
       case 'item': say(`${name(e.pid)} usa ${item.name}${e.target ? ' contro ' + name(e.target) : ''}`, e.item); sfx.use(e.item);
         if (e.item === 'shield' || e.item === 'ghost') { const d = disp.get(e.pid); if (d) d.fx[e.item] = true; }
         // la bomba compare in mano a chi la lancia, pronta a partire
@@ -225,7 +228,7 @@ export default function boardScreen(root, api) {
           }
         } };
       }
-      case 'death': {
+      case 'death': { steps(0);
         const p = player(e.pid), stage = document.getElementById('stage'), dur = data.gameOverTime;
         if (!p) return { dur: 0 };
         over.width = stage.offsetWidth; over.height = stage.offsetHeight; over.classList.remove('hidden'); sfx.gameover(data.theme);
@@ -456,9 +459,10 @@ export default function boardScreen(root, api) {
         const p = turn && turn.pid !== null && player(turn.pid);
         if (!p) return;
         const what = { action: 'tocca a te!', choice: 'scegli la strada', gate: 'scegli la strada da chiudere', duel: 'scegli chi sfidare', dueling: 'duello!', plant: 'scegli dalla pianta', cannon: 'scegli il bersaglio', discard: 'scarta un oggetto' }[turn.step];
-        banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`), h('div', { class: 'time' }, h('span', null, 'Tempo'), time));
+        banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`), h('div', { class: 'right' }, stepsBox, h('div', { class: 'time' }, h('span', null, 'Tempo'), time)));
         time.parentNode.classList.toggle('hidden', turnTime() === null);
       });
+      if (turn?.step === 'choice') { if (!queue.length && !step) steps(turn.steps); } else if (!turn) steps(0);
       banner.classList.toggle('hidden', [duel.update(s), revenge.update(s)].some(Boolean));
     },
     events: list => { if (view) queue.push(...list.filter(e => e.k !== 'private')); },
