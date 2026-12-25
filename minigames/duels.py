@@ -105,15 +105,16 @@ class Pong(DuelGame):
         return self.tv_state()
 
 
-class RockPaperScissors(DuelGame):
-    id = "duel_rps"
-    name = "Sasso, carta, forbici"
-    summary = "Scegli in segreto: sasso batte forbici, forbici batte carta, carta batte sasso."
-    rules = ("Scegliete in segreto sul telefono, poi si scopre insieme.",
-             "Sasso batte forbici, forbici batte carta, carta batte sasso.",
-             f"Vince chi arriva prima a {config.RPS_WINS}. Chi non sceglie perde la manche.")
-    MOVES = ("rock", "paper", "scissors")
-    WINS, ROUNDS, TIME, REVEAL = config.RPS_WINS, config.RPS_ROUNDS, config.RPS_TIME, config.RPS_REVEAL
+class Fencing(DuelGame):
+    """Ogni mossa batte quella che la precede in MOVES."""
+    id = "duel_fencing"
+    name = "Scherma"
+    summary = "Scegli in segreto: l'attacco alto batte il basso, il basso batte la parata, la parata batte l'alto."
+    rules = ("Scegliete in segreto la mossa sul telefono: attacco alto, attacco basso o parata.",
+             "L'alto batte il basso, il basso batte la parata, la parata batte l'alto.",
+             f"Vince chi arriva a {config.FENCING_WINS} stoccate. Chi non sceglie prende la stoccata.")
+    MOVES = ("high", "parry", "low")
+    WINS, ROUNDS, TIME, REVEAL = config.FENCING_WINS, config.FENCING_ROUNDS, config.FENCING_TIME, config.FENCING_REVEAL
 
     def start(self, now):
         self.score = {p: 0 for p in self.pids}
@@ -163,18 +164,6 @@ class RockPaperScissors(DuelGame):
 
     def phone_state(self, pid):
         return {**self.tv_state(), "mine": self.picks.get(pid)}
-
-
-class Fencing(RockPaperScissors):
-    """Ogni mossa batte quella che la precede in MOVES."""
-    id = "duel_fencing"
-    name = "Scherma"
-    summary = "Scegli in segreto: l'attacco alto batte il basso, il basso batte la parata, la parata batte l'alto."
-    rules = ("Scegliete in segreto la mossa sul telefono: attacco alto, attacco basso o parata.",
-             "L'alto batte il basso, il basso batte la parata, la parata batte l'alto.",
-             f"Vince chi arriva a {config.FENCING_WINS} stoccate. Chi non sceglie prende la stoccata.")
-    MOVES = ("high", "parry", "low")
-    WINS, ROUNDS, TIME, REVEAL = config.FENCING_WINS, config.FENCING_ROUNDS, config.FENCING_TIME, config.FENCING_REVEAL
 
 
 class TurnMemory(DuelGame):
@@ -464,4 +453,4 @@ class AirHockey(DuelGame):
         return self.tv_state()
 
 
-DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, Fencing, ColorSequence, RockPaperScissors, TugDuel, TurnMemory)}
+DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, Fencing, ColorSequence, TugDuel, TurnMemory)}

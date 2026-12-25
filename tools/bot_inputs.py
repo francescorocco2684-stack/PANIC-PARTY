@@ -153,12 +153,6 @@ def duel_pong(data, bot, memory, rng):
     return [{"a": "move", "y": max(0, min(1, aim))}]
 
 
-def duel_rps(data, bot, memory, rng):
-    if data["stage"] != "pick" or data["mine"] or rng.random() > 0.1:
-        return []
-    return [{"v": rng.choice(("rock", "paper", "scissors"))}]
-
-
 def duel_memory(data, bot, memory, rng):
     """Tutti e due i bot vedono i tocchi: l'errore è a caso."""
     if data["presses"] != memory.get("presses", 0):
@@ -201,7 +195,7 @@ def duel_hockey(data, bot, memory, rng):
 
 
 HANDLERS.update(duel_western=duel_western, duel_hockey=duel_hockey, duel_simon=HANDLERS["memory"])
-HANDLERS.update(duel_pong=duel_pong, duel_rps=duel_rps, duel_memory=duel_memory, duel_tug=tug_of_war)
+HANDLERS.update(duel_pong=duel_pong, duel_memory=duel_memory, duel_tug=tug_of_war)
 
 
 def sumo(data, bot, memory, rng):

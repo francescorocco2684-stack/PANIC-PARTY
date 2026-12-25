@@ -337,6 +337,18 @@ def test_dragon_punishes_hits_on_the_shield():
     assert game.phone_state(2)["hp"] == hp
 
 
+def test_dragon_ends_with_the_best_hero():
+    game = make("dragon", 3)
+    for pid, taps in ((1, 3), (2, 6), (3, 6)):
+        for k in range(taps):
+            game.handle(pid, {"a": "tap"}, 100.1 + k * 0.2)
+    now = run_until(game, lambda: game.until, 100.0)
+    assert game.tv_state()["best"] == [2, 3] and game.phone_state(1)["over"] and not game.done
+    game.handle(1, {"a": "tap"}, now)
+    assert game.damage[1] == 3
+    finish(game, now)
+
+
 def test_estimate_closest_wins():
     game = make("estimate", 3)
     now = 100.0
@@ -422,26 +434,6 @@ def test_pong_ignores_garbage_and_always_ends():
             game.on_input(pid, {"a": "move", "y": game.ball_y(game.hit_at)}, now)
         game.tick(now)
     assert now - 100 <= config.PONG_TIME + config.PONG_OVERTIME + 1
-
-
-def test_rock_paper_scissors():
-    game, now = duel_game("duel_rps"), 100.0
-    game.on_input(1, {"v": "rock"}, now)
-    assert game.phone_state(2)["picks"] == {} and game.phone_state(2)["chosen"] == [1]
-    game.on_input(1, {"v": "paper"}, now)             # non si cambia idea
-    game.on_input(2, {"v": "scissors"}, now)
-    assert game.round_winner == 1 and game.stage == "show"
-    now = run_until(game, lambda: game.stage == "pick", now)
-    for pid in (1, 2):
-        game.on_input(pid, {"v": "paper"}, now)
-    assert game.round_winner is None
-    now = run_until(game, lambda: game.stage == "pick", now)
-    game.on_input(1, {"v": "paper"}, now)             # l'altro non sceglie
-    finish(game, now)
-    assert game.winner == 1
-    idle = duel_game("duel_rps")
-    finish(idle, 100.0)
-    assert idle.winner is None
 
 
 def test_turn_memory():

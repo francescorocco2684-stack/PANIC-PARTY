@@ -24,12 +24,13 @@ class Dragon(Minigame):
         self.hurt_at = {}
         self.limiter = TapLimiter()
         self.shield_up = False
+        self.until = 0.0            # fine della scena finale
 
     def _shield_at(self, now):
         return next(((a, b) for a, b in self.shields if a <= now < b), None)
 
     def handle(self, pid, data, now):
-        if data.get("a") != "tap" or now > self.end or self.hp[pid] <= 0 \
+        if data.get("a") != "tap" or now > self.end or self.until or self.hp[pid] <= 0 \
                 or not self.limiter.allow(pid, now):
             return
         self.acted.add(pid)
@@ -42,10 +43,17 @@ class Dragon(Minigame):
             self.hurt_at[pid] = now
 
     def tick(self, now):
+        if self.until:
+            self.done = now >= self.until
+            return
         self.shield_up = self._shield_at(now) is not None
         standing = [p for p in self.waiting_for(self.pids) if self.hp[p] > 0]
         if now >= self.end or (self.acted and not standing and self.connected):
-            self.done = True
+            self.until, self.shield_up = now + config.DRAGON_SHOW, False
+
+    def best(self):
+        top = max(self.damage.values(), default=0)
+        return [p for p in self.pids if top and self.damage[p] == top]
 
     def ranking(self):
         return group_by(self.pids, lambda p: (self.damage[p], self.hp[p]))
@@ -54,12 +62,12 @@ class Dragon(Minigame):
         return f"{self.damage[pid]} danni"
 
     def tv_state(self):
-        return {"deadline": ms(self.end), "shield": self.shield_up, "pids": self.pids,
+        return {"deadline": 0 if self.until else ms(self.end), "length": ms(config.DRAGON_DURATION), "shield": self.shield_up, "pids": self.pids,
                 "damage": self.damage, "hp": self.hp, "maxHp": config.DRAGON_HP,
-                "total": sum(self.damage.values())}
+                "over": bool(self.until), "best": self.best() if self.until else []}
 
     def phone_state(self, pid):
         # gli orari dello scudo arrivano in anticipo: il telefono lo mostra senza ritardi
-        return {"deadline": ms(self.end), "shields": [[ms(a), ms(b)] for a, b in self.shields],
-                "damage": self.damage.get(pid, 0), "hp": self.hp.get(pid, 0),
-                "maxHp": config.DRAGON_HP}
+        return {"deadline": 0 if self.until else ms(self.end), "length": ms(config.DRAGON_DURATION), "shields": [[ms(a), ms(b)] for a, b in self.shields],
+                "damage": self.damage.get(pid, 0), "hp": self.hp.get(pid, 0), "maxHp": config.DRAGON_HP,
+                "over": bool(self.until), "best": self.best() if self.until else []}

@@ -142,10 +142,6 @@ PONG_SERVE = 1.2
 PONG_PAUSE = 1.3
 PONG_GRACE = 0.06
 
-RPS_WINS = 2
-RPS_ROUNDS = 7
-RPS_TIME = 7
-RPS_REVEAL = 2.6
 
 DUEL_TUG_TIME = 15
 DUEL_TUG_DIFF = 25
@@ -243,6 +239,7 @@ DRAGON_SHIELD_GAP = (3.0, 6.0)
 DRAGON_SHIELD_LEN = (1.5, 2.5)
 DRAGON_GRACE = 0.45          # tolleranza dopo che lo scudo si alza
 DRAGON_PENALTY_GAP = 0.3
+DRAGON_SHOW = 3.2            # il drago a terra e la corona a chi ha fatto più danni
 
 ESTIMATE_QUESTIONS = 3
 ESTIMATE_TIME = 20

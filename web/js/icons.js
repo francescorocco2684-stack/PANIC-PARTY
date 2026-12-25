@@ -50,10 +50,6 @@ const ART = {
   info: dot(0, -19, 6, W) + line('M-7 -4H1V20M-9 21H11', W, 9),
   note: line('M-10 17V-20L18 -26V11', W, 6) + dot(-17, 18, 8, W) + dot(11, 12, 8, W),
   bell: shape('M-20 14Q-15 8 -15 -6A15 15 0 0 1 15 -6Q15 8 20 14Z', W) + dot(0, 21, 5, W) + dot(0, -23, 4, W),
-  // sasso, carta, forbici
-  rock: shape('M-26 10L-20 -12L-4 -24L14 -20L27 -2L22 18L-4 25Z', '#a9b4c0') + shape('M-20 -12L-4 -24L14 -20L2 -8Z', '#d5dde6') + shape('M2 -8L14 -20L27 -2L22 18Z', '#8693a3'),
-  paper: shape('M-19 -28H9L20 -17V28H-19Z', W) + shape('M9 -28V-17H20Z', '#c5d3e6') + line('M-10 -8H11M-10 3H11M-10 14H4', '#9bb0c9', 4),
-  scissors: line('M-14 -26L9 9M14 -26L-9 9', '#e3eaf3', 8) + `<circle cx="-13" cy="18" r="9" fill="none" stroke="${R}" stroke-width="6"/><circle cx="13" cy="18" r="9" fill="none" stroke="${R}" stroke-width="6"/>` + dot(0, -4, 3, INK),
   sq_start: line('M-12 -24V26', '#8c7440', 6) + shape('M-9 -24H24L15 -11L24 2H-9Z', R),
   // oggetti
   trap: `<ellipse cx="0" cy="14" rx="28" ry="11" fill="#6b7a90"/>` + [-20, -10, 0, 10, 20].map(x => shape(`M${x - 7} 13L${x} -16L${x + 7} 13Z`, '#e3eaf3')).join('') + `<ellipse cx="0" cy="14" rx="9" ry="4" fill="${R}"/>`,

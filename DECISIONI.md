@@ -12,7 +12,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - HP iniziali uguali agli HP massimi.
 
 ## Duello (casella)
-- Otto giochi per due, estratti a caso (Pong, Scherma, Sasso carta forbici, Memoria a turni, Tiro alla fune, Western,
+- Sette giochi per due, estratti a caso (Pong, Scherma, Memoria a turni, Tiro alla fune, Western,
   Mini air hockey, Sequenza di colori); non fanno
   parte dei minigiochi normali. Il Fantasma non si può sfidare.
 - Si parte quando entrambi premono "Pronto", o dopo 25 secondi. Se qualcuno resta scollegato 6 secondi è pari.
