@@ -86,3 +86,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Rivincita: a 0 HP si perde metà delle monete; con 26 tocchi in 5 secondi se ne recupera metà (cioè se ne perde un quarto).
   Alla partenza si torna comunque. Con meno di 2 monete perse non si gioca. Se cadono in più, giocano insieme. Il resto
   della partita aspetta, e quello che è successo dopo si vede alla fine.
+
+## Richiami dal telefono
+- Il telefono suona quando si può davvero giocare il proprio turno (non mentre la TV mostra ancora altro) e quando si viene sfidati a duello.
+- Nessun suono per i minigiochi di fine round. I browser permettono i suoni solo dopo il primo tocco sulla pagina.
