@@ -12,13 +12,13 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - HP iniziali uguali agli HP massimi.
 
 ## Duello (casella)
-- Otto giochi per due, estratti a caso (Pong, Riflessi, Sasso carta forbici, Memoria a turni, Tiro alla fune, Western,
+- Sette giochi per due, estratti a caso (Pong, Sasso carta forbici, Memoria a turni, Tiro alla fune, Western,
   Mini air hockey, Sequenza di colori); non fanno
   parte dei minigiochi normali. Il Fantasma non si può sfidare.
 - Si parte quando entrambi premono "Pronto", o dopo 25 secondi. Se qualcuno resta scollegato 6 secondi è pari.
 - Pong: ai 3 punti o dopo 60 secondi (si finisce lo scambio in corso). Il campo si vede sui telefoni; la pallina viaggia
   come "ultimo rimbalzo", così ogni schermo la muove da sé.
-- Western: parole finte prima di "FUOCO!"; chi spara prima regala il punto; si vince a 2. Conta il momento in cui il
+- Western (scena in pixel, `web/js/western.js`; ha preso il posto anche del vecchio duello Riflessi): parole finte prima di "FUOCO!"; chi spara prima regala il punto; si vince a 2. Conta il momento in cui il
   segnale è comparso su quel telefono, non la velocità della rete.
 - Mini air hockey: ai 3 gol o dopo 60 secondi; in parità gol d'oro. Si gioca guardando il telefono.
 

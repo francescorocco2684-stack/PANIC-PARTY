@@ -118,8 +118,6 @@ RESULTS_TIME = 12
 DISCARD_TIMEOUT = 20
 
 # --- Duello (casella) --------------------------------------------------------
-DUEL_DELAY = (1.5, 4.0)
-DUEL_WINDOW = 2.5
 DUEL_REVEAL = 3.0
 DUEL_READY_TIMEOUT = 25      # poi si parte anche senza "Pronto"
 DUEL_OFFLINE = 6             # chi resta scollegato di più: duello pari
@@ -149,10 +147,10 @@ DUEL_TUG_DIFF = 25
 
 WESTERN_WINS = 2
 WESTERN_ROUNDS = 5
-WESTERN_DELAY = (2.4, 6.5)   # attesa di "FUOCO!", con qualche parola finta in mezzo
+WESTERN_DELAY = (3.0, 7.0)   # attesa di "FUOCO!", con qualche parola finta in mezzo
 WESTERN_WINDOW = 2.5
 WESTERN_GRACE = 0.5          # il tocco dell'altro può essere ancora in viaggio
-WESTERN_REVEAL = 2.4
+WESTERN_REVEAL = 3.4         # sparo, caduta e cartello
 WESTERN_FAKES = ("FIENO!", "FUMO!", "FERMI!", "FORNO!", "FUORI!", "FUNGO!")
 
 HOCKEY_GOALS = 3

@@ -98,6 +98,11 @@ export const sfx = {
   door: () => { for (let i = 0; i < 5; i++) noise(.12, { from: 500 + i * 60, to: 1100, vol: .22, at: i * .14 }); tone(150, .35, { type: 'sawtooth', to: 70, vol: .07, at: .75 }); },
   gate: () => { for (let i = 0; i < 7; i++) noise(.05, { from: 1800, to: 900, vol: .16, at: i * .06, q: 3 }); noise(.35, { from: 900, to: 120, vol: .5, at: .45 }); tone(95, .6, { type: 'square', to: 48, vol: .16, at: .45 }); tone(620, .5, { type: 'triangle', to: 580, vol: .06, at: .46 }); },
   slide: () => { noise(1, { from: 3400, to: 1200, vol: .12, q: 2 }); tone(700, .9, { type: 'sine', to: 1500, vol: .05 }); },
+  // duello western
+  stare: () => { tone(294, .5, { type: 'triangle', vol: .09 }); tone(440, .8, { type: 'triangle', to: 415, vol: .09, at: .22 }); },
+  plank: () => { noise(.12, { from: 900, to: 200, vol: .35, type: 'lowpass' }); tone(150, .16, { to: 70, vol: .1, at: .09 }); },
+  gun: () => { noise(.5, { from: 5000, to: 120, vol: .6, type: 'lowpass' }); tone(190, .35, { type: 'sawtooth', to: 35, vol: .2 }); noise(.5, { from: 1400, to: 500, vol: .08, at: .22 }); noise(.25, { from: 500, to: 80, vol: .4, at: .5, type: 'lowpass' }); tone(90, .2, { type: 'sine', to: 45, vol: .18, at: .5 }); },
+  click: () => tone(1900, .05, { to: 900, vol: .12 }),
   bump: () => { tone(180, .22, { type: 'triangle', to: 70, vol: .25 }); noise(.18, { from: 700, to: 200, vol: .25 }); },
   erupt: () => { tone(60, 1.2, { type: 'sawtooth', to: 38, vol: .2 }); noise(1.2, { from: 250, to: 900, vol: .45, type: 'lowpass' }); for (const at of [.5, .7, .85, 1]) noise(.2, { from: 700, to: 200, vol: .2, at }); },
   hole: () => { tone(880, .6, { type: 'sine', to: 55, vol: .14 }); tone(55, .6, { type: 'sine', to: 880, vol: .12, at: .6 }); noise(1.1, { from: 300, to: 1800, vol: .07, q: 4 }); },

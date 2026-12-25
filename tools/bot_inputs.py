@@ -10,18 +10,7 @@ def tap_race(data, bot, memory, rng):
     return [{"a": "tap"}] if rng.random() < 0.8 else []
 
 
-def duel(data, bot, memory, rng):
-    if data["done"] or bot.pid in data["times"] or bot.pid in data["early"]:
-        return []
-    if not data["green"]:
-        return [{"a": "press", "early": True}] if rng.random() < 0.005 else []
-    memory["seen"] = memory.get("seen", 0) + 1
-    if memory["seen"] < 2:
-        return []
-    return [{"a": "press", "ms": 100}]
-
-
-HANDLERS = {"tap_race": tap_race, "duel_reflex": duel}
+HANDLERS = {"tap_race": tap_race}
 
 
 def reflex(data, bot, memory, rng):

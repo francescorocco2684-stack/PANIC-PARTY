@@ -7,7 +7,6 @@ import math
 
 import config
 from minigames.base import Minigame, ms
-from minigames.duel import Duel
 from minigames.memory import Memory
 from minigames.tug_of_war import TugOfWar
 
@@ -262,8 +261,8 @@ class Western(DuelGame):
     id = "duel_western"
     name = "Western"
     summary = "Spara solo quando leggi “FUOCO!”. Attenzione alle parole finte."
-    rules = ("Guardate il VOSTRO telefono: compaiono delle parole.",
-             "Toccate appena leggete “FUOCO!”. Le altre sono trappole.",
+    rules = ("Guardate il VOSTRO telefono: cadono dei cartelli con una parola.",
+             "Toccate lo schermo appena leggete “FUOCO!”. Le altre sono trappole.",
              f"Chi spara prima del tempo regala il punto. Vince chi arriva a {config.WESTERN_WINS}.")
 
     def start(self, now):
@@ -275,7 +274,7 @@ class Western(DuelGame):
         self.round += 1
         self.stage, self.word = "wait", None
         self.go = now + self.rng.uniform(*config.WESTERN_DELAY)
-        self.fakes, at = [], now + self.rng.uniform(0.9, 1.6)       # (da, a, parola)
+        self.fakes, at = [], now + self.rng.uniform(1.4, 2.0)       # (da, a, parola)
         words = self.rng.sample(config.WESTERN_FAKES, len(config.WESTERN_FAKES))
         while at + 1.2 < self.go and words:
             self.fakes.append((at, at + 0.8, words.pop()))
@@ -452,4 +451,4 @@ class AirHockey(DuelGame):
         return self.tv_state()
 
 
-DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, Duel, ColorSequence, RockPaperScissors, TugDuel, TurnMemory)}
+DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, ColorSequence, RockPaperScissors, TugDuel, TurnMemory)}

@@ -90,7 +90,7 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 
 ```
 game/       regole del gioco, senza rete (casualità iniettabile)
-minigames/  logica dei 13 minigiochi, degli 8 duelli e dati
+minigames/  logica dei 13 minigiochi, dei 7 duelli e dati
 server/     FastAPI, WebSocket, lobby, svolgimento della partita
 web/        pagine TV e telefono (HTML, CSS, moduli ES, Canvas)
 tools/      bot di prova e verifica nel browser

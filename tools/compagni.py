@@ -17,14 +17,11 @@ NAMES = ["Bot Leo", "Bot Mia", "Bot Teo", "Bot Zoe", "Bot Ugo", "Bot Eva", "Bot 
 
 
 def human_inputs(game_id, data, bot):
-    """Come i bot di prova, ma nei giochi di riflessi con tempi veri da persona."""
+    """Come i bot di prova, ma nel gioco di riflessi con tempi veri da persona."""
     memory, now = bot.memory, time.monotonic()
-    if game_id not in ("reflex", "duel_reflex"):
+    if game_id != "reflex":
         return mg_inputs(game_id, data, bot)
-    if game_id == "reflex":
-        lit, turn = data["stage"] not in ("wait", "pause") and not data["isOut"], data["round"]
-    else:
-        lit, turn = data["green"] and not data["done"], 0
+    lit, turn = data["stage"] not in ("wait", "pause") and not data["isOut"], data["round"]
     if not lit or memory.get("sent") == turn:
         return []
     if memory.get("lit") != turn:

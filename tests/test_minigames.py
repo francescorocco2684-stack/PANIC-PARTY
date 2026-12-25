@@ -5,7 +5,6 @@ import pytest
 
 import config
 from minigames import REGISTRY, Bag
-from minigames.duel import Duel
 from minigames.duels import DUELS
 
 
@@ -208,25 +207,6 @@ def test_tug_uses_team_average_and_contribution():
     finish(game, 115.0)
     # 20 di media contro 11: vince il giocatore da solo anche con meno tocchi totali
     assert game.ranking() == [[small[0]], [big[0]], [big[1]]]
-
-
-def test_duel_fastest_wins_and_early_loses():
-    duel = Duel([1, 2], random.Random(1))
-    duel.start(10.0)
-    now = run_until(duel, lambda: duel.green, 10.0, 0.01)
-    duel.on_input(1, {"a": "press", "ms": 200}, now + 0.22)
-    duel.on_input(2, {"a": "press", "ms": 190}, now + 0.23)
-    assert duel.done and duel.winner == 2
-
-    duel = Duel([1, 2], random.Random(1))
-    duel.start(10.0)
-    duel.on_input(1, {"a": "press", "early": True}, 10.1)
-    assert duel.done and duel.winner == 2
-
-    duel = Duel([1, 2], random.Random(1))
-    duel.start(10.0)
-    finish(duel, 10.0)
-    assert duel.winner is None
 
 
 # --- minigiochi 3, 7, 10, 11, 12, 13 ---
@@ -523,7 +503,7 @@ def test_western_duel():
     assert game.winner == 2
     for seed in range(60):                                  # le parole finte non toccano mai quella vera
         game = duel_game("duel_western", seed)
-        assert all(b < game.go for _, b, _ in game.fakes)
+        assert all(a >= 101.3 and b < game.go for a, b, _ in game.fakes)      # prima ci sono gli sguardi
     idle = duel_game("duel_western")
     finish(idle, 100.0)
     assert idle.winner is None
