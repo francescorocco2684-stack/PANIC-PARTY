@@ -106,3 +106,8 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Rigori: chi non sceglie va a caso; dopo 6 tiri a testa in parità il duello è pari.
 - Magia: la barra è solo sul telefono. Ha preso il posto del braccio di ferro, scartato per le braccia.
 - Scommesse: solo sul telefono di chi guarda e ha almeno una moneta; 1 o 2 monete, finché il duello non parte. Con gli sfidanti già pronti si aspetta fino a 8 secondi, o meno se hanno puntato tutti. Pari = puntata restituita. La TV mostra solo il duello.
+
+## Avvio
+
+- Due icone sul Desktop: "Party Panic" (`avvia.bat`) e "Party Panic con 3 bot" (`avvia-con-bot.bat`). Aperto da lì il gioco non dipende da altri programmi: aperto dall'app Claude si era chiuso con un aggiornamento dell'app.
+- Le impostazioni non si ricordano: ogni avvio riparte da quelle normali, con tutti i minigiochi. Un secondo avvio riporta alla partita già aperta.

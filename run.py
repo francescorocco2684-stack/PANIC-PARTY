@@ -3,6 +3,7 @@
 import argparse
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -53,6 +54,14 @@ def open_tv(url):
     webbrowser.open(url)
 
 
+def already_open(port):
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=config.GAME_NAME)
     parser.add_argument("--ip", help="indirizzo IP del PC nella rete di casa")
@@ -63,6 +72,12 @@ def main():
     parser.add_argument("--speed", type=float, default=1.0, help="solo per prove: accelera i tempi")
     parser.add_argument("--minigames", help="solo per prove: ordine dei minigiochi (id separati da virgola)")
     args = parser.parse_args()
+
+    if already_open(args.port):          # secondo doppio clic: si torna alla partita, senza errori
+        print(f"\n  {config.GAME_NAME} è già aperto: torno alla pagina TV.\n", flush=True)
+        if not args.no_browser:
+            open_tv(f"{'https' if args.https else 'http'}://127.0.0.1:{args.port}/tv")
+        return
 
     ip = args.ip or lan_ip()
     scheme = "https" if args.https else "http"

@@ -13,7 +13,7 @@ installare nulla. Funziona in rete locale, anche senza internet.
 ## Avvio su Windows
 
 1. Installa Python da [python.org](https://www.python.org/downloads/) spuntando **"Add python.exe to PATH"**.
-2. Fai doppio clic su `avvia.bat`. La prima volta crea l'ambiente e scarica le librerie (serve internet solo qui).
+2. Fai doppio clic su `avvia.bat`. Per giocare con 3 bot: `avvia-con-bot.bat`. La prima volta crea l'ambiente e scarica le librerie (serve internet solo qui).
 3. Si apre la pagina TV. Lascia aperta la finestra nera: è il server (Ctrl+C per chiudere).
 
 Su Linux o macOS: `./avvia.sh`. A mano: `pip install -r requirements.txt` e poi `python run.py`.
