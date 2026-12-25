@@ -18,7 +18,7 @@ export function duelScreen(api) {
         changed([d.ready, !!d.countdown], () => fill(box, h('p', { class: 'muted' }, `Duello contro ${foe?.name || ''}`), h('h1', null, d.name),
           h('div', { class: 'card' }, h('p', null, d.summary)),
           h('div', { class: 'grow' }, h('button', { class: 'big goready ' + (ready ? 'good' : 'accent'), disabled: ready, onclick: () => api.send({ t: 'ready' }) }, ready ? 'Pronto!' : 'Pronto'),
-            h('p', null, d.countdown ? 'Si parte!' : ready ? 'Aspettiamo l\'altro…' : 'Il vincitore ruba 5 monete allo sconfitto.'))));
+            h('p', null, d.countdown ? 'Si parte!' : d.ready.length === 2 ? 'Gli altri stanno puntando…' : ready ? 'Aspettiamo l\'altro…' : 'Il vincitore ruba 5 monete allo sconfitto.'))));
         return;
       }
       if (d.stage === 'done') {

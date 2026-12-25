@@ -6,6 +6,7 @@ import { SQUARES, drawBoard, drawChest, drawGate, drawTrap, fitBoard } from '../
 import { lava } from '../effects.js';
 import { timerBar } from '../mg/kit.js';
 import { duelScreen } from './duel.js';
+import { betScreen } from './bets.js';
 import { ring } from './ring.js';
 import { revengePhone } from '../revenge.js';
 
@@ -49,7 +50,7 @@ export function discardPanel(data, inventory, send) {
 }
 
 export default function game(root, api) {
-  let state, overlay = null, turnKey = null, duelUi = null, revengeUi = null, rung = null, called = null;
+  let state, overlay = null, turnKey = null, duelUi = null, betUi = null, revengeUi = null, rung = null, called = null;
   const changed = keyed();
   const bar = timerBar(api);
   const top = h('div'), body = h('div', { class: 'screen scroll' });
@@ -165,6 +166,13 @@ export default function game(root, api) {
     revengeUi.update(state);
   }
 
+  // chi guarda un duello e ha qualche moneta può puntare
+  function bets() {
+    if (!state.duel?.bet) { betUi?.destroy(); betUi = null; return; }
+    if (!betUi) { close(); betUi = betScreen(api); }
+    betUi.update(state);
+  }
+
   function duel() {
     const d = state.duel;
     const me = d && d.pids.includes(state.you);
@@ -187,10 +195,10 @@ export default function game(root, api) {
       // suona una volta sola, quando si può davvero giocare (non mentre la TV mostra ancora altro)
       if (s.turn.pid === s.you && s.turn.step === 'action' && !s.turn.busy && !s.duel && rung !== s.turn.n) { rung = s.turn.n; ring('turn'); }
       if (s.duel?.stage === 'ready' && s.duel.pids.includes(s.you) && s.turn.pid !== s.you && called !== s.duel.n) { called = s.duel.n; ring('duel'); api.vibrate([100, 60, 100, 60, 250]); }
-      revenge();
+      revenge(); bets();
       if (duel()) return;
       changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chests, s.traps, s.lava, s.gate, !!s.duel, !!s.revenge], render);
     },
-    destroy() { close(); bar.stop(); duelUi?.destroy(); revengeUi?.destroy(); },
+    destroy() { close(); bar.stop(); duelUi?.destroy(); betUi?.destroy(); revengeUi?.destroy(); },
   };
 }

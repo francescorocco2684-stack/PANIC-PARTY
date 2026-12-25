@@ -15,3 +15,11 @@ const TUNES = {
   duel: () => [[440, 0, .14], [440, .18, .14], [440, .36, .14], [659, .54, .6]].forEach(([f, at, dur]) => note(f, at, dur, 'square', .28)),              // squillo di tromba
 };
 export function ring(name) { if (ctx?.state === 'running') TUNES[name](); }
+// L'orchestra: la melodia di fondo (piano) e la nota presa in tempo (forte). `wait` = fra quanti secondi.
+export function melody(f, dur, loud, wait = 0) {
+  if (ctx?.state !== 'running') return;
+  if (!loud) return note(f, wait, Math.max(.35, dur), 'sine', .05);
+  note(f, wait, Math.max(.4, dur), 'triangle', .3); note(f * 2, wait, Math.max(.3, dur * .7), 'sine', .08);
+}
+// quanto passa fra il comando e il suono vero
+export const delay = () => Math.min(.2, ctx?.outputLatency || ctx?.baseLatency || 0);

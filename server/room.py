@@ -135,7 +135,7 @@ class Room:
             self._start(conn, msg)
         elif kind == "host":
             self._host_action(conn, msg)
-        elif kind in ("act", "ready", "mg") and self.match and conn.pid in self.players:
+        elif kind in ("act", "ready", "mg", "bet") and self.match and conn.pid in self.players:
             self.match.receive(conn, msg)
 
     def _hello(self, conn, msg):

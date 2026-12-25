@@ -1,6 +1,6 @@
 # Party Panic
 
-Gioco da tavolo a turni con 17 minigiochi, da 2 a 10 persone. Un PC fa da server e mostra il
+Gioco da tavolo a turni con 21 minigiochi, da 2 a 10 persone. Un PC fa da server e mostra il
 tabellone (sulla TV tramite Chromecast); ognuno gioca dal browser del proprio telefono, senza
 installare nulla. Funziona in rete locale, anche senza internet.
 
@@ -90,7 +90,7 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 
 ```
 game/       regole del gioco, senza rete (casualità iniettabile)
-minigames/  logica dei 17 minigiochi, dei 7 duelli e dati
+minigames/  logica dei 21 minigiochi, dei 9 duelli e dati
 server/     FastAPI, WebSocket, lobby, svolgimento della partita
 web/        pagine TV e telefono (HTML, CSS, moduli ES, Canvas)
 tools/      bot di prova e verifica nel browser

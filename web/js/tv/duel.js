@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { minigame } from '../mg/index.js';
 import { sfx } from './sound.js';
 
+const title = name => name.startsWith('Duello') ? name : `Duello: ${name}`;
 export function duelStage(root, api) {
   const box = h('div', { class: 'layer duelstage hidden', 'data-theme': 'mg' });
   root.append(box);
@@ -12,16 +13,17 @@ export function duelStage(root, api) {
   const changed = keyed();
 
   function ready() {
-    const versus = h('div', { class: 'versus' }), demo = h('canvas', { width: 900, height: 420, class: 'demo' });
+    const call = h('h2'), versus = h('div', { class: 'versus' }), demo = h('canvas', { width: 900, height: 420, class: 'demo' });
     const count = h('div', { class: 'count hidden' }), ctx = demo.getContext('2d'), start = performance.now();
-    fill(box, h('div', { class: 'layer center' }, h('h1', { class: 'title' }, `Duello: ${d.name}`),
+    fill(box, h('div', { class: 'layer center' }, h('h1', { class: 'title' }, title(d.name)),
       h('div', { style: 'display:flex;gap:30px;align-items:stretch' }, h('div', { class: 'panel', style: 'width:820px;display:flex;align-items:center' }, h('ul', { class: 'rules' }, d.rules.map(r => h('li', null, r)))), demo),
-      versus, h('h2', null, 'Sfidanti, premete “Pronto” sul telefono')), count);
+      versus, call), count);
     drawTop = () => changed([d.ready, d.pids.map(id => players.get(id)?.connected)], () => fill(versus, d.pids.map((id, i) => {
       const p = players.get(id), ok = d.ready.includes(id);
       return [i ? icon('sq_duel', 110) : null, p && h('div', { class: 'p' + (ok ? ' ok' : '') }, avatar(p.animal, p.color, 130), p.name, h('small', null, ok ? 'pronto' : p.connected ? 'aspettiamo' : 'scollegato'))];
     })));
     const frame = t => {
+      set(call, d?.ready.length === 2 && !d.countdown ? 'Sfidanti pronti! Un attimo per le puntate degli altri…' : 'Sfidanti, premete “Pronto” sul telefono');
       raf = requestAnimationFrame(frame);
       ctx.clearRect(0, 0, 900, 420); ctx.save(); module?.demo?.(ctx, Math.max(0, t - start) / 1000, 900, 420); ctx.restore();
       count.classList.toggle('hidden', !d?.countdown);
@@ -32,7 +34,7 @@ export function duelStage(root, api) {
 
   function play() {
     const area = h('div', { class: 'mgarea' }), clock = h('div', { class: 'clock hidden' }), mine = n;
-    fill(box, h('h1', { class: 'title mgtitle' }, `Duello: ${d.name}`), area, clock);
+    fill(box, h('h1', { class: 'title mgtitle' }, title(d.name)), area, clock);
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const deadline = d?.stage === 'play' && d.data?.deadline;

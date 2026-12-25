@@ -32,9 +32,10 @@ const theme = s => ['prelobby', 'minigame', 'results'].includes(s.phase) ? 'mg' 
 const TRACKS = { garden: 'giardino', desert: 'deserto', pixel: 'pixel', pirates: 'pirati', castle: 'castello', glacier: 'ghiacciaio', volcano: 'vulcano', space: 'spazio' };
 const panel = commandPanel(m => net.send(m));
 // una musica per la sala d'attesa e una per ambientazione; nei minigiochi e nei duelli resta in sottofondo
+// (tranne che nell'orchestra: lì suonano i telefoni)
 function soundtrack(s) {
   setVolumes(s.volumes);
-  music(s.volumes.music ? (s.phase === 'lobby' ? 'lobby' : TRACKS[data.theme]) : null, theme(s) === 'mg' || s.duel || s.revenge ? .4 : 1);
+  music(s.volumes.music ? (s.phase === 'lobby' ? 'lobby' : TRACKS[data.theme]) : null, s.phase === 'minigame' && s.mg.id === 'orchestra' ? 0 : theme(s) === 'mg' || s.duel || s.revenge ? .4 : 1);
 }
 function show(s) {
   state = s;

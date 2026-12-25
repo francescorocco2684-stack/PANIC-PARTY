@@ -95,3 +95,14 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Le regole non sono cambiate. Prima della classifica c'è una breve scena finale: in quei secondi i tocchi non contano più.
 - Drago: la corona va a chi ha fatto più danni. Tiro alla fune: chi perde cade in mare; in parità non cade nessuno.
 - Porte trappola: chi viene preso resta in scena da fantasma.
+
+## Orchestra, impostore, stella, intruso, rigori, magia, scommesse
+
+- Scene in `web/js/newgames.js`, regole in `minigames/`. Tutto ciò che va a tempo si vede e si giudica sul telefono, con l'orologio del server: la TV via Chromecast è in ritardo.
+- Orchestra: la melodia (Inno alla gioia) esce dal telefono, sempre piano, e forte quando si prende la nota. In TV la musica di sottofondo tace. Toccare la colonna sbagliata fa perdere la nota: così non conviene toccare tutto.
+- Impostore: da 3 giocatori. Nessuno sa di avere la parola diversa; non si può scrivere la propria parola. 2 punti a chi lo trova, 3 all'impostore se non è il più votato da solo.
+- Stella: l'istante in cui la strega si gira arriva in anticipo ai telefoni, che la girano tutti insieme; mezzo secondo di tolleranza.
+- Intruso: il ballo si vede solo in TV, uguale per tutti; sul telefono ci sono le facce ferme.
+- Rigori: chi non sceglie va a caso; dopo 6 tiri a testa in parità il duello è pari.
+- Magia: la barra è solo sul telefono. Ha preso il posto del braccio di ferro, scartato per le braccia.
+- Scommesse: solo sul telefono di chi guarda e ha almeno una moneta; 1 o 2 monete, finché il duello non parte. Con gli sfidanti già pronti si aspetta fino a 8 secondi, o meno se hanno puntato tutti. Pari = puntata restituita. La TV mostra solo il duello.

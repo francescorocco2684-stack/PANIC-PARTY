@@ -131,6 +131,10 @@ class Bot:
                     stats["duel_games"].add((duel["id"], duel["n"]))
                     for payload in mg_inputs(duel["id"], duel["data"], self):
                         await self.send({"t": "mg", "d": payload})
+            elif duel:
+                if duel["stage"] == "ready" and duel.get("bet") == [None, 0] and self.rng.random() < 0.05:
+                    stats["bets"] = stats.get("bets", 0) + 1
+                    await self.send({"t": "bet", "on": self.rng.choice(duel["pids"]), "coins": self.rng.choice((1, 2))})
             elif now - self.last_act > 0.15:
                 await self.play_turn(state, now)
         elif phase == "prelobby":
@@ -186,6 +190,10 @@ async def play_game(bots, host, mode, target, timeout):
     else:
         raise RuntimeError("la lobby non si è riempita")
     await host.send({"t": "settings", "set": {"mode": mode, "target": target, "map": MAP, "theme": THEME}})
+    # la seconda partita usa solo i minigiochi non ancora usciti: in due partite si provano tutti
+    from minigames import REGISTRY
+    fresh = [i for i in REGISTRY if i not in stats["minigames"]]
+    await host.send({"t": "settings", "set": {"minigames": fresh or list(REGISTRY)}})
     await host.send({"t": "start"})
     tv = bots[-1]
     started = changed = time.monotonic()

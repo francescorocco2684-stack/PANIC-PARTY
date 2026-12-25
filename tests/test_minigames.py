@@ -668,3 +668,132 @@ def test_fencing_moves():
     assert game.winner == 1 and game.score == {1: 3, 2: 0}
     idle = duel_game("duel_fencing")
     assert finish(idle, 100.0) - 100 < config.DUEL_LIMIT and idle.winner is None
+
+
+# --- orchestra, impostore, stella, intruso, rigori, magia ---
+def test_orchestra_counts_only_notes_taken_in_time():
+    game = make("orchestra", 3)
+    for note in game.song:
+        at = game.begin + note["at"]
+        game.on_input(1, {"a": "tap", "lane": note["lane"], "t": at * 1000}, at + 0.3)          # in ritardo di rete
+        game.on_input(2, {"a": "tap", "lane": note["lane"], "t": (at + 0.15) * 1000}, at + 0.2)
+        game.on_input(3, {"a": "tap", "lane": (note["lane"] + 1) % 3, "t": at * 1000}, at + 0.1)
+        game.on_input(3, {"a": "tap", "lane": note["lane"], "t": at * 1000}, at + 0.1)           # troppo tardi: è persa
+    n = len(game.song)
+    assert game._points(1) == 2 * n and game._points(2) <= n and game._points(3) < game._points(2)
+    before = game._points(1)
+    game.on_input(1, {"a": "tap", "lane": 0, "t": float("inf")}, game.end)
+    game.on_input(1, {"a": "tap", "lane": 0, "t": 0}, game.begin - 1)
+    assert game._points(1) == before
+    finish(game, game.end)
+    assert game.tv_state()["best"] == [1]
+
+
+def test_impostor_keeps_the_secret_and_scores():
+    game = make("impostor", 4)
+    odd, others = game.odd, [p for p in game.pids if p != game.odd]
+    assert game.phone_state(odd)["word"] != game.phone_state(others[0])["word"]
+    game.on_input(odd, {"a": "clue", "text": game.words[1].upper() + "!"}, 101.0)
+    assert game.phone_state(odd)["rejected"] == 1 and odd not in game.clues
+    for p in game.pids:
+        assert not {"odd", "words", "votes"} & set(game.phone_state(p)) and game.phone_state(p)["clues"] == {}
+        game.on_input(p, {"a": "clue", "text": "boh"}, 101.0)
+    assert game.stage == "vote" and "odd" not in game.phone_state(odd)
+    game.on_input(odd, {"a": "vote", "pid": odd}, 102.0)
+    assert odd not in game.votes
+    game.on_input(odd, {"a": "vote", "pid": others[0]}, 102.0)
+    for p in others:
+        game.on_input(p, {"a": "vote", "pid": odd}, 102.0)
+    assert game.caught and game.points[odd] == 0 and all(game.points[p] == 2 for p in others)
+    tie = make("impostor", 4, seed=2)
+    a, b, c = [p for p in tie.pids if p != tie.odd]
+    for p in tie.pids:
+        tie.on_input(p, {"a": "clue", "text": "boh"}, 101.0)
+    for p, t in ((a, tie.odd), (b, a), (c, a), (tie.odd, b)):
+        tie.on_input(p, {"a": "vote", "pid": t}, 102.0)
+    assert not tie.caught and tie.points[tie.odd] == 3 and tie.points[a] == 2
+    gone = make("impostor", 4)
+    gone.remove_player(gone.odd, 101.0)
+    assert gone.done
+
+
+def test_statues_runs_only_when_the_witch_is_not_looking():
+    game, now = make("statues", 3), 100.0
+    game.on_input(2, {"a": "hold", "on": True}, now)             # non toglie mai il dito
+    while not game.over:
+        now += 0.05
+        game.on_input(1, {"a": "hold", "on": game.mode == "count"}, now)
+        game.tick(now)
+        if game.mode == "look" and 1 in game.hold:
+            assert now - game.since < 0.1
+    assert game.best == [1] and 1 not in game.back and 2 in game.back and now < game.end
+    game.set_connected(2, False, now)
+    assert 2 not in game.hold
+
+
+def test_intruder_points_and_waiting():
+    game = make("intruder", 4)
+    wrong = (game.odd + 1) % 20
+    game.on_input(4, {"a": "pick", "r": 1, "i": wrong}, 101.0)
+    game.on_input(4, {"a": "pick", "r": 1, "i": game.odd}, 101.5)          # deve aspettare
+    assert game.phone_state(4)["odd"] is None and game.found == []
+    for p, at in ((2, 102.0), (1, 102.1), (4, 103.5), (3, 104.0)):
+        game.on_input(p, {"a": "pick", "r": 1, "i": game.odd}, at)
+    assert game.points == {2: 3, 1: 2, 4: 1, 3: 1} and game.stage == "show"
+    run_until(game, lambda: game.round == 2, 104.0)
+
+
+def test_penalty_shootout():
+    game, now = duel_game("duel_penalty"), 100.0
+    while not game.done:                                         # il primo segna sempre e para sempre
+        now += 0.05
+        if game.stage == "pick" and not game.picks:
+            assert game.tv_state()["picks"] == {}
+            game.on_input(1, {"v": 0}, now)
+            assert game.phone_state(2)["mine"] is None and game.tv_state()["picks"] == {}
+            game.on_input(2, {"v": 1 if game.shooter == 0 else 0}, now)
+        game.tick(now)
+    assert game.winner == 1 and sum(game.marks[2]) == 0 and len(game.marks[1]) <= 3
+    even, now = duel_game("duel_penalty"), 100.0
+    while not even.done:
+        now += 0.05
+        for p in (1, 2):
+            even.on_input(p, {"v": 0}, now)                      # tutti parati
+        even.tick(now)
+    assert even.winner is None and all(len(m) == config.PENALTY_MAX for m in even.marks.values())
+    idle = duel_game("duel_penalty")
+    assert finish(idle, 100.0) - 100 < config.DUEL_LIMIT and idle.winner is None
+
+
+def cast_at(game, pid, now, green=True):
+    """Aspetta che il cursore sia sul verde (o sul rosso) e tocca."""
+    while True:
+        now += 0.005
+        bar = game.bars[pid]
+        q = (bar["p"] + (now - bar["at"]) * game.speed(bar["n"])) % 2
+        q = q if q < 1 else 2 - q
+        a, b = bar["zone"]
+        if now > bar["at"] + 0.3 and (a < q < b if green else q < a - 0.1 or q > b + 0.1):
+            game.on_input(pid, {"a": "cast", "n": bar["n"], "t": now * 1000}, now + 0.05)
+            return now
+
+
+def test_magic_duel():
+    game, now = duel_game("duel_magic"), 100.0
+    for _ in range(20):
+        if game.until:
+            break
+        now = cast_at(game, 2, now)
+    assert game.lean == -1 and finish(game, now) and game.winner == 2
+    game = duel_game("duel_magic")
+    now = cast_at(game, 1, 100.0, green=False)
+    assert game.lean < 0
+    lean = game.lean
+    game.on_input(1, {"a": "cast", "n": 0, "t": now * 1000}, now + 0.1)      # barra già usata
+    game.on_input(1, {"a": "cast", "n": 1, "t": float("nan")}, now + 1)
+    assert game.lean == lean
+    finish(game, now)
+    assert game.winner == 2
+    idle = duel_game("duel_magic")
+    finish(idle, 100.0)
+    assert idle.winner is None

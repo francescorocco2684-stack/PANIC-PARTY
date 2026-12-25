@@ -2,6 +2,7 @@
 // Ogni create…(canvas, L, A) restituisce { draw(stato), pick(x, y) }: orizzontale per la TV, verticale per il telefono.
 import { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, FUR, head, finish, face, gradient } from './western.js';
 
+export { line, memo, man, put, shade, sign, tag, gauge, button, screen, splash };
 const cache = new Map();
 const memo = (key, w, h, paint) => { if (!cache.has(key)) { if (cache.size > 400) cache.clear(); const [el, c] = surface(w, h); paint(c); finish(c, w, h); cache.set(key, el); } return cache.get(key); };
 const line = (c, k, x1, y1, x2, y2, w) => { const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1)); for (let i = 0; i <= n; i++) R(c, k, x1 + (x2 - x1) * i / n - w / 2, y1 + (y2 - y1) * i / n - w / 2, w, w); };
@@ -10,7 +11,7 @@ const line = (c, k, x1, y1, x2, y2, w) => { const n = Math.ceil(Math.hypot(x2 - 
 // kit: sailor, guard, miner, runner. pose: idle, pull, run, hold, up, out
 function chap(c, a, color, kit, pose, f) {
   const x = 26, b = pose === 'run' ? [0, 2, 0, 2][f] : f % 2, y = 4 + b, l = pose === 'pull' ? -6 - f % 2 : pose === 'run' ? 3 : 0, s = dark(color, .4), hi = light(color, .4), fur = FUR[a][0];
-  const pants = { sailor: '#3b4a7a', guard: '#4a3a5c', miner: '#3f5f9a', runner: s }[kit], boot = kit === 'runner' ? '#fff' : '#5a2d14';
+  const pants = { sailor: '#3b4a7a', guard: '#4a3a5c', miner: '#3f5f9a', runner: s, tux: '#2a2540', keep: '#2a2540', pirate: '#4a3a2a' }[kit] || s, boot = kit === 'runner' || kit === 'keep' ? '#fff' : '#5a2d14';
   if (a === 'gatto' || a === 'volpe' || a === 'leone') { E(c, fur, x - 10 + l / 2, 46 + b, 3, 2); E(c, fur, x - 14 + l / 2, 43 + b, 3, 3); E(c, a === 'gatto' ? fur : a === 'volpe' ? '#fff6ea' : '#8a4517', x - 16 + l / 2, 39 + b, 3, 3); }
   // gambe
   const legs = pose === 'run' ? [[[-9, 56, -2], [8, 58, 2]], [[-3, 60, -1], [3, 60, 1]], [[8, 58, 2], [-9, 56, -2]], [[3, 60, 1], [-3, 60, -1]]][f] : pose === 'pull' ? [[-9, 61, -4], [9, 61, 5]] : [[-4, 61, -4], [4, 61, 4]];
@@ -21,19 +22,25 @@ function chap(c, a, color, kit, pose, f) {
   if (kit === 'miner') { R(c, pants, x - 4 + l, 40 + y, 9, 8); R(c, light(pants, .3), x - 4 + l, 40 + y, 9, 1); R(c, '#ffd34d', x - 3 + l, 41 + y, 1, 1); R(c, '#ffd34d', x + 3 + l, 41 + y, 1, 1); }
   if (kit === 'runner') { R(c, '#fff', x - 2 + l, 38 + y, 7, 6); R(c, INK, x + l, 39 + y, 3, 4); }
   if (kit === 'guard') { R(c, '#4a2611', x - 6, 47 + b, 13, 3); R(c, '#ffd34d', x + 1, 47 + b, 3, 3); P(c, s, [x - 6 + l, 35 + y], [x - 1 + l, 35 + y], [x - 5, 50 + b], [x - 8, 52 + b]); }
+  if (kit === 'tux') { P(c, '#2a2540', [x - 7 + l, 35 + y], [x - 1 + l, 35 + y], [x + 2, 50 + b], [x - 8, 53 + b]); P(c, '#fff', [x - 1 + l, 35 + y], [x + 7 + l, 35 + y], [x + 6, 48 + b], [x + 2, 48 + b]); R(c, color, x + 1 + l, 35 + y, 6, 3); }
+  if (kit === 'wizard') { P(c, dark(color, .35), [x - 7 + l, 36 + y], [x + 8 + l, 36 + y], [x + 13, 60], [x - 13, 60]); P(c, color, [x - 3 + l, 36 + y], [x + 8 + l, 36 + y], [x + 12, 60], [x - 4, 60]); R(c, '#ffd34d', x - 13, 59, 26, 2); R(c, '#ffd34d', x - 6 + l, 47 + b, 14, 2); for (const [q, w] of [[2, 52], [7, 55], [-7, 54]]) R(c, '#ffe9a0', x + q, w, 2, 2); }
+  if (kit === 'pirate') { for (let i = 0; i < 3; i++) R(c, '#fff', x - 6 + l, 38 + y + i * 4, 13, 2); P(c, '#6b3a1b', [x - 7 + l, 35 + y], [x - 2 + l, 35 + y], [x - 3, 50 + b], [x - 8, 50 + b]); R(c, '#ffd34d', x - 1, 47 + b, 4, 3); }
   R(c, hi, x + 5 + l, 37 + y, 1, 8);
   head(c, a, x + 1 + l, 22 + y, pose === 'out' ? 'out' : 'hard');
   const frog = a === 'rana';
   if (kit === 'miner') { const hy = 12 + y - (frog ? 6 : 0); P(c, '#e0a51e', [x - 11 + l, hy], [x - 9 + l, hy - 6], [x - 3 + l, hy - 9], [x + 5 + l, hy - 9], [x + 11 + l, hy - 6], [x + 14 + l, hy]); R(c, '#ffe27a', x - 2 + l, hy - 8, 8, 2); R(c, '#8a5a1e', x - 12 + l, hy, 28, 2); E(c, '#fff6c9', x + 10 + l, hy - 4, 3, 3); }
+  if (kit === 'wizard') { const hx = x + l, hy = 15 + y - (frog ? 7 : 0); P(c, color, [hx - 12, hy], [hx - 6, hy - 9], [hx - 9, hy - 15], [hx - 1, hy - 13], [hx + 7, hy - 8], [hx + 13, hy]); P(c, dark(color, .35), [hx - 12, hy], [hx - 6, hy - 9], [hx - 9, hy - 15], [hx - 5, hy - 12], [hx - 3, hy]); R(c, '#ffd34d', hx - 11, hy - 3, 23, 3); P(c, dark(color, .2), [hx - 18, hy], [hx + 19, hy], [hx + 14, hy + 3], [hx - 14, hy + 3]); R(c, '#ffe9a0', hx + 3, hy - 8, 2, 2); }
+  if (kit === 'pirate' && !frog) { P(c, color, [x - 12 + l, 16 + y], [x - 8 + l, 9 + y], [x + 4 + l, 7 + y], [x + 13 + l, 15 + y]); P(c, dark(color, .3), [x - 12 + l, 14 + y], [x - 20 + l, 12 + y], [x - 17 + l, 20 + y]); for (const q of [-5, 2, 8]) R(c, '#fff', x + q + l, 12 + y, 2, 2); }
   if (kit === 'sailor' && !frog) { R(c, '#fff', x - 11 + l, 13 + y, 23, 3); R(c, color, x - 10 + l, 11 + y, 21, 3); P(c, color, [x - 11 + l, 13 + y], [x - 18 + l, 11 + y + f % 2], [x - 17 + l, 17 + y]); }
   if (kit === 'runner' && !frog) R(c, '#fff', x - 11 + l, 14 + y, 24, 2);
   // braccia
-  const arm = (x1, y1, x2, y2) => { line(c, color, x + x1 + l, y1 + y, x + x2, y2 + y, 4); E(c, fur, x + x2, y2 + y, 3, 3); };
+  const arm = (x1, y1, x2, y2) => { line(c, color, x + x1 + l, y1 + y, x + x2, y2 + y, 4); E(c, kit === 'keep' ? '#fff' : fur, x + x2, y2 + y, kit === 'keep' ? 5 : 3, kit === 'keep' ? 5 : 3); };
   if (pose === 'pull') { arm(-1, 38, 11, 38); arm(4, 38, 17, 38); }
   else if (pose === 'run') { const k = [7, 2, -7, -2][f]; arm(3, 38, 4 + k, 45); }
   else if (pose === 'hold') { arm(-3, 38, 7, 43); arm(5, 38, 16, 42); }
   else if (pose === 'up') { arm(-4, 37, -13, 26 - y % 3); arm(5, 37, 16, 26 - y % 3); }
   else if (pose === 'out') { arm(-4, 38, -10, 45); arm(5, 38, 13, 45); }
+  else if (pose === 'cast') { line(c, '#6b3a1b', x + 18, 34 + y, x + 25, 30 + y, 2); arm(-3, 38, 5, 45); arm(5, 38, 17, 35); R(c, '#fff', x + 25, 29 + y, 3, 3); }
   else arm(4, 38, 9, 46);
 }
 const man = (p, kit, pose, f) => memo([p.animal, p.color, kit, pose, f].join(), 60, 66, c => chap(c, p.animal, p.color, kit, pose, f));

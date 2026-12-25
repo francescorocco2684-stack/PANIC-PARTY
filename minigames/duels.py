@@ -453,4 +453,141 @@ class AirHockey(DuelGame):
         return self.tv_state()
 
 
-DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, Fencing, ColorSequence, TugDuel, TurnMemory)}
+class Penalty(DuelGame):
+    """Uno tira e l'altro para, poi si scambiano. Scelte segrete: 0 sinistra, 1 centro, 2 destra."""
+    id = "duel_penalty"
+    name = "Rigori"
+    summary = "Scegli in segreto sinistra, centro o destra: uno tira, l'altro para."
+    rules = ("Uno tira e l'altro para, poi vi scambiate.",
+             "Scegliete in segreto sul telefono: sinistra, centro o destra.",
+             f"{config.PENALTY_SHOTS} tiri a testa, poi a oltranza.")
+
+    def start(self, now):
+        self.marks = {p: [] for p in self.pids}      # 1 gol, 0 parato
+        self.shooter = self.rng.randrange(2)
+        self._next(now)
+
+    def _next(self, now):
+        self.stage, self.since, self.until = "pick", now, now + config.PENALTY_TIME
+        self.picks = {}
+
+    def handle(self, pid, data, now):
+        side = data.get("v")
+        if self.stage == "pick" and pid not in self.picks and type(side) is int and 0 <= side <= 2:
+            self.acted.add(pid)
+            self.picks[pid] = side
+            self.tick(now)
+
+    def _decided(self):
+        """Il vincitore è già sicuro, oppure si è tirato abbastanza."""
+        a, b = (self.marks[p] for p in self.pids)
+        left_a, left_b = (max(0, config.PENALTY_SHOTS - len(m)) for m in (a, b))
+        if left_a or left_b:
+            return sum(a) > sum(b) + left_b or sum(b) > sum(a) + left_a
+        return len(a) == len(b) and (sum(a) != sum(b) or len(a) >= config.PENALTY_MAX or not self.acted)
+
+    def tick(self, now):
+        if self.done:
+            return
+        if self.stage == "pick" and (len(self.picks) == 2 or now >= self.until):
+            for pid in self.pids:                    # chi non sceglie va a caso
+                self.picks.setdefault(pid, self.rng.randrange(3))
+            pid = self.pids[self.shooter]
+            self.marks[pid].append(int(self.picks[pid] != self.picks[self.other(pid)]))
+            self.stage, self.since, self.until = "shot", now, now + config.PENALTY_SHOW
+        elif self.stage == "shot" and now >= self.until:
+            if self._decided():
+                self.force_end(now)
+            else:
+                self.shooter = 1 - self.shooter
+                self._next(now)
+
+    def force_end(self, now):
+        a, b = self.pids
+        x, y = sum(self.marks[a]), sum(self.marks[b])
+        self.stage = "over"
+        self.finish(None if x == y or not self.acted else a if x > y else b)
+
+    def tv_state(self):
+        shot = self.stage == "shot"
+        return {"pids": self.pids, "stage": self.stage, "since": ms(self.since), "shooter": self.shooter,
+                "marks": self.marks, "picks": self.picks if shot else {}, "chosen": sorted(self.picks),
+                "deadline": ms(self.until) if self.stage == "pick" else 0, "winner": self.winner,
+                "length": config.PENALTY_TIME * 1000}
+
+    def phone_state(self, pid):
+        return {**self.tv_state(), "mine": self.picks.get(pid)}
+
+
+class Magic(DuelGame):
+    """Due raggi che si spingono. Ognuno ha la sua barra: il cursore va avanti e indietro e si calcola
+    dall'istante dell'ultimo tocco, così telefono e server lo vedono nello stesso punto."""
+    id = "duel_magic"
+    name = "Duello di magia"
+    summary = "Tocca quando il cursore è sul verde: il tuo raggio spinge più forte."
+    rules = ("Sul VOSTRO telefono un cursore va avanti e indietro, sempre più veloce.",
+             "Toccate quando è sul verde: il raggio spinge forte. Sul giallo spinge poco, sul rosso perdete terreno.",
+             "Vince chi spinge le scintille fino all'avversario.")
+
+    def start(self, now):
+        self.lean = 0.0             # da -1 a 1: più è alto, più vince il primo
+        self.end, self.until, self.leader = now + config.MAGIC_TIME, 0, None
+        self.bars = {p: {"n": 0, "p": self.rng.uniform(0, 2), "at": now, "zone": self._zone(0), "v": 0}
+                     for p in self.pids}
+
+    def _zone(self, n):
+        width = max(0.11, 0.2 - n * 0.006)
+        a = self.rng.uniform(0.08, 0.92 - width)
+        return [round(a, 3), round(a + width, 3)]
+
+    @staticmethod
+    def speed(n):
+        return config.MAGIC_SPEED + n * config.MAGIC_FASTER
+
+    def handle(self, pid, data, now):
+        """`t`: quando il dito ha toccato; `n`: quale barra vedeva."""
+        t, bar = data.get("t"), self.bars[pid]
+        if data.get("a") != "cast" or self.until or type(t) not in (int, float) or t != t or data.get("n") != bar["n"]:
+            return
+        when = max(now - config.MAGIC_LAG, min(now, t / 1000))
+        if when < bar["at"] + (config.MAGIC_GAP if bar["n"] else 0):
+            return
+        self.acted.add(pid)
+        phase = (bar["p"] + (when - bar["at"]) * self.speed(bar["n"])) % 2
+        cursor, (a, b), margin = phase if phase < 1 else 2 - phase, bar["zone"], config.MAGIC_MARGIN
+        v = 2 if a <= cursor <= b else 1 if a - margin <= cursor <= b + margin else 0
+        n = bar["n"] + 1
+        self.bars[pid] = {"n": n, "p": round(phase, 4), "at": when, "zone": self._zone(n) if v else bar["zone"], "v": v}
+        push = config.MAGIC_PUSH[v] * (1 if pid == self.pids[0] else -1)
+        self.lean = round(max(-1.0, min(1.0, self.lean + push)), 3)
+        if abs(self.lean) >= 1:
+            self._over(now)
+
+    def _over(self, now):
+        self.leader = None if abs(self.lean) < config.MAGIC_EVEN else self.pids[0] if self.lean > 0 else self.pids[1]
+        self.until = now + config.MAGIC_SHOW
+
+    def tick(self, now):
+        if self.done:
+            return
+        if not self.until:
+            if now >= self.end:
+                self._over(now)
+        elif now >= self.until:
+            self.finish(self.leader)
+
+    def force_end(self, now):
+        if not self.until:
+            self._over(now)
+        self.finish(self.leader)
+
+    def tv_state(self):
+        return {"pids": self.pids, "lean": self.lean, "over": bool(self.until), "leader": self.leader,
+                "deadline": ms(self.end), "length": config.MAGIC_TIME * 1000}
+
+    def phone_state(self, pid):
+        bar = self.bars.get(pid)
+        return {**self.tv_state(), "bar": bar and {**bar, "at": ms(bar["at"]), "speed": self.speed(bar["n"])}}
+
+
+DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, Fencing, ColorSequence, TugDuel, TurnMemory, Penalty, Magic)}

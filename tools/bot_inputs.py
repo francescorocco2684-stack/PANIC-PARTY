@@ -251,6 +251,72 @@ def duel_fencing(data, bot, memory, rng):
     return [{"v": rng.choice(("high", "low", "parry"))}]
 
 
+def orchestra(data, bot, memory, rng):
+    # senza orologio del server: lo ricava da quando ha visto il primo stato
+    memory.setdefault("seen", time.monotonic())
+    now = (time.monotonic() - memory["seen"]) * bot.speed - 3.4
+    out = []
+    for i, n in enumerate(data["song"]):
+        if i >= memory.get("next", 0) and now >= n["at"]:
+            memory["next"] = i + 1
+            if rng.random() < 0.8:
+                out.append({"a": "tap", "lane": n["lane"], "t": data["begin"] + (n["at"] + rng.uniform(-.15, .1)) * 1000})
+    return out if not data["over"] else []
+
+
+def impostor(data, bot, memory, rng):
+    if rng.random() > 0.05:
+        return []
+    if data["stage"] == "write" and data["clue"] is None:
+        return [{"a": "clue", "text": rng.choice(("grande", "estate", "mi piace", "in casa", "rumoroso", "colorato", "due volte", "morbido"))}]
+    if data["stage"] == "vote" and data["mine"] is None:
+        return [{"a": "vote", "pid": rng.choice([p for p in data["pids"] if p != bot.pid])}]
+    return []
+
+
+def statues(data, bot, memory, rng):
+    key = data["since"]
+    if data["over"] or memory.get("mode") == key:
+        return []
+    if memory.setdefault("wake", (key, time.monotonic() + rng.uniform(.05, .55) / bot.speed))[0] != key:
+        memory["wake"] = (key, time.monotonic() + rng.uniform(.05, .55) / bot.speed)
+    if time.monotonic() < memory["wake"][1]:
+        return []
+    memory["mode"] = key
+    return [{"a": "hold", "on": data["mode"] == "count"}]
+
+
+def intruder(data, bot, memory, rng):
+    if data["shown"] or data["found"] or rng.random() > 0.01 * bot.speed:
+        return []
+    return [{"a": "pick", "r": data["round"], "i": rng.randrange(len(data["crowd"]))}]
+
+
+def duel_penalty(data, bot, memory, rng):
+    if data["stage"] != "pick" or data["mine"] is not None or rng.random() > 0.05:
+        return []
+    return [{"v": rng.randrange(3)}]
+
+
+def duel_magic(data, bot, memory, rng):
+    bar = data["bar"]
+    if data["over"]:
+        return []
+    if memory.get("bar") != bar["n"]:
+        memory.update(bar=bar["n"], seen=time.monotonic(), wait=rng.uniform(.4, 1.6))
+        a, b = bar["zone"]
+        aim = (a + b) / 2 + rng.uniform(-.12, .12)      # il primo passaggio buono dopo una breve attesa
+        memory["hit"] = min(h for h in ((q - bar["p"]) / bar["speed"] + k * 2 / bar["speed"]
+                                        for q in (aim, 2 - aim) for k in range(9)) if h > memory["wait"])
+    passed = (time.monotonic() - memory["seen"]) * bot.speed
+    if passed < memory["hit"] or memory.get("cast") == bar["n"]:
+        return []
+    memory["cast"] = bar["n"]
+    return [{"a": "cast", "n": bar["n"], "t": bar["at"] + memory["hit"] * 1000}]
+
+
+HANDLERS.update(orchestra=orchestra, impostor=impostor, statues=statues, intruder=intruder,
+                duel_penalty=duel_penalty, duel_magic=duel_magic)
 HANDLERS.update(sumo=sumo, tower=tower, lonely=lonely, photo=photo, duel_fencing=duel_fencing)
 
 

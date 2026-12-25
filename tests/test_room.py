@@ -376,3 +376,81 @@ def test_host_can_skip_a_turn_during_the_revenge():
     match.skip_turn(b.pid)
     advance(clock, match, lambda: not match.revenge)
     assert match.phase == "turn" and game.phase == "minigame"           # con due giocatori il giro è finito
+
+
+# --- scommesse di chi guarda un duello ---
+def duel_with_spectators():
+    room, clock = make_room()
+    conns = [join(room, *who) for who in (("Ada", "gatto", "#e6394a"), ("Bea", "cane", "#1d8fe1"),
+                                          ("Ciro", "volpe", "#2fb344"), ("Dora", "panda", "#f5b700"))]
+    room.receive(conns[0], {"t": "start"})
+    match, game = room.match, room.match.game
+    clock.t += 30
+    a = next(c for c in conns if c.pid == game.current)
+    b, c, d = [x for x in conns if x is not a]
+    for state in game.players.values():
+        state.coins = 6
+    game.step, game.choices = "duel", [b.pid]
+    match.duel_left = ["duel_pong"]
+    room.receive(a, {"t": "act", "a": "duel", "target": b.pid})
+    return room, clock, match, a, b, c, d
+
+
+def end_duel(match, clock, winner):
+    clock.t += config.COUNTDOWN + config.BET_TIME
+    match.tick()
+    match.tick()
+    assert match.duel_stage == "play"
+    match.duel.finish(winner)
+    match.tick()
+    clock.t += config.DUEL_REVEAL
+    match.tick()
+    assert match.duel is None
+
+
+@pytest.mark.parametrize("result, change", [("a", {"c": 2, "d": -1}), ("b", {"c": -2, "d": 1}), (None, {"c": 0, "d": 0})])
+def test_bets_are_paid_when_the_duel_ends(result, change):
+    room, clock, match, a, b, c, d = duel_with_spectators()
+    players = match.game.players
+    assert match.view(c)["duel"]["bet"] == (None, 0) and "bet" not in match.view(a)["duel"]
+    for msg in ({"on": a.pid, "coins": 3}, {"on": c.pid, "coins": 1}, {"on": a.pid, "coins": True}, {"on": None}, {"on": a.pid, "coins": -1}):
+        room.receive(c, {"t": "bet", **msg})
+    room.receive(a, {"t": "bet", "on": a.pid, "coins": 1})
+    assert match.bets == {}
+    room.receive(c, {"t": "bet", "on": b.pid, "coins": 1})
+    room.receive(c, {"t": "bet", "on": a.pid, "coins": 2})           # si può cambiare idea
+    room.receive(d, {"t": "bet", "on": b.pid, "coins": 1})
+    room.receive(a, {"t": "ready"})
+    room.receive(b, {"t": "ready"})
+    assert match.duel_countdown                                       # hanno puntato tutti: si parte subito
+    end_duel(match, clock, {"a": a.pid, "b": b.pid, None: None}[result])
+    assert players[c.pid].coins == 6 + change["c"] and players[d.pid].coins == 6 + change["d"]
+    assert match.bets == {}
+
+
+def test_ready_duelists_wait_a_moment_for_the_bets():
+    room, clock, match, a, b, c, d = duel_with_spectators()
+    room.receive(a, {"t": "ready"})
+    room.receive(b, {"t": "ready"})
+    assert not match.duel_countdown
+    clock.t += config.BET_TIME - config.COUNTDOWN
+    match.tick()
+    assert match.duel_countdown
+    clock.t += config.COUNTDOWN
+    match.tick()
+    assert match.duel_stage == "play"
+    room.receive(c, {"t": "bet", "on": a.pid, "coins": 1})            # troppo tardi
+    assert match.bets == {}
+
+
+def test_who_has_no_coins_cannot_bet_and_who_leaves_loses_nothing():
+    room, clock, match, a, b, c, d = duel_with_spectators()
+    match.game.players[d.pid].coins = 0
+    assert "bet" not in match.view(d)["duel"]
+    room.receive(d, {"t": "bet", "on": a.pid, "coins": 1})
+    room.receive(c, {"t": "bet", "on": a.pid, "coins": 2})
+    match.remove_player(c.pid)
+    assert match.bets == {}
+    room.receive(a, {"t": "ready"})
+    room.receive(b, {"t": "ready"})
+    end_duel(match, clock, a.pid)

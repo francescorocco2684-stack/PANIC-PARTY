@@ -50,6 +50,7 @@ class Match:
         self.duel_gone = None       # da quando manca uno dei due
         self.duel_draw = False      # finito pari perché uno si è scollegato
         self.duel_count = 0
+        self.bets = {}              # pid -> (su chi, monete): solo chi guarda
         self.duel_left = []         # duelli non ancora usciti
         self.mg_class = self.mg = None
         self.mg_started = 0.0
@@ -198,8 +199,9 @@ class Match:
             self._check_ready()
         elif kind == "ready" and self.duel and pid in self.duel.pids and self.duel_stage == "ready":
             self.duel_ready.add(pid)
-            if len(self.duel_ready) == 2 and not self.duel_countdown:
-                self.duel_countdown = now + config.COUNTDOWN
+            self._check_duel_ready(now)
+        elif kind == "bet":
+            self._bet(pid, msg, now)
         elif kind == "mg":
             data = msg.get("d")
             if self.phase == "minigame":
@@ -270,6 +272,7 @@ class Match:
         if self.revenge:
             self.revenge["lost"].pop(pid, None)
             self.revenge["taps"].pop(pid, None)
+        self.bets.pop(pid, None)
         if self.mg:
             self.mg.remove_player(pid, now)
         if self.duel and (pid in self.duel.pids or self.game.step != "dueling"):
@@ -339,8 +342,37 @@ class Match:
             self.duel.set_connected(pid, self.connected(pid), self.now())
         self.duel_stage, self.duel_ready, self.duel_begun = "ready", set(), False
         self.duel_count += 1
+        self.bets, self.bets_until = {}, self.now() + config.BET_TIME
         self.duel_countdown, self.duel_gone, self.duel_draw = 0.0, None, False
         self.duel_until = self.now() + config.DUEL_READY_TIMEOUT
+
+    def _bettors(self):
+        """Chi guarda il duello e ha almeno una moneta."""
+        return [p for p, s in self.game.players.items() if p not in self.duel.pids and s.coins > 0]
+
+    def _bet(self, pid, msg, now):
+        on, coins = msg.get("on"), msg.get("coins")
+        if self.phase != "turn" or self.revenge or not self.duel or self.duel_stage != "ready" or pid in self.duel.pids \
+                or on not in self.duel.pids or type(on) is not int or type(coins) is not int \
+                or not 1 <= coins <= min(config.BET_MAX, self.game.players[pid].coins):
+            return
+        self.bets[pid] = (on, coins)
+        self._check_duel_ready(now)
+
+    def _check_duel_ready(self, now):
+        """Con gli sfidanti pronti si parte, ma chi guarda deve avere avuto il tempo di puntare."""
+        if len(self.duel_ready) == 2 and not self.duel_countdown and (
+                now >= self.bets_until - config.COUNTDOWN
+                or all(p in self.bets for p in self._bettors() if self.connected(p))):
+            self.duel_countdown = now + config.COUNTDOWN
+
+    def _settle_bets(self, winner):
+        """Chi indovina guadagna quanto ha puntato, chi sbaglia lo perde; con un pari non cambia niente."""
+        bets, self.bets = self.bets, {}
+        if winner is None:
+            return
+        for pid, (on, coins) in bets.items():
+            self.game.add_coins(self.game.players[pid], coins if on == winner else -coins, "bet")
 
     def _tick_duel(self, now):
         duel, game = self.duel, self.game
@@ -354,6 +386,7 @@ class Match:
                 self.duel_stage, self.duel_until = "done", now + config.DUEL_REVEAL
                 return
         if self.duel_stage == "ready":
+            self._check_duel_ready(now)
             if not self.duel_countdown and now >= self.duel_until:
                 self.duel_countdown = now + config.COUNTDOWN
             elif self.duel_countdown and now >= self.duel_countdown:
@@ -367,6 +400,7 @@ class Match:
                 self.duel_stage, self.duel_until = "done", now + config.DUEL_REVEAL
         elif now >= self.duel_until:
             winner, self.duel = None if self.duel_draw else duel.winner, None
+            self._settle_bets(winner)
             game.resolve_duel(winner)
             self.busy_until = now
             self._after()
@@ -380,6 +414,8 @@ class Match:
         if stage == "done":
             view["winner"] = None if self.duel_draw else duel.winner
             view["left"] = self.duel_draw       # pari perché uno si è scollegato
+        if conn.role == "phone" and (conn.pid in self.bets or conn.pid in self._bettors()):
+            view["bet"] = self.bets.get(conn.pid, (None, 0))
         if self.duel_begun:
             view["data"] = duel.tv_state() if conn.role == "tv" else duel.phone_state(conn.pid)
         return view

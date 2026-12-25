@@ -283,3 +283,48 @@ LONELY_REVEAL = 9
 PHOTO_QUESTIONS = 3
 PHOTO_TIME = 15
 PHOTO_REVEAL = 7
+
+ORCHESTRA_LEAD = 3.4         # prima della prima nota
+ORCHESTRA_WINDOW = 0.22      # quanto si può sbagliare di tempo
+ORCHESTRA_PERFECT = 0.09
+ORCHESTRA_LAG = 0.6          # ritardo di rete massimo accettato
+ORCHESTRA_SHOW = 4.5
+
+IMPOSTOR_WRITE = 30
+IMPOSTOR_VOTE = 20
+IMPOSTOR_SHOW = 9
+IMPOSTOR_CLUE = 13           # lettere di un indizio: deve stare nel fumetto
+
+STATUES_TIME = 50
+STATUES_RUN = 11             # secondi di corsa per arrivare in fondo
+STATUES_COUNT = (1.5, 3.8)   # quanto conta la strega
+STATUES_LOOK = (1.3, 2.2)
+STATUES_GRACE = 0.5          # per togliere il dito, rete compresa
+STATUES_BACK = 0.3           # pista persa da chi viene beccato
+STATUES_STUN = 0.9
+STATUES_SHOW = 4
+
+INTRUDER_ROUNDS = 3
+INTRUDER_CROWD = 20          # 5 colonne per 4 file, come in web/js/newgames.js
+INTRUDER_TIME = 16
+INTRUDER_STOP = 2            # chi sbaglia aspetta
+INTRUDER_SHOW = 3.5
+
+PENALTY_SHOTS = 3
+PENALTY_MAX = 6              # tiri a testa, poi è pari
+PENALTY_TIME = 6
+PENALTY_SHOW = 2.9
+
+MAGIC_TIME = 35
+MAGIC_PUSH = (-0.07, 0.06, 0.16)      # rosso, giallo, verde
+MAGIC_MARGIN = 0.09          # larghezza del giallo
+MAGIC_SPEED = 0.95           # corse della barra al secondo
+MAGIC_FASTER = 0.025         # in più a ogni tocco
+MAGIC_GAP = 0.2
+MAGIC_LAG = 0.6
+MAGIC_EVEN = 0.04
+MAGIC_SHOW = 1.8
+
+# --- Scommesse di chi guarda un duello ---------------------------------------
+BET_MAX = 2
+BET_TIME = 8                 # tempo minimo per puntare, anche se gli sfidanti sono già pronti
