@@ -78,7 +78,16 @@ export default function boardScreen(root, api) {
       case 'move': {
         const d = disp.get(e.pid);
         let hop = -1;
+        // chi è maledetto torna indietro da una strada chiusa: il cancello si alza e ricade
+        const cross = gate ? e.path.findIndex((sq, i) => sq === gate[1] && e.path[i + 1] === gate[0]) : -1;
+        if (cross >= 0) say(`Il cancello si alza per ${name(e.pid)}`, 'sq_gate');
+        let shut = false;
         return { dur: (e.path.length - 1) * data.stepTime + .2, run(t) {
+          if (cross >= 0) {
+            const away = t / data.stepTime - cross - .5;
+            drop = Math.max(0, Math.min(1, Math.abs(away) * 1.8 - .75));
+            if (away > .8 && !shut) { shut = true; sfx.gate(); }
+          }
           if (!d) return;
           const f = Math.min(e.path.length - 1, t / data.stepTime), i = Math.min(e.path.length - 2, Math.floor(f)), k = f - i;
           const a = at(e.path[i]), b = at(e.path[i + 1]);
