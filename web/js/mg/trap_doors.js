@@ -1,72 +1,26 @@
-import { h, set, fill, keyed } from '../dom.js';
-import { icon } from '../icons.js';
-import { INK, COLORS, drawIcon, timerBar, chip, box, label, finger, drawAnimal } from './kit.js';
-import { avatar } from '../animals.js';
+// Porte trappola nei sotterranei: la scena sta in ../pixelgames.js.
+import { createDoors } from '../pixelgames.js';
+import { pixelStage, pixelDemo, sec, cast, SAMPLE, calmNow } from './pixel.js';
+import { sounds, cl } from './scene.js';
 
-function door(c, x, y, w, h_, i, open, trapped) {
-  box(c, x, y, w, h_, open ? '#23145f' : COLORS[i], 16);
-  if (!open) {
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(x + w * .8, y + h_ * .55, w * .06, 0, 7); c.fill();
-    label(c, String(i + 1), x + w / 2, y + h_ * .3, w * .35, INK);
-  } else drawIcon(c, trapped ? 'boom' : 'sparkle', x + w / 2, y + h_ / 2, w * .6);
-}
+const TIME = 7000, opening = age => cl((age - .7) / .6);
+const left = (d, api) => d.deadline ? cl((d.deadline - api.now()) / TIME) : 0;
+// quando si aprono: comincia la scena, e il risultato si scopre dopo 1,4 s
+function opener(on) { let key = '', at = 0, timer = 0; return { age: () => sec() - at, see(d) { const k = d.stage + d.round; if (k === key) return; key = k; if (d.stage === 'reveal') { at = sec(); on('open'); clearTimeout(timer); timer = setTimeout(() => on('result'), 1400); } }, stop: () => clearTimeout(timer) }; }
 
 export default {
-  demo(c, t) {
-    const k = t % 4, open = k > 2.4;
-    [0, 1, 2].forEach(i => door(c, 150 + i * 220, 60, 160, 240, i, open, i === 1));
-    drawAnimal(c, 'gatto', 230, 350, 80, '#e6394a');
-    drawAnimal(c, 'rana', 450, open ? 350 + Math.min(200, (k - 2.4) * 250) : 350, 80, '#2fb344');
-    drawAnimal(c, 'volpe', 670, 350, 80, '#f5b700');
-    if (!open) finger(c, 230, 260, k > 1 && k < 1.4);
-  },
+  demo: pixelDemo(createDoors, t => { const k = t % 6, shown = k > 2.2; return { doors: 3, traps: [1], open: shown ? opening(k - 2.2) : 0, round: 1, shown, age: k - 2.2, left: 1 - k / 6, players: SAMPLE.map((p, i) => ({ ...p, pick: k > .5 + i * .3 ? [0, 1, 2, 0][i] : null, gone: false })) }; }),
   tv(root, api) {
-    const head = h('h2');
-    const canvas = h('canvas', { width: 1800, height: 700 });
-    const chips = h('div', { class: 'chips' });
-    root.append(head, canvas, chips);
-    const c = canvas.getContext('2d');
-    return {
-      update(d, { players }) {
-        const reveal = d.stage === 'reveal';
-        set(head, reveal ? 'Si aprono le porte…' : `Turno ${d.round}: scegliete una porta!`);
-        c.clearRect(0, 0, 1800, 700);
-        const w = 270, gap = 110, x0 = 900 - (d.doors * w + (d.doors - 1) * gap) / 2;
-        for (let i = 0; i < d.doors; i++) {
-          const x = x0 + i * (w + gap);
-          door(c, x, 30, w, 420, i, reveal, d.traps.includes(i));
-          const inside = Object.entries(d.picks).filter(([, door_]) => door_ === i).map(([id]) => players.get(+id)).filter(Boolean);
-          inside.forEach((p, n) => drawAnimal(c, p.animal, x + 55 + (n % 3) * 80, 530 + Math.floor(n / 3) * 90, 80, p.color));
-        }
-        fill(chips, d.pids.map(id => {
-          const p = players.get(id);
-          if (!p) return null;
-          const alive = d.alive.includes(id);
-          return chip(p, p.name + (!alive ? ' ✖' : !reveal && d.picked.includes(id) ? ' ✔' : ''), alive ? '' : 'out', 50);
-        }));
-      },
-      destroy() {},
-    };
+    const play = sounds(); let d = null, players = null;
+    const time = opener(k => { if (k === 'open') play('clang'); else if (d?.justFell.length) { play('boom'); play('fall'); } else play('ding'); });
+    const view = pixelStage(root, createDoors, t => { if (!d) return null; const shown = d.stage === 'reveal', age = shown ? time.age() : 0; return { t, calm: calmNow, doors: d.doors, traps: d.traps, shown, age, open: shown ? opening(age) : 0, round: d.round, left: left(d, api), players: d.pids.map(id => ({ ...cast(players.get(id)), gone: !d.alive.includes(id) && !d.justFell.includes(id), pick: shown ? d.picks[id] ?? null : d.picked.includes(id) ? 0 : null })) }; });
+    return { update(data, ctx) { if (d && data.stage === 'choose' && data.picked.length > d.picked.length) play('confirm'); d = data; players = ctx.players; time.see(d); }, destroy() { time.stop(); view.destroy(); } };
   },
   phone(root, api) {
-    const bar = timerBar(api), head = h('h2'), body = h('div', { class: 'grow' });
-    root.append(bar.el, head, body);
-    const changed = keyed();
-    return {
-      update(d) {
-        if (d.deadline) bar.set(d.deadline);
-        bar.el.style.visibility = d.deadline ? 'visible' : 'hidden';
-        changed([d.stage, d.round, d.mine, d.isOut, d.traps], () => {
-          if (d.isOut) { set(head, 'Sei caduto in trappola!'); fill(body, icon('boom', 150)); return; }
-          if (d.stage === 'reveal') { set(head, 'Salvo!'); fill(body, icon('sparkle', 150)); return; }
-          set(head, 'Quale porta?');
-          fill(body, h('div', { class: 'opts two' }, Array.from({ length: d.doors }, (_, i) => h('button', {
-            class: 'door', style: `background:${COLORS[i]};color:#0b2f2a;--edge:rgba(35,20,95,.6);border-radius:32px;min-height:130px;font-size:48px;${d.mine === i ? 'outline:8px solid #fff' : d.mine !== null && d.mine !== undefined ? 'opacity:.45' : ''}`,
-            onclick: () => api.send({ a: 'pick', door: i }),
-          }, i + 1))), h('p', { class: 'muted' }, 'Puoi cambiare idea finché non si aprono.'));
-        });
-      },
-      destroy: () => bar.stop(),
-    };
+    let d = null, me = null, fell = 0;
+    const time = opener(k => { if (k === 'result' && d) api.vibrate(d.isOut ? [250, 80, 250] : 50); });
+    const view = pixelStage(root, createDoors, t => { if (!d) return null; const shown = d.stage === 'reveal', age = shown ? time.age() : 0; return { t, calm: calmNow, doors: d.doors, traps: d.traps, shown, age, open: shown ? opening(age) : 0, round: d.round, left: left(d, api), me: 0, players: [{ ...cast(me), pick: d.mine ?? null, gone: d.isOut && fell !== d.round }] }; });
+    view.el.addEventListener('pointerdown', e => { e.preventDefault(); const door = d && d.stage === 'choose' && !d.isOut ? view.pick(e) : null; if (door !== null) { api.vibrate(15); api.send({ a: 'pick', door }); } });
+    return { update(data, ctx) { if (data.isOut && d && !d.isOut) fell = data.round; d = data; me = ctx.players.get(ctx.you); time.see(d); }, destroy() { time.stop(); view.destroy(); } };
   },
 };

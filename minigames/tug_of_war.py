@@ -21,9 +21,10 @@ class TugOfWar(Minigame):
         self.team = {p: i % 2 for i, p in enumerate(shuffled)}
         self.taps = {p: 0 for p in self.pids}
         self.limiter = TapLimiter()
+        self.until, self.won = 0.0, None        # fine della scena finale, squadra che ha vinto
 
     def handle(self, pid, data, now):
-        if data.get("a") == "tap" and now <= self.end and self.limiter.allow(pid, now):
+        if data.get("a") == "tap" and not self.until and now <= self.end and self.limiter.allow(pid, now):
             self.acted.add(pid)
             self.taps[pid] += 1
 
@@ -36,10 +37,15 @@ class TugOfWar(Minigame):
         return self._average(0) - self._average(1)
 
     def tick(self, now):
-        if now >= self.end or abs(self.pull()) >= self.win_diff:
-            self.done = True
+        if self.until:
+            self.done = now >= self.until
+        elif now >= self.end or abs(self.pull()) >= self.win_diff:
+            self.won = self._winner()
+            self.until = now + config.TUG_SHOW
 
     def _winner(self):
+        if self.until:
+            return self.won
         pull = self.pull()
         return None if abs(pull) < 1e-9 else 0 if pull > 0 else 1
 
@@ -53,10 +59,12 @@ class TugOfWar(Minigame):
             "vince" if self.team[pid] == winner else "perde"
         return f"{result}, {self.taps[pid]} tocchi"
 
+    def _shared(self):
+        return {"deadline": 0 if self.until else ms(self.end), "length": ms(self.duration), "pull": round(self.pull(), 2),
+                "goal": self.win_diff, "over": bool(self.until), "win": self.won}
+
     def tv_state(self):
-        return {"deadline": ms(self.end), "pull": round(self.pull(), 2),
-                "goal": self.win_diff, "teams": self.team, "taps": self.taps}
+        return {**self._shared(), "teams": self.team, "taps": self.taps}
 
     def phone_state(self, pid):
-        return {"deadline": ms(self.end), "team": self.team.get(pid),
-                "taps": self.taps.get(pid, 0)}
+        return {**self._shared(), "team": self.team.get(pid), "taps": self.taps.get(pid, 0)}

@@ -1,58 +1,36 @@
-import { h, set, fill, keyed } from '../dom.js';
-import { timerBar, pad, drawIcon, drawAnimal, label, box, finger, DEMO } from './kit.js';
+// Tiro alla fune fra due navi, a squadre o in duello: la scena sta in ../pixelgames.js.
+import { createTug } from '../pixelgames.js';
+import { pixelStage, pixelDemo, sec, cast, SAMPLE, calmNow } from './pixel.js';
+import { sounds, cl } from './scene.js';
 
-const TEAM = [{ name: 'Squadra rossa', color: '#ff8a7d', edge: '#b53a30' }, { name: 'Squadra blu', color: '#6cc4ff', edge: '#1f7abb' }];
-
-// `shift` va da -1 (vince la sinistra, squadra 0) a 1
-function rope(c, W, y, shift, left, right, size) {
-  const mid = W / 2 + shift * W * .22;
-  c.strokeStyle = '#e7d3a3'; c.lineWidth = size * .14; c.beginPath(); c.moveTo(W * .04, y); c.lineTo(W * .96, y); c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 6; c.setLineDash([14, 14]); c.beginPath(); c.moveTo(W / 2, y - size * 1.2); c.lineTo(W / 2, y + size * 1.2); c.stroke(); c.setLineDash([]);
-  drawIcon(c, 'bow', mid, y, size);
-  [left, right].forEach((team, side) => team.forEach((p, i) => {
-    const col = Math.floor(i / 2), row = team.length > 1 ? i % 2 : .5;
-    const x = mid + (side ? 1 : -1) * (size * 1.3 + col * size * 1.15), dy = (row - .5) * size * 1.3;
-    drawAnimal(c, p.animal, x, y + dy, size, p.color);
-    // nella fila alta il nome sta sopra, altrimenti finisce sulla corda
-    if (p.name) label(c, p.name, x, y + dy + size * (row === 0 ? -.68 : .72), size * .24);
-  }));
-}
+// la fune si muove dolcemente anche se lo stato arriva a scatti
+function smooth() { let k = 0; return (d, dt) => k += (cl(d.pull / d.goal, -1, 1) - k) * Math.min(1, dt * 9); }
+const left = (d, api) => d.deadline ? cl((d.deadline - api.now()) / d.length) : 0;
 
 export default {
-  demo(c, t) {
-    const [a, b, d, e] = DEMO.map(([animal, color]) => ({ animal, color }));
-    rope(c, 900, 210, Math.sin(t * 1.7) * .4, [a, b], [d, e], 80);
-    label(c, 'Tira più forte!', 450, 370, 36);
-  },
-  tv(root) {
-    const names = h('div', { style: 'display:flex;justify-content:space-between;width:1700px' }, TEAM.map(t => h('h2', { style: `color:${t.color}` }, t.name)));
-    const canvas = h('canvas', { width: 1800, height: 700 });
-    root.append(names, canvas);
-    const c = canvas.getContext('2d');
+  demo: pixelDemo(createTug, t => ({ teams: [[0, 2], [1, 3]].map(q => q.map(i => ({ ...SAMPLE[i], taps: Math.floor(t * (5 + i * .3)) % 90 }))), pull: Math.sin(t * 1.1) * .6, over: null, win: null, left: 1 - t / 25 % 1 })),
+  tv(root, api) {
+    const play = sounds(), pull = smooth();
+    let d = null, players = null, overAt = 0, total = 0, at = 0;
+    const view = pixelStage(root, createTug, (t, dt) => d && ({ t, calm: calmNow, left: left(d, api), pull: pull(d, dt), over: d.over ? t - overAt : null, win: d.win, teams: [0, 1].map(s => Object.keys(d.teams).filter(id => d.teams[id] === s).map(id => ({ ...cast(players.get(+id)), taps: d.taps[id] }))) }));
     return {
-      update(d, { players }) {
-        c.clearRect(0, 0, 1800, 700);
-        const sides = [0, 1].map(s => Object.keys(d.teams).filter(id => d.teams[id] === s).map(id => players.get(+id)).filter(Boolean));
-        rope(c, 1800, 330, -Math.max(-1, Math.min(1, d.pull / d.goal)), sides[0], sides[1], 130);
+      update(data, ctx) {
+        const n = Object.values(data.taps).reduce((a, b) => a + b, 0);
+        if (n > total && sec() - at > .12) { at = sec(); play('tick'); } total = n;
+        if (data.over && !d?.over) { overAt = sec(); if (data.win !== null) { setTimeout(() => play('splash'), 900); setTimeout(() => play('fanfare'), 1300); } }
+        d = data; players = ctx.players;
       },
-      destroy() {},
+      destroy: view.destroy,
     };
   },
   phone(root, api) {
-    const bar = timerBar(api), head = h('h2'), count = h('div', { class: 'huge' });
-    const button = pad('TIRA!', () => { api.send({ a: 'tap' }); api.vibrate(8); });
-    root.append(bar.el, head, count, button);
+    const pull = smooth();
+    let d = null, me = null, overAt = 0, hit = -9;
+    const view = pixelStage(root, createTug, (t, dt) => { if (!d) return null; const p = { ...cast(me), taps: d.taps }; return { t, calm: calmNow, left: left(d, api), pull: pull(d, dt), over: d.over ? t - overAt : null, win: d.win, teams: d.team ? [[], [p]] : [[p], []], me: 0, down: t - hit < .09 }; });
+    view.el.addEventListener('pointerdown', e => { e.preventDefault(); if (!d || d.over || !view.pick(e)) return; hit = sec(); api.send({ a: 'tap' }); api.vibrate(8); });
     return {
-      update(d) {
-        bar.set(d.deadline);
-        const team = TEAM[d.team] || TEAM[0];
-        set(head, team.name);
-        head.style.color = team.color;
-        button.style.background = team.color;
-        button.style.setProperty('--edge', team.edge);
-        set(count, `${d.taps} tocchi`);
-      },
-      destroy: () => bar.stop(),
+      update(data, ctx) { if (data.over && !d?.over) { overAt = sec(); if (data.win !== null) api.vibrate(data.win === data.team ? [60, 40, 120] : 300); } d = data; me = ctx.players.get(ctx.you); },
+      destroy: view.destroy,
     };
   },
 };

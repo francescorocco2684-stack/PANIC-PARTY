@@ -17,6 +17,7 @@ class HotPotato(Minigame):
         self.blasts = 0
         self.last_blast = None
         self.holder = None
+        self.until = 0.0            # fine della festa di chi si è salvato
         self._new_bomb(now)
 
     def _alive(self):
@@ -61,15 +62,21 @@ class HotPotato(Minigame):
             if type(target) is int and target != pid and target in self._alive():
                 self._give(target)
 
+    def _celebrate(self, now):
+        self.holder, self.pause = None, 0.0
+        self.until = now + config.POTATO_SHOW
+
     def tick(self, now):
         if self.done:
             return
-        if now >= self.limit:
-            self.done = True
+        if self.until:
+            self.done = now >= self.until
+        elif now >= self.limit:
+            self._celebrate(now)
         elif self.pause:
             if now >= self.pause:
                 if len(self._alive()) <= 1:
-                    self.done = True
+                    self._celebrate(now)
                 else:
                     self._new_bomb(now)
         elif not self.fuse:
@@ -86,7 +93,7 @@ class HotPotato(Minigame):
         if pid in self.order:
             self.order.remove(pid)
         super().remove_player(pid, now)
-        if had_bomb and not self.done:
+        if had_bomb and not self.done and not self.until:
             self._new_bomb(now)
 
     def inactive(self):
@@ -101,11 +108,13 @@ class HotPotato(Minigame):
 
     def tv_state(self):
         return {"holder": self.holder, "pids": self.pids, "out": self.order,
-                "blasts": self.blasts, "blown": self.last_blast if self.pause else None}
+                "blasts": self.blasts, "blown": self.last_blast if self.pause else None,
+                "serial": self.serial, "over": bool(self.until)}
 
     def phone_state(self, pid):
         state = {"holder": self.holder, "isOut": pid in self.order, "serial": self.serial,
-                 "alive": self._alive(), "blasts": self.blasts}
+                 "alive": self._alive(), "blasts": self.blasts, "pids": self.pids,
+                 "blown": self.last_blast if self.pause else None, "over": bool(self.until)}
         if pid == self.holder:
             state["passed"] = self.passed_challenge
             state["spots"] = self.spots

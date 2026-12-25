@@ -99,6 +99,34 @@ def test_tap_race_ranking_and_anti_autoclick():
     assert game.result() == [[1], [2]]
 
 
+def test_races_show_the_ending_before_the_ranking():
+    race = make("tap_race", 2)
+    now = run_until(race, lambda: race.until, 100.0)
+    race.on_input(1, {"a": "tap"}, now)
+    assert not race.done and race.taps[1] == 0 and race.tv_state()["over"] and race.tv_state()["deadline"] == 0
+    assert finish(race, now) - now == pytest.approx(config.TAP_SHOW, abs=0.1)
+
+    tug = make("tug_of_war", 2)
+    winner = next(p for p in tug.pids if tug.team[p] == 1)
+    now = 100.0
+    while not tug.until:
+        now += 0.1
+        tug.on_input(winner, {"a": "tap"}, now)
+        tug.tick(now)
+    state = tug.phone_state(winner)
+    assert not tug.done and state["over"] and state["win"] == state["team"] == 1
+    finish(tug, now)
+    assert tug.ranking()[0] == [winner]
+
+
+def test_hot_potato_survivor_celebrates_without_a_bomb():
+    game = make("hot_potato", 2)
+    now = run_until(game, lambda: game.until, 100.0)
+    state = game.tv_state()
+    assert not game.done and state["over"] and state["holder"] is None and len(game.order) == 1
+    finish(game, now)
+
+
 def test_reflex_early_press_eliminates_and_fastest_wins():
     game = make("reflex", 3)
     game.on_input(3, {"a": "press", "r": 1, "early": True}, 100.1)

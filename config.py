@@ -182,6 +182,7 @@ MAX_TAPS_PER_SEC = 14        # limite anti-autoclick
 TAP_BURST = 5
 
 TAP_DURATION = 20
+TAP_SHOW = 2.6               # la festa al traguardo
 TAP_GOAL = 150
 
 REFLEX_ROUNDS = 3
@@ -212,6 +213,7 @@ POTATO_FUSE = (10.0, 20.0)       # la miccia: mai sotto i 10 secondi
 POTATO_SEEN_WAIT = 2.0           # se il telefono non conferma, la miccia parte lo stesso
 POTATO_PAUSE = 2.0
 POTATO_LIMIT = 240
+POTATO_SHOW = 2.6            # chi si è salvato fa festa
 
 DRAW_CHOOSE_TIME = 8
 DRAW_TIMES = ((5, 45), (7, 35), (10, 25))    # (fino a quanti giocatori, secondi per disegno)
@@ -227,6 +229,7 @@ MEMORY_PAUSE = 1.5
 MEMORY_LIMIT = 90
 
 TUG_DURATION = 25
+TUG_SHOW = 3.4               # chi perde cade in mare
 TUG_WIN_DIFF = 40            # differenza di media che chiude la gara
 
 BOTTLE_DURATION = 25

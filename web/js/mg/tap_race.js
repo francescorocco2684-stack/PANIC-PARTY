@@ -1,49 +1,32 @@
-import { h, set } from '../dom.js';
-import { FONT } from '../dom.js';
-import { timerBar, pad, drawIcon, drawAnimal, DEMO, label, box, finger } from './kit.js';
+// Gara di tap allo stadio: la scena sta in ../pixelgames.js.
+import { createRace } from '../pixelgames.js';
+import { pixelStage, pixelDemo, sec, cast, SAMPLE, calmNow } from './pixel.js';
+import { sounds, cl } from './scene.js';
 
-function lane(c, x, y, w, progress, animal, color, name, size) {
-  c.fillStyle = 'rgba(35,20,95,.5)'; c.beginPath(); c.roundRect(x, y - size * .5, w, size, size / 2); c.fill();
-  c.fillStyle = color; c.beginPath(); c.roundRect(x, y - size * .5, size * 1.2 + (w - size * 1.2) * progress, size, size / 2); c.fill();
-  drawAnimal(c, animal, x + size * .6 + (w - size * 1.2) * progress, y - Math.abs(Math.sin(progress * 60)) * size * .15, size, color);
-  if (name) { c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = `600 ${Math.min(36, size * .5)}px ${FONT}`; c.fillStyle = '#fff'; c.fillText(name, x - 16, y); }
-}
+const left = (d, api) => d.deadline ? cl((d.deadline - api.now()) / d.length) : 0;
 
 export default {
-  demo(c, t, w, h_) {
-    DEMO.forEach(([animal, color], i) => lane(c, 40, 60 + i * 75, 640, (t * (.11 + i * .012)) % 1, animal, color, '', 62));
-    box(c, 720, 140, 140, 140, '#ff6b5e', 70); finger(c, 790, 220, t * 8 % 1 < .5);
-    drawIcon(c, 'flag', 700, 60, 70);
-  },
-  tv(root) {
-    const canvas = h('canvas', { width: 1800, height: 880 });
-    root.append(canvas);
-    const c = canvas.getContext('2d');
+  demo: pixelDemo(createRace, t => ({ goal: 40, left: 1 - t % 7 / 9, over: null, best: [], players: SAMPLE.map((p, i) => { const n = Math.min(40, Math.floor(t % 7 * (6.4 - i * .5))); return { ...p, taps: n, last: 0, done: n >= 40 }; }) })),
+  tv(root, api) {
+    const play = sounds(), seen = new Map();
+    let d = null, players = null, overAt = 0, at = 0;
+    const view = pixelStage(root, createRace, t => d && ({ t, calm: calmNow, goal: d.goal, left: left(d, api), over: d.over ? t - overAt : null, best: d.best.map(id => d.pids.indexOf(id)), players: d.pids.map(id => { const q = seen.get(id); return { ...cast(players.get(id)), taps: q.n, last: t - q.at, done: q.n >= d.goal }; }) }));
     return {
-      update(d, { players }) {
-        c.clearRect(0, 0, 1800, 880);
-        const ids = Object.keys(d.taps).map(Number), size = Math.min(110, 850 / ids.length - 8);
-        ids.forEach((id, i) => {
-          const p = players.get(id);
-          if (p) lane(c, 320, 20 + (i + .5) * (850 / ids.length), 1380, Math.min(1, d.taps[id] / d.goal), p.animal, p.color, p.name, size);
-        });
-        drawIcon(c, 'flag', 1752, 440, 90);
+      update(data, ctx) {
+        for (const id of data.pids) { const q = seen.get(id) || { n: data.taps[id], at: -9 }; if (data.taps[id] > q.n) { q.at = sec(); if (sec() - at > .12) { at = sec(); play('tick'); } if (data.taps[id] >= data.goal) play('ding'); } q.n = data.taps[id]; seen.set(id, q); }
+        if (data.over && !d?.over) { overAt = sec(); play('fanfare'); }
+        d = data; players = ctx.players;
       },
-      destroy() {},
+      destroy: view.destroy,
     };
   },
   phone(root, api) {
-    const bar = timerBar(api), count = h('div', { class: 'huge' }, '0');
-    const button = pad('TAP!', () => { api.send({ a: 'tap' }); api.vibrate(8); });
-    root.append(bar.el, count, button);
+    let d = null, you = null, me = null, overAt = 0, hit = -9;
+    const view = pixelStage(root, createRace, t => d && ({ t, calm: calmNow, goal: d.goal, left: left(d, api), over: d.over ? t - overAt : null, best: d.best.includes(you) ? [0] : [], me: 0, down: t - hit < .09, players: [{ ...cast(me), taps: d.taps, last: t - hit, done: d.taps >= d.goal }] }));
+    view.el.addEventListener('pointerdown', e => { e.preventDefault(); if (!d || d.over || d.taps >= d.goal || !view.pick(e)) return; hit = sec(); api.send({ a: 'tap' }); api.vibrate(8); });
     return {
-      update(d) {
-        bar.set(d.deadline);
-        set(count, `${d.taps} / ${d.goal}`);
-        button.disabled = d.taps >= d.goal;
-        if (d.taps >= d.goal) set(button, 'Arrivato!');
-      },
-      destroy: () => bar.stop(),
+      update(data, ctx) { if (data.over && !d?.over) overAt = sec(); if (d && data.taps >= data.goal && d.taps < d.goal) api.vibrate([60, 40, 160]); d = data; you = ctx.you; me = ctx.players.get(you); },
+      destroy: view.destroy,
     };
   },
 };

@@ -90,3 +90,8 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 ## Richiami dal telefono
 - Il telefono suona quando si può davvero giocare il proprio turno (non mentre la TV mostra ancora altro) e quando si viene sfidati a duello.
 - Nessun suono per i minigiochi di fine round. I browser permettono i suoni solo dopo il primo tocco sulla pagina.
+
+## Drago, tiro alla fune, porte trappola, patata bollente, gara di tap in pixel
+- Le regole non sono cambiate. Prima della classifica c'è una breve scena finale: in quei secondi i tocchi non contano più.
+- Drago: la corona va a chi ha fatto più danni. Tiro alla fune: chi perde cade in mare; in parità non cade nessuno.
+- Porte trappola: chi viene preso resta in scena da fantasma.
