@@ -153,6 +153,11 @@ class Game:
         player.hp += gained
         self.emit("heal", pid=player.id, amount=gained, cause=cause)
 
+    def redeem(self, pid, amount):
+        """La rivincita riuscita dopo gli 0 HP: tornano parte delle monete perse."""
+        if pid in self.players:
+            self.add_coins(self.players[pid], amount, "revenge")
+
     def add_coins(self, player, amount, cause=None):
         amount = max(amount, -player.coins)
         player.coins += amount

@@ -6,6 +6,7 @@ import { SQUARES, drawBoard, drawChest, drawGate, drawTrap, fitBoard } from '../
 import { lava } from '../effects.js';
 import { timerBar } from '../mg/kit.js';
 import { duelScreen } from './duel.js';
+import { revengePhone } from '../revenge.js';
 
 // la legenda: cosa fa ogni casella di questo tabellone
 function legend(data) {
@@ -47,7 +48,7 @@ export function discardPanel(data, inventory, send) {
 }
 
 export default function game(root, api) {
-  let state, overlay = null, turnKey = null, duelUi = null;
+  let state, overlay = null, turnKey = null, duelUi = null, revengeUi = null;
   const changed = keyed();
   const bar = timerBar(api);
   const top = h('div'), body = h('div', { class: 'screen scroll' });
@@ -130,7 +131,7 @@ export default function game(root, api) {
     const current = state.players.find(p => p.id === turn.pid);
     const inventory = (usable, title = 'I tuoi oggetti') => [h('div', { class: 'tray' }, h('h2', null, title), itemGrid(data, me.inventory, id => itemSheet(id, usable)))];
     if (me.mustDiscard) return body.append(...discardPanel(data, me.inventory, api.send));
-    if (mine && turn.busy) body.append(h('div', { class: 'grow' }, h('h2', null, 'Guarda la TV…')), ...inventory(false));
+    if (mine && turn.busy && !state.revenge) body.append(h('div', { class: 'grow' }, h('h2', null, 'Guarda la TV…')), ...inventory(false));
     else if (mine && turn.step === 'action') {
       const usable = !turn.itemUsed;
       body.append(h('h1', null, 'Tocca a te!'), h('div', { class: 'grow' },
@@ -152,8 +153,15 @@ export default function game(root, api) {
       body.append(h('h1', null, 'Quale strada chiudi?'), h('p', null, 'Resta chiusa fino al tuo prossimo turno.'), squarePicker(square => act({ a: 'gate', square }), turn.choices));
     } else {
       body.append(h('div', { class: 'grow' }, current && avatar(current.animal, current.color, 130),
-        h('h2', null, current ? (state.duel ? 'Duello in corso: guarda la TV!' : mine ? 'Il tuo turno' : `Turno di ${current.name}`) : 'Un attimo…')), ...inventory(false));
+        h('h2', null, current ? (state.revenge ? 'Una rivincita: guarda la TV!' : state.duel ? 'Duello in corso: guarda la TV!' : mine ? 'Il tuo turno' : `Turno di ${current.name}`) : 'Un attimo…')), ...inventory(false));
     }
+  }
+
+  // la rivincita, solo sul telefono di chi è appena finito a 0 HP
+  function revenge() {
+    if (!(state.you in (state.revenge?.lost || {}))) { revengeUi?.destroy(); revengeUi = null; return; }
+    if (!revengeUi) { close(); revengeUi = revengePhone(api); }
+    revengeUi.update(state);
   }
 
   function duel() {
@@ -175,9 +183,10 @@ export default function game(root, api) {
         turnKey = key; close();
         if (s.turn.pid === s.you) api.vibrate([80, 60, 80]);
       }
+      revenge();
       if (duel()) return;
-      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chests, s.traps, s.lava, s.gate, !!s.duel], render);
+      changed([s.players, s.turn.pid, s.turn.step, s.turn.busy, s.turn.itemUsed, s.turn.choices, s.me, s.host, s.chests, s.traps, s.lava, s.gate, !!s.duel, !!s.revenge], render);
     },
-    destroy() { close(); bar.stop(); duelUi?.destroy(); },
+    destroy() { close(); bar.stop(); duelUi?.destroy(); revengeUi?.destroy(); },
   };
 }

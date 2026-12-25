@@ -21,10 +21,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bot_inputs import mg_inputs                      # noqa: E402
+from bot_inputs import mg_inputs, revenge_inputs                      # noqa: E402
 from game.players import ANIMALS, COLORS              # noqa: E402
 
-stats = {"turns": set(), "minigames": {}, "items": {}, "duels": 0, "duel_games": set(), "special": {}, "drops": {}, "errors": {},
+stats = {"turns": set(), "minigames": {}, "items": {}, "duels": 0, "duel_games": set(), "special": {}, "revenge": {}, "drops": {}, "errors": {},
          "phases": set()}
 
 
@@ -118,7 +118,11 @@ class Bot:
                 await self.send({"t": "mg", "d": payload})
         elif phase == "turn":
             duel = state.get("duel")
-            if duel and self.pid in duel["pids"]:
+            if state.get("revenge"):
+                stats["revenge"][state["revenge"]["n"], self.speed] = len(state["revenge"]["saved"])
+                for payload in revenge_inputs(state, self):
+                    await self.send({"t": "mg", "d": payload})
+            elif duel and self.pid in duel["pids"]:
                 if self.memory.get("duel") != duel["n"]:
                     self.memory = {"duel": duel["n"]}
                 if duel["stage"] == "ready" and self.pid not in duel["ready"] and self.rng.random() < 0.2:

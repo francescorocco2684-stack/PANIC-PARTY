@@ -92,13 +92,14 @@ function finish(c, w, h) {
 }
 const cache = new Map();
 const memo = (key, w, h, paint) => { if (!cache.has(key)) { if (cache.size > 200) cache.clear(); const [el, c] = surface(w, h); paint(c); finish(c, w, h); cache.set(key, el); } return cache.get(key); };
-const sprite = (p, pose, frame, hatted) => memo([p.animal, p.color, pose, frame, hatted].join(), 100, 110, c => { body(c, p.animal, p.color, pose, frame); if (hatted) hat(c, 46, 24 + frame % 2, p.color); });
+const sprite = (p, pose, frame, hatted) => memo([p.animal, p.color, pose, frame, hatted].join(), 100, 110, c => { body(c, p.animal, p.color, pose, frame); if (hatted) hat(c, 46, (p.animal === 'rana' ? 19 : 24) + frame % 2, p.color); });
 const hatSprite = p => memo('hat' + p.color, 60, 60, c => hat(c, 29, 38, p.color, true));
 const face = p => memo('face' + p.animal, 44, 52, c => head(c, p.animal, 20, 36, 'open'));
 
 // ---------------------------------------------------------------- lo sfondo
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function gradient(c, x, y, w, h, stops) { const img = c.createImageData(w, h), n = stops.length - 1, cols = stops.map(hex); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = j / h * n, k = Math.min(n, Math.floor(v) + (v % 1 > (BAYER[(j % 4) * 4 + i % 4] + .5) / 16 ? 1 : 0)), o = (j * w + i) * 4; img.data[o] = cols[k][0]; img.data[o + 1] = cols[k][1]; img.data[o + 2] = cols[k][2]; img.data[o + 3] = 255; } c.putImageData(img, x, y); }
+export { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, FUR, head, finish, face, gradient };
 function mesa(c, x, w, h, base, k, edge) { P(c, k, [x - w * .62, base], [x - w * .44, base - h * .42], [x - w * .4, base - h], [x + w * .36, base - h], [x + w * .42, base - h * .45], [x + w * .66, base]); for (let i = 0; i < w * .7; i += 4) R(c, i % 3 ? edge : dark(k, .18), x - w * .36 + i, base - h + 2 + rnd(i) * 3, 1 + (i % 3), h * (.25 + .35 * rnd(i + 4))); R(c, edge, x - w * .4, base - h, w * .76, 1); }
 function house(c, o) {
   const { x, w, top, base, wall, name, sun, mid } = o, d = dark(wall, .35), l = light(wall, .2), h = base - top;

@@ -202,3 +202,72 @@ def duel_hockey(data, bot, memory, rng):
 
 HANDLERS.update(duel_western=duel_western, duel_hockey=duel_hockey, duel_simon=HANDLERS["memory"])
 HANDLERS.update(duel_pong=duel_pong, duel_rps=duel_rps, duel_memory=duel_memory, duel_tug=tug_of_war)
+
+
+def sumo(data, bot, memory, rng):
+    if bot.pid in map(int, data["out"]) or data["over"] or rng.random() > 0.4:
+        return []
+    pos = {int(p): v for p, v in data["p"].items()}
+    x, y, vx, vy = pos[bot.pid]
+    rivals = [p for p in pos if p != bot.pid and str(p) not in data["out"]]
+    memory.setdefault("brave", rng.uniform(0.6, 0.85))
+    if memory.get("foe") not in rivals or rng.random() < 0.03:
+        memory["foe"] = rng.choice(rivals) if rivals else None
+    if (x * x + y * y) ** 0.5 > data["rings"][data["ring"]] * memory["brave"] or not rivals:
+        dx, dy = -x, -y
+    else:
+        dx, dy = pos[memory["foe"]][0] - x - vx * 0.3, pos[memory["foe"]][1] - y - vy * 0.3
+    size = max(0.01, (dx * dx + dy * dy) ** 0.5)
+    return [{"a": "dir", "x": dx / size, "y": dy / size}]
+
+
+def tower(data, bot, memory, rng):
+    mine = data["towers"][str(bot.pid)]
+    n = len(mine["b"])
+    if mine["dead"] or data["over"] or memory.get("n_sent") == n:
+        return []
+    # senza orologio del server: aspetta il momento giusto contando dal primo stato visto con questo piano
+    if memory.get("floor") != n:
+        memory.update(floor=n, seen=time.monotonic(), turns=rng.randint(0, 1))
+    speed, faster, swing = data["swing"]
+    x = mine["b"][-1][0] / swing
+    hit = ((x + 1 if n % 2 else 1 - x) + 4 * memory["turns"] + rng.uniform(-0.12, 0.12)) / (speed + min(n, 22) * faster)
+    when = max(mine["at"], data["begin"]) + hit * 1000
+    if (time.monotonic() - memory["seen"]) * 1000 * bot.speed < hit * 1000 + (1300 if n == 1 else 0):
+        return []
+    memory["n_sent"] = n
+    return [{"a": "drop", "n": n, "t": when}]
+
+
+def lonely(data, bot, memory, rng):
+    if data["stage"] != "pick" or data["mine"] or rng.random() > 0.1:
+        return []
+    return [{"a": "pick", "v": rng.choice((10, 10, 9, 9, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1))}]
+
+
+def photo(data, bot, memory, rng):
+    if data["stage"] != "vote" or data["mine"] or rng.random() > 0.1:
+        return []
+    return [{"a": "vote", "pid": rng.choice(data["pids"])}]
+
+
+def duel_fencing(data, bot, memory, rng):
+    if data["stage"] != "pick" or data["mine"] or rng.random() > 0.1:
+        return []
+    return [{"v": rng.choice(("high", "low", "parry"))}]
+
+
+HANDLERS.update(sumo=sumo, tower=tower, lonely=lonely, photo=photo, duel_fencing=duel_fencing)
+
+
+def revenge_inputs(state, bot):
+    """Chi è a 0 HP tocca a raffica, più o meno in fretta."""
+    r = state["revenge"]
+    if r["stage"] != "play" or str(bot.pid) not in r["lost"]:
+        return []
+    memory, now = bot.memory, time.monotonic()
+    if memory.get("revenge") != r["n"]:
+        memory.update(revenge=r["n"], since=now, tapped=0, rate=bot.rng.uniform(4, 8))
+    due = int(((now - memory["since"]) * bot.speed - (r["start"] and 2.7)) * memory["rate"]) - memory["tapped"]
+    memory["tapped"] += max(0, due)
+    return [{"a": "tap"}] * max(0, due)

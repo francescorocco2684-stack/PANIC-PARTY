@@ -98,6 +98,15 @@ export const sfx = {
   door: () => { for (let i = 0; i < 5; i++) noise(.12, { from: 500 + i * 60, to: 1100, vol: .22, at: i * .14 }); tone(150, .35, { type: 'sawtooth', to: 70, vol: .07, at: .75 }); },
   gate: () => { for (let i = 0; i < 7; i++) noise(.05, { from: 1800, to: 900, vol: .16, at: i * .06, q: 3 }); noise(.35, { from: 900, to: 120, vol: .5, at: .45 }); tone(95, .6, { type: 'square', to: 48, vol: .16, at: .45 }); tone(620, .5, { type: 'triangle', to: 580, vol: .06, at: .46 }); },
   slide: () => { noise(1, { from: 3400, to: 1200, vol: .12, q: 2 }); tone(700, .9, { type: 'sine', to: 1500, vol: .05 }); },
+  // sumo, torre, numero solitario, foto, scherma
+  splash: () => { noise(.5, { from: 2200, to: 260, vol: .4, type: 'lowpass' }); tone(300, .25, { type: 'triangle', to: 90, vol: .12 }); },
+  thud: () => { noise(.14, { from: 500, to: 90, vol: .35, type: 'lowpass' }); tone(120, .12, { type: 'triangle', to: 60, vol: .15 }); },
+  ding: () => { tone(784, .25, { type: 'triangle', vol: .12 }); tone(1175, .25, { type: 'triangle', vol: .07, at: .05 }); },
+  fall: () => tone(520, .7, { type: 'triangle', to: 70, vol: .12 }),
+  buzz: () => tone(150, .3, { to: 110, vol: .07 }),
+  shutter: () => { noise(.05, { from: 7000, to: 2500, vol: .35 }); noise(.07, { from: 5000, to: 1500, vol: .3, at: .1 }); },
+  dash: () => noise(.25, { from: 700, to: 3500, vol: .2 }),
+  clang: () => { for (const f of [1870, 2630, 3420]) tone(f, .45, { to: f * .98, vol: .05 }); },
   // duello western
   stare: () => { tone(294, .5, { type: 'triangle', vol: .09 }); tone(440, .8, { type: 'triangle', to: 415, vol: .09, at: .22 }); },
   plank: () => { noise(.12, { from: 900, to: 200, vol: .35, type: 'lowpass' }); tone(150, .16, { to: 70, vol: .1, at: .09 }); },

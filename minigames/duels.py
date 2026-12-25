@@ -113,6 +113,7 @@ class RockPaperScissors(DuelGame):
              "Sasso batte forbici, forbici batte carta, carta batte sasso.",
              f"Vince chi arriva prima a {config.RPS_WINS}. Chi non sceglie perde la manche.")
     MOVES = ("rock", "paper", "scissors")
+    WINS, ROUNDS, TIME, REVEAL = config.RPS_WINS, config.RPS_ROUNDS, config.RPS_TIME, config.RPS_REVEAL
 
     def start(self, now):
         self.score = {p: 0 for p in self.pids}
@@ -121,7 +122,7 @@ class RockPaperScissors(DuelGame):
 
     def _next(self, now):
         self.round += 1
-        self.stage, self.until = "pick", now + config.RPS_TIME
+        self.stage, self.until = "pick", now + self.TIME
         self.picks, self.round_winner = {}, None
 
     def handle(self, pid, data, now):
@@ -145,9 +146,9 @@ class RockPaperScissors(DuelGame):
             self.round_winner = a if self._beats(pa, pb) else b if self._beats(pb, pa) else None
             if self.round_winner:
                 self.score[self.round_winner] += 1
-            self.stage, self.until = "show", now + config.RPS_REVEAL
+            self.stage, self.until = "show", now + self.REVEAL
         elif self.stage == "show" and now >= self.until:
-            if max(self.score.values()) >= config.RPS_WINS or self.round >= config.RPS_ROUNDS:
+            if max(self.score.values()) >= self.WINS or self.round >= self.ROUNDS:
                 self.force_end(now)
             else:
                 self._next(now)
@@ -157,11 +158,23 @@ class RockPaperScissors(DuelGame):
     def tv_state(self):
         shown = self.stage == "show"
         return {"pids": self.pids, "stage": self.stage, "round": self.round, "score": self.score,
-                "wins": config.RPS_WINS, "picks": self.picks if shown else {}, "chosen": sorted(self.picks),
+                "wins": self.WINS, "picks": self.picks if shown else {}, "chosen": sorted(self.picks),
                 "roundWinner": self.round_winner, "deadline": ms(self.until) if not shown else 0}
 
     def phone_state(self, pid):
         return {**self.tv_state(), "mine": self.picks.get(pid)}
+
+
+class Fencing(RockPaperScissors):
+    """Ogni mossa batte quella che la precede in MOVES."""
+    id = "duel_fencing"
+    name = "Scherma"
+    summary = "Scegli in segreto: l'attacco alto batte il basso, il basso batte la parata, la parata batte l'alto."
+    rules = ("Scegliete in segreto la mossa sul telefono: attacco alto, attacco basso o parata.",
+             "L'alto batte il basso, il basso batte la parata, la parata batte l'alto.",
+             f"Vince chi arriva a {config.FENCING_WINS} stoccate. Chi non sceglie prende la stoccata.")
+    MOVES = ("high", "parry", "low")
+    WINS, ROUNDS, TIME, REVEAL = config.FENCING_WINS, config.FENCING_ROUNDS, config.FENCING_TIME, config.FENCING_REVEAL
 
 
 class TurnMemory(DuelGame):
@@ -451,4 +464,4 @@ class AirHockey(DuelGame):
         return self.tv_state()
 
 
-DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, ColorSequence, RockPaperScissors, TugDuel, TurnMemory)}
+DUELS = {cls.id: cls for cls in (Pong, AirHockey, Western, Fencing, ColorSequence, RockPaperScissors, TugDuel, TurnMemory)}

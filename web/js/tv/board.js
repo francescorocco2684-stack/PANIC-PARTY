@@ -7,6 +7,7 @@ import { ground, freeSpot } from '../scenery.js';
 import { drawGameOver } from '../gameover.js';
 import { bubble, coin, curseCloud, iceCube, lava, snare } from '../effects.js';
 import { duelStage } from './duel.js';
+import { revengeTv } from '../revenge.js';
 import { sfx } from './sound.js';
 
 const SIDE = 468;           // pannello dei giocatori a destra
@@ -26,7 +27,7 @@ export default function boardScreen(root, api) {
   const layer = h('div', { class: 'layer' }, background, canvas, side, banner, log);
   const over = h('canvas', { class: 'gameover hidden' }), overC = over.getContext('2d');
   root.append(layer);
-  const duel = duelStage(root, api);
+  const duel = duelStage(root, api), revenge = revengeTv(root, api);
   root.append(over);
   const rows = keyed(), title = keyed();
 
@@ -121,7 +122,7 @@ export default function boardScreen(root, api) {
       }
       case 'damage': float(e.pid, `-${e.amount} HP`, '#ff8a7d'); sfx.hurt(); return { dur: 0 };
       case 'heal': float(e.pid, `+${e.amount} HP`, '#7be8a8'); sfx.heal(); return { dur: 0 };
-      case 'coins': float(e.pid, `${e.amount >= 0 ? '+' : ''}${e.amount}`, '#ffc93c', 'coins'); sfx.coin(); return { dur: 0 };
+      case 'coins': if (e.cause === 'revenge') say(`${name(e.pid)} si riprende ${e.amount} monet${e.amount === 1 ? 'a' : 'e'}`, 'coins'); float(e.pid, `${e.amount >= 0 ? '+' : ''}${e.amount}`, '#ffc93c', 'coins'); sfx.coin(); return { dur: 0 };
       case 'trap': {
         const [x, y] = at(e.square);
         say(`${name(e.pid)} finisce in una trappola!`, 'trap'); sfx.snap();
@@ -458,10 +459,10 @@ export default function boardScreen(root, api) {
         banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`), h('div', { class: 'time' }, h('span', null, 'Tempo'), time));
         time.parentNode.classList.toggle('hidden', turnTime() === null);
       });
-      banner.classList.toggle('hidden', duel.update(s));
+      banner.classList.toggle('hidden', [duel.update(s), revenge.update(s)].some(Boolean));
     },
     events: list => { if (view) queue.push(...list.filter(e => e.k !== 'private')); },
     resize() { if (view) { view = null; prepare(); sync(); } },
-    destroy() { cancelAnimationFrame(raf); duel.destroy(); },
+    destroy() { cancelAnimationFrame(raf); duel.destroy(); revenge.destroy(); },
   };
 }

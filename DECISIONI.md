@@ -12,7 +12,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - HP iniziali uguali agli HP massimi.
 
 ## Duello (casella)
-- Sette giochi per due, estratti a caso (Pong, Sasso carta forbici, Memoria a turni, Tiro alla fune, Western,
+- Otto giochi per due, estratti a caso (Pong, Scherma, Sasso carta forbici, Memoria a turni, Tiro alla fune, Western,
   Mini air hockey, Sequenza di colori); non fanno
   parte dei minigiochi normali. Il Fantasma non si può sfidare.
 - Si parte quando entrambi premono "Pronto", o dopo 25 secondi. Se qualcuno resta scollegato 6 secondi è pari.
@@ -76,3 +76,13 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Il giardino è di sera (verde scuro, meno abbagliante in TV); i minigiochi hanno lo sfondo viola.
 - Niente contorni neri; icone disegnate per il gioco al posto delle emoji (restano solo nelle domande di stima).
 - La mappa si sceglie anche dalla sala d'attesa, con le miniature. Sul telefono gli oggetti si usano dal riquadro in basso.
+
+## Sumo, torre, numero solitario, foto di gruppo, scherma, rivincita
+- Sumo: nei primi 4 secondi un cordolo non fa cadere nessuno (in 10 il primo cadeva dopo 2 secondi). Il ghiaccio perde un anello ogni 7 secondi; dopo 50 vince chi è più vicino al centro.
+- La torre: conta l'istante in cui il dito ha toccato (al massimo 0,6 s prima), non quando arriva il messaggio.
+- Numero solitario da 3 giocatori in su, foto di gruppo da 4. Un numero o un voto scelto non si cambia.
+- Foto: a pari voti sono tutti al centro. Le domande stanno in `minigames/data/photo_it.py`: scherzose, mai cattive.
+- Scherma: chi non sceglie prende la stoccata; se non sceglie nessuno è pari. Si vince a 3.
+- Rivincita: a 0 HP si perde metà delle monete; con 26 tocchi in 5 secondi se ne recupera metà (cioè se ne perde un quarto).
+  Alla partenza si torna comunque. Con meno di 2 monete perse non si gioca. Se cadono in più, giocano insieme. Il resto
+  della partita aspetta, e quello che è successo dopo si vede alla fine.

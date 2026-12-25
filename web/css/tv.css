@@ -118,6 +118,12 @@ h2 { font-size: 46px; line-height: 1.2; }
 /* duello */
 .duelstage { background: var(--ground); }
 .mgarea > .western { position: absolute; inset: -120px -60px -50px; background: #1c0f24; }
+.mgarea > .fullscene { position: absolute; inset: -120px -60px -50px; }
+.revenge { background: #171338; }
+.revenge > .fullscene { position: absolute; inset: 0; }
+.fullscene canvas { display: block; width: 100%; height: 100%; }
+/* la scherma ha già la sua barra del tempo dentro la scena */
+.mgarea:has(> .western) ~ .clock { display: none; }
 .western canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .duelstage .rules { font-size: 34px; }
 .duelwin { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; z-index: 5; pointer-events: none; }

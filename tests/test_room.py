@@ -294,3 +294,85 @@ def test_host_can_go_back_to_the_start_during_the_match():
     room.receive(a, {"t": "act", "a": "roll"})      # un tocco arrivato in ritardo non fa niente
     room.receive(a, {"t": "start"})
     assert room.match and room.match.game.turn_id == 1
+
+
+def start_revenge(coins=21, both=False):
+    """Uno finisce a 0 HP con un po' di monete, e poi tocca all'altro."""
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    b = join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "start"})
+    match, game = room.match, room.match.game
+    clock.t = match.busy_until = 50.0
+    if game.current != a.pid:
+        a, b = b, a
+    for conn in (a, b):
+        game.players[conn.pid].coins = coins
+    game.damage(game.players[a.pid], 99, "trap")
+    if both:
+        game.damage(game.players[b.pid], 99, "trap")
+    game._end_turn()
+    match._after()
+    return room, clock, match, game, a, b
+
+
+def advance(clock, match, condition, limit=60):
+    for _ in range(int(limit / 0.05)):
+        if condition():
+            return
+        clock.t += 0.05
+        match.tick()
+    raise AssertionError("non succede niente")
+
+
+def test_revenge_gives_back_half_of_the_lost_coins():
+    room, clock, match, game, a, b = start_revenge()
+    kinds = lambda conn: [e["k"] for e in last(conn, "events")["list"]]
+    assert game.players[a.pid].coins == 11 and match.revenge["lost"] == {a.pid: 10}
+    assert kinds(a)[-1] == "death" and "revenge" not in match.view(a)       # il turno dopo si annuncia alla fine
+    room.receive(b, {"t": "act", "a": "roll"})
+    assert match.revenge and game.current == b.pid and match.view(b)["turn"]["busy"]
+    advance(clock, match, lambda: match.revenge["stage"] == "play")
+    room.receive(a, {"t": "mg", "d": {"a": "tap"}})                         # troppo presto
+    assert match.revenge["taps"] == {a.pid: 0}
+    advance(clock, match, lambda: clock.t >= match.revenge["start"])
+    for _ in range(300):
+        if match.revenge["stage"] != "play":
+            break
+        clock.t += 0.1
+        room.receive(a, {"t": "mg", "d": {"a": "tap"}})
+        room.receive(b, {"t": "mg", "d": {"a": "tap"}})                     # chi guarda non può aiutare
+        match.tick()
+    assert match.view(b)["revenge"]["saved"] == [a.pid]
+    advance(clock, match, lambda: not match.revenge)
+    assert game.players[a.pid].coins == 16
+    assert kinds(a)[0] == "coins" and "turn" in kinds(a)
+    advance(clock, match, lambda: clock.t >= match.busy_until)
+    room.receive(b, {"t": "act", "a": "roll"})
+    assert match.busy_until > clock.t
+
+
+def test_revenge_lost_skipped_or_useless():
+    room, clock, match, game, a, b = start_revenge()
+    advance(clock, match, lambda: not match.revenge)                        # nessun tocco
+    assert game.players[a.pid].coins == 11 and game.current == b.pid
+    assert start_revenge(coins=3)[2].revenge is None                        # si perde una moneta sola
+    room, clock, match, game, a, b = start_revenge(both=True)
+    assert set(match.revenge["lost"]) == {a.pid, b.pid}
+    host = a if room.is_host(a) else b
+    room.receive(host, {"t": "host", "a": "skip"})
+    match.tick()
+    assert match.revenge is None
+    room, clock, match, game, a, b = start_revenge()                        # chi doveva giocare se n'è andato
+    match.remove_player(a.pid)
+    advance(clock, match, lambda: match.phase == "end")
+    room, clock, match, game, a, b = start_revenge()
+    room.drop_conn(a)
+    advance(clock, match, lambda: not match.revenge, limit=config.GAME_OVER_TIME + 2)
+
+
+def test_host_can_skip_a_turn_during_the_revenge():
+    room, clock, match, game, a, b = start_revenge()
+    match.skip_turn(b.pid)
+    advance(clock, match, lambda: not match.revenge)
+    assert match.phase == "turn" and game.phase == "minigame"           # con due giocatori il giro è finito

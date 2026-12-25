@@ -111,6 +111,11 @@ EVENT_PAUSE = 1.2            # pausa per ogni evento notevole
 SLIDE_TIME = 0.16            # un passo scivolando sul ghiaccio
 BOMB_TIME = 1.9              # volo ad arco della bomba ed esplosione
 GAME_OVER_TIME = 3.4         # schermata Game Over, in TV e sul telefono di chi è stato ucciso
+REVENGE_INTRO = 2.6          # la rivincita di chi è a 0 HP: prima si legge che cosa fare
+REVENGE_TIME = 5
+REVENGE_GOAL = 26            # tocchi per salvare metà delle monete perse
+REVENGE_GRACE = 0.3          # gli ultimi tocchi possono essere ancora in viaggio
+REVENGE_REVEAL = 2.8
 ROUND_INTRO = 1.5
 READY_TIMEOUT = 90
 COUNTDOWN = 3
@@ -152,6 +157,11 @@ WESTERN_WINDOW = 2.5
 WESTERN_GRACE = 0.5          # il tocco dell'altro può essere ancora in viaggio
 WESTERN_REVEAL = 3.4         # sparo, caduta e cartello
 WESTERN_FAKES = ("FIENO!", "FUMO!", "FERMI!", "FORNO!", "FUORI!", "FUNGO!")
+
+FENCING_WINS = 3
+FENCING_ROUNDS = 9
+FENCING_TIME = 6
+FENCING_REVEAL = 2.9
 
 HOCKEY_GOALS = 3
 HOCKEY_TIME = 60
@@ -244,3 +254,32 @@ LIAR_VOTE_TIME = 25
 LIAR_REVEAL = 8
 LIAR_TRUTH_POINTS = 100
 LIAR_FOOL_POINTS = 60
+
+SUMO_INTRO = 1.5
+SUMO_TIME = 50               # poi vince chi è più vicino al centro
+SUMO_RINGS = (1, 0.84, 0.69, 0.55, 0.42, 0.3, 0.2)      # raggio del ghiaccio, pezzo dopo pezzo
+SUMO_RING_TIME = 7
+SUMO_SAFE = 4                # secondi iniziali in cui il cordolo non fa cadere nessuno
+SUMO_ACCEL = 1.9
+SUMO_FRICTION = 1.15
+SUMO_SIZE = 0.19             # distanza a cui due giocatori si toccano
+SUMO_SIZE_MANY = 0.15        # la stessa, da 6 giocatori in su
+SUMO_BOUNCE = 1.05
+SUMO_SHOW = 3
+
+TOWER_INTRO = 1.2
+TOWER_TIME = 30
+TOWER_SPEED = 1.35
+TOWER_FASTER = 0.055         # in più per ogni piano
+TOWER_SWING = 0.95
+TOWER_PERFECT = 0.055        # abbastanza dritto da non tagliare niente
+TOWER_LAG = 0.6              # ritardo di rete massimo accettato
+TOWER_SHOW = 3
+
+LONELY_ROUNDS = 3
+LONELY_TIME = 12
+LONELY_REVEAL = 9
+
+PHOTO_QUESTIONS = 3
+PHOTO_TIME = 15
+PHOTO_REVEAL = 7

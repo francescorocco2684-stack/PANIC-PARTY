@@ -9,7 +9,7 @@ from game.engine import Game, GameError
 from game.items import ITEMS
 from game.themes import legend
 from minigames import Bag
-from minigames.base import ms
+from minigames.base import TapLimiter, ms
 from minigames.duels import DUELS
 from server.settings import active_minigames
 
@@ -40,6 +40,8 @@ class Match:
         self.phase = "turn"         # turn | prelobby | minigame | results | end
         self.busy_until = 0.0
         self.deadline = 0.0
+        self.revenge = None         # la rivincita di chi è appena finito a 0 HP
+        self.revenge_count = 0
         self.duel = None            # il gioco del duello in corso
         self.duel_stage = "ready"   # ready | play | done
         self.duel_ready = set()
@@ -126,11 +128,52 @@ class Match:
     def _after(self, extra=0.0):
         """Dopo ogni azione sul motore: eventi, animazioni e nuove scadenze."""
         events = self.game.drain()
-        now = self.now()
-        start = max(now, self.busy_until)
+        if self.revenge:                # si vedranno alla fine della rivincita
+            self.revenge["later"] += events
+        else:
+            self._play(events, max(self.now(), self.busy_until), extra)
+
+    def _play(self, events, start, extra=0.0):
+        """Manda gli eventi alla TV; dopo un Game Over si ferma per la rivincita, se c'è qualcosa da salvare."""
+        fallen = {}
+        for i, event in enumerate(events):
+            if event["k"] == "death" and event["lost"] >= 2 and event["pid"] in self.game.players:
+                fallen[event["pid"]], cut = event["lost"], i + 1
+        later = []
+        if fallen:
+            events, later = events[:cut], events[cut:]
         self._send_events(events, start)
         self.busy_until = start + self._animation(events) + extra
+        if fallen:
+            self.revenge_count += 1
+            self.revenge = {"n": self.revenge_count, "stage": "wait", "start": self.busy_until, "end": 0.0, "until": 0.0,
+                            "lost": fallen, "taps": dict.fromkeys(fallen, 0), "limit": TapLimiter(), "later": later}
         self._arm()
+
+    def _tick_revenge(self, now):
+        r = self.revenge
+        if r["stage"] == "wait" and now >= r["start"]:
+            if any(self.connected(p) for p in r["lost"]):
+                r.update(stage="play", start=now + config.REVENGE_INTRO, end=now + config.REVENGE_INTRO + config.REVENGE_TIME)
+            else:
+                r.update(stage="done", until=now)
+        elif r["stage"] == "play":
+            if now >= r["end"] + config.REVENGE_GRACE or all(n >= config.REVENGE_GOAL for n in r["taps"].values()):
+                r.update(stage="done", until=now + config.REVENGE_REVEAL)
+        if r["stage"] == "done" and now >= r["until"]:
+            self.revenge = None
+            for pid in self._saved(r):
+                self.game.redeem(pid, r["lost"][pid] // 2)
+            self._play(self.game.drain() + r["later"], now)
+
+    @staticmethod
+    def _saved(r):
+        return [p for p, n in r["taps"].items() if n >= config.REVENGE_GOAL]
+
+    def _revenge_view(self):
+        r = self.revenge
+        return {"n": r["n"], "stage": r["stage"], "start": ms(r["start"]), "end": ms(r["end"]), "goal": config.REVENGE_GOAL,
+                "lost": r["lost"], "taps": r["taps"], "saved": self._saved(r)}
 
     def _arm(self):
         game = self.game
@@ -161,13 +204,18 @@ class Match:
             data = msg.get("d")
             if self.phase == "minigame":
                 self.mg.on_input(pid, data, now)
+            elif self.phase == "turn" and self.revenge:
+                r = self.revenge
+                if r["stage"] == "play" and pid in r["taps"] and isinstance(data, dict) and data.get("a") == "tap" \
+                        and now >= r["start"] and r["limit"].allow(pid, now):
+                    r["taps"][pid] = min(config.REVENGE_GOAL, r["taps"][pid] + 1)
             elif self.phase == "turn" and self.duel and self.duel_stage == "play":
                 self.duel.on_input(pid, data, now)
 
     def _act(self, conn, pid, msg):
         action, game = msg.get("a"), self.game
         in_results = self.phase == "results" and action == "discard"
-        if not in_results and (self.phase != "turn" or self.now() < self.busy_until):
+        if not in_results and (self.phase != "turn" or self.revenge or self.now() < self.busy_until):
             return
         try:
             if action == "roll":
@@ -219,6 +267,9 @@ class Match:
             return
         self.game.remove_player(pid)
         self.ready.discard(pid)
+        if self.revenge:
+            self.revenge["lost"].pop(pid, None)
+            self.revenge["taps"].pop(pid, None)
         if self.mg:
             self.mg.remove_player(pid, now)
         if self.duel and (pid in self.duel.pids or self.game.step != "dueling"):
@@ -238,7 +289,9 @@ class Match:
     def skip(self):
         now = self.now()
         if self.phase == "turn":
-            if self.duel:
+            if self.revenge:
+                self.revenge.update(stage="done", until=now)
+            elif self.duel:
                 if self.duel_stage == "ready":
                     self.duel_countdown = self.duel_countdown or now + config.COUNTDOWN
                 elif self.duel_stage == "play":
@@ -380,20 +433,20 @@ class Match:
         self.results = None
         events, self.held_events = self.held_events, []
         self.phase = "turn"
-        self._send_events(events, self.now())
-        self.busy_until = self.now() + self._animation(events)
-        self._arm()
+        self._play(events, self.now())
 
     def _end(self):
         self.phase = "end"
-        self.mg = self.duel = None
+        self.mg = self.duel = self.revenge = None
         events, self.held_events = self.held_events + self.game.drain(), []
         self._send_events(events, self.now())
 
     def tick(self):
         now, game = self.now(), self.game
         if self.phase == "turn":
-            if self.duel:
+            if self.revenge:
+                self._tick_revenge(now)
+            elif self.duel:
                 self._tick_duel(now)
             elif game.phase == "over":
                 if now >= self.busy_until:
@@ -441,7 +494,7 @@ class Match:
                           pos=state.pos, ghost=state.ghost, frozen=state.frozen,
                           curse=state.curse, shield=state.shield, skip=state.skip)
             players.append(public)
-        busy = now < self.busy_until
+        busy = now < self.busy_until or bool(self.revenge)
         view = {"phase": self.phase, "players": players, "round": game.round,
                 "mode": game.mode, "target": game.target, "chests": game.chests,
                 "traps": sorted(game.traps), "lava": sorted(game.lava), "gate": game.gate, "chestCost": game.chest_cost}
@@ -458,7 +511,9 @@ class Match:
             if mine and mine.id == current:
                 turn["offers"] = game.offers        # la pianta mostra i suoi oggetti solo a chi sceglie
             view["turn"] = turn
-            if self.duel:
+            if self.revenge and self.revenge["stage"] != "wait":
+                view["revenge"] = self._revenge_view()
+            elif self.duel:
                 view["duel"] = self._duel_view(conn)
         elif self.phase == "prelobby":
             cls = self.mg_class

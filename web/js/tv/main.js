@@ -34,7 +34,7 @@ const panel = commandPanel(m => net.send(m));
 // una musica per la sala d'attesa e una per ambientazione; nei minigiochi e nei duelli resta in sottofondo
 function soundtrack(s) {
   setVolumes(s.volumes);
-  music(s.volumes.music ? (s.phase === 'lobby' ? 'lobby' : TRACKS[data.theme]) : null, theme(s) === 'mg' || s.duel ? .4 : 1);
+  music(s.volumes.music ? (s.phase === 'lobby' ? 'lobby' : TRACKS[data.theme]) : null, theme(s) === 'mg' || s.duel || s.revenge ? .4 : 1);
 }
 function show(s) {
   state = s;

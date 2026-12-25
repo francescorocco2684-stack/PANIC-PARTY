@@ -5,18 +5,22 @@ from minigames.draw_guess import DrawGuess
 from minigames.estimate import Estimate
 from minigames.hot_potato import HotPotato
 from minigames.liar import Liar
+from minigames.lonely import Lonely
 from minigames.memory import Memory
+from minigames.photo import Photo
 from minigames.quiz import Quiz
 from minigames.reflex import Reflex
 from minigames.shake_bottle import ShakeBottle
+from minigames.sumo import Sumo
 from minigames.tap_race import TapRace
 from minigames.tilt_ball import TiltBall
+from minigames.tower import Tower
 from minigames.trap_doors import TrapDoors
 from minigames.tug_of_war import TugOfWar
 
 REGISTRY = {cls.id: cls for cls in (
     TapRace, Reflex, TiltBall, Quiz, TrapDoors, HotPotato, DrawGuess, Memory, TugOfWar,
-    ShakeBottle, Dragon, Estimate, Liar)}
+    ShakeBottle, Dragon, Estimate, Liar, Sumo, Tower, Lonely, Photo)}
 
 
 class Bag:

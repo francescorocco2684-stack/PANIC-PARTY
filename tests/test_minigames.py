@@ -542,3 +542,109 @@ def test_air_hockey_garbage_halves_and_stall():
     game = duel_game("duel_hockey")
     side = game.side
     run_until(game, lambda: game.side != side, 100.0)       # nessuno lo tocca: passa all'altro
+
+
+# --- sumo, torre, numero solitario, foto di gruppo, scherma ---
+
+def test_sumo_pushing_and_falling():
+    from minigames.sumo import STEP
+    for seed in range(8):
+        game = make("sumo", 10, seed)
+        now, rng = 100.0, random.Random(seed)
+        while not game.done:
+            now += STEP * 2
+            for pid in game.alive():
+                foe = rng.choice(game.alive())
+                game.on_input(pid, {"a": "dir", "x": game.pos[foe][0] - game.pos[pid][0], "y": game.pos[foe][1] - game.pos[pid][1]}, now)
+            game.tick(now)
+            assert all(abs(v) < 3 for p in game.alive() for v in game.pos[p] + game.vel[p])
+        assert now - 100 < config.SUMO_INTRO + config.SUMO_TIME + config.SUMO_SHOW + 1
+        assert len(game.ranking()[0]) == 1 and game.ranking()[0][0] not in game.out
+    game = make("sumo", 2)
+    game.pos[1], game.pos[2] = [0.0, 0.0], [0.5, 0.0]
+    for bad in ({"a": "dir"}, {"a": "dir", "x": float("nan"), "y": 0}, {"a": "dir", "x": 9, "y": 0}):
+        game.on_input(1, bad, 100.0)
+    assert game.push[1] == (0.0, 0.0)
+    game.on_input(1, {"a": "dir", "x": 1, "y": 0}, 100.0)       # spinge l'altro giù
+    run_until(game, lambda: game.out, 100.0)
+    assert list(game.out) == [2] and game.out[2] - game.begin >= config.SUMO_SAFE      # prima regge il cordolo
+
+
+def test_tower_cuts_perfect_drops_and_misses():
+    from minigames.tower import sway
+    game = make("tower", 2)
+    def drop(pid, x, now=None):
+        """Lascia il piano quando passa da x (la prima volta)."""
+        w = game.towers[pid]
+        n, t = len(w["b"]), w["at"] + 0.06
+        while abs(sway(n, t - w["at"]) - x) > 0.01:
+            t += 0.001
+        game.on_input(pid, {"a": "drop", "n": n, "t": t * 1000}, (now or t) + 0.1)
+        return t
+    drop(1, 0.0)
+    assert game.towers[1]["b"][-1] == [0.0, 1.0]
+    drop(1, 0.3)
+    x, width = game.towers[1]["b"][-1]
+    assert abs(x - 0.15) < 0.01 and abs(width - 0.7) < 0.02
+    game.on_input(1, {"a": "drop", "n": 1, "t": 0}, 110.0)          # un tocco vecchio non conta
+    assert len(game.towers[1]["b"]) == 3
+    t = drop(1, -0.8)
+    assert game.towers[1]["dead"] and game.floors(1) == 2
+    drop(2, 0.0)
+    finish(game, t)
+    assert game.ranking() == [[1], [2]] and game.score_text(2) == "1 piano"
+
+
+def test_lonely_number_wins_only_when_alone():
+    game = make("lonely", 5)
+    for pid, v in enumerate((10, 10, 8, 7, 3), 1):
+        assert game.phone_state(pid)["picks"] == {}
+        game.on_input(pid, {"a": "pick", "v": v}, 101.0)
+    assert game.stage == "show" and game.best == [3, 4, 5]
+    assert game.points == {1: 0, 2: 0, 3: 3, 4: 2, 5: 1}
+    now = run_until(game, lambda: game.round == 2, 101.0)
+    for bad in (0, 11, "3", True, 2.0):
+        game.on_input(1, {"a": "pick", "v": bad}, now)
+    assert not game.picks
+    game.on_input(1, {"a": "pick", "v": 4}, now)
+    game.on_input(1, {"a": "pick", "v": 5}, now)
+    assert game.picks == {1: 4}
+    finish(game, now)
+    assert game.points[1] == 3 and game.ranking()[0] == [1, 3]
+
+
+def test_group_photo_votes():
+    game = make("photo", 5)
+    for pid, target in enumerate((2, 2, 2, 5, 5), 1):
+        game.on_input(pid, {"a": "vote", "pid": 99}, 101.0)
+        assert game.phone_state(pid)["votes"] == {}
+        game.on_input(pid, {"a": "vote", "pid": target}, 101.0)
+    assert game.stars == [2] and game.points == {1: 2, 2: 3, 3: 2, 4: 0, 5: 0}
+    now = run_until(game, lambda: game.round == 2, 101.0)
+    for pid, target in ((1, 2), (2, 1)):                    # pari: tutti e due al centro
+        game.on_input(pid, {"a": "vote", "pid": target}, now)
+    game.remove_player(5, now)
+    now = run_until(game, lambda: game.stage == "show", now)
+    assert game.stars == [1, 2]
+    game.remove_player(2, now)
+    assert game.stars == [1] and 2 not in game.tv_state()["votes"].values()
+    finish(game, now)
+
+
+def test_fencing_moves():
+    beats = {"high": "low", "low": "parry", "parry": "high"}
+    for a, b in beats.items():
+        game = duel_game("duel_fencing")
+        game.on_input(1, {"v": b}, 100.1)
+        assert game.tv_state()["picks"] == {} and game.phone_state(2)["picks"] == {}
+        game.on_input(2, {"v": a}, 100.2)
+        assert game.round_winner == 2
+    game = duel_game("duel_fencing")
+    now = 100.0
+    while not game.done:
+        now += 0.05
+        game.on_input(1, {"v": "high"}, now)                # l'altro non sceglie mai
+        game.tick(now)
+    assert game.winner == 1 and game.score == {1: 3, 2: 0}
+    idle = duel_game("duel_fencing")
+    assert finish(idle, 100.0) - 100 < config.DUEL_LIMIT and idle.winner is None

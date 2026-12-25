@@ -45,7 +45,7 @@ function show(state) {
   document.body.dataset.theme = theme(state);
   current.update(state);
   const me = state.players.find(p => p.id === state.you);
-  const board = state.phase === 'turn' && !state.duel?.pids.includes(state.you);
+  const board = state.phase === 'turn' && !state.duel?.pids.includes(state.you) && !(state.you in (state.revenge?.lost || {}));
   frost.update(!!me?.frozen, board);
   fx.update(me, board);
   if (panel.isOpen) state.host && !['lobby', 'end'].includes(state.phase) ? panel.update(state) : panel.close();
