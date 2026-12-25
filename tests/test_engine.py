@@ -1013,3 +1013,17 @@ def test_gate_squares_exist_only_in_the_castle_and_roads_are_never_all_closed():
         game = Game([1, 2], board=Board.load(name, "castle"))
         forks = [f for f, options in game.board.next.items() if len(options) > 1]
         assert len(game._roads()) == sum(len(game.board.next[f]) for f in forks)     # nessuna strada in comune
+
+
+def test_chest_on_a_revolving_door():
+    """Con le monete il forziere si apre prima che la porta giri; senza, la porta gira e il forziere resta lì."""
+    for coins, opened in ((99, 1), (0, 0)):
+        game = make(board=line(types={3: "door"}))
+        player = game.players[game.current]
+        player.pos, player.coins, game.chests = 2, coins, [3]
+        game.rigged = 1
+        game.roll(player.id)
+        assert player.trophies == opened and player.pos not in (3, *game.chests)
+        assert (3 in game.chests) == (not opened)
+        kinds = [e["k"] for e in game.drain()]
+        assert "door" in kinds and (not opened or kinds.index("trophy") < kinds.index("door"))

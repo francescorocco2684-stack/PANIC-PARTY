@@ -207,8 +207,8 @@ export function createMagic(canvas, W, H) {
 
 // ============================================================ TROVA L'INTRUSO
 export const CROWD = { cols: 5, rows: 4 };
-// i passi di ballo: [posa, gira] a tempo; l'intruso fa `odd`
-const STEPS = [{ all: [['up', 1], ['idle', 1], ['up', 1], ['idle', 1]], odd: [['idle', 1], ['idle', -1], ['idle', 1], ['idle', -1]] }, { all: [['hold', 1], ['hold', -1], ['hold', 1], ['hold', -1]], odd: [['hold', -1], ['hold', 1], ['hold', -1], ['hold', 1]] }, { all: [['up', 1], ['hold', 1], ['up', -1], ['hold', -1]], odd: [['up', 1], ['idle', 1], ['up', -1], ['idle', -1]] }];
+// i passi di ballo: [posa, gira] a tempo; l'intruso fa `odd`: braccia diverse, mai lo stesso ballo girato al contrario
+const STEPS = [{ all: [['up', 1], ['idle', 1], ['up', 1], ['idle', 1]], odd: [['idle', 1], ['idle', -1], ['idle', 1], ['idle', -1]] }, { all: [['hold', 1], ['hold', -1], ['hold', 1], ['hold', -1]], odd: [['up', 1], ['up', -1], ['up', 1], ['up', -1]] }, { all: [['up', 1], ['hold', 1], ['up', -1], ['hold', -1]], odd: [['idle', 1], ['hold', 1], ['idle', -1], ['hold', -1]] }];
 export function createIntruder(canvas, W, H) {
   const tall = H > W, cx = W / 2, { cols, rows: rr } = CROWD, area = tall ? W : W - 124, [bg, b] = surface(W, H), top = tall ? 64 : 70;
   gradient(b, 0, 0, W, H, ['#160a3a', '#2a1060', '#4a1a7a']);

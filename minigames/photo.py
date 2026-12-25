@@ -67,7 +67,8 @@ class Photo(Minigame):
         show = self.stage == "show"
         return {"pids": self.pids, "stage": self.stage, "round": self.round, "rounds": config.PHOTO_QUESTIONS,
                 "question": self.asked[self.round - 1], "deadline": 0 if show else ms(self.until), "at": ms(self.shown) if show else 0,
-                "voted": sorted(self.votes), "votes": self.votes if show else {}, "stars": self.stars}
+                "voted": sorted(self.votes), "votes": self.votes if show else {}, "stars": self.stars,
+                "points": self.points if show else {}}
 
     def phone_state(self, pid):
         return {**self.tv_state(), "mine": self.votes.get(pid), "gain": self.gain(pid) if self.stage == "show" else 0}

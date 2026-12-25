@@ -282,7 +282,7 @@ LONELY_REVEAL = 9
 
 PHOTO_QUESTIONS = 3
 PHOTO_TIME = 15
-PHOTO_REVEAL = 7
+PHOTO_REVEAL = 11            # prima i voti, poi i punti
 
 ORCHESTRA_LEAD = 3.4         # prima della prima nota
 ORCHESTRA_WINDOW = 0.22      # quanto si può sbagliare di tempo
