@@ -10,7 +10,9 @@ anche a metà round. C'è anche la modalità «Solo minigiochi», senza tabellon
 1. Questo file.
 2. `DECISIONI.md`: regole e scelte in vigore. Se contraddice il piano, vale `DECISIONI.md`.
 3. `README.md`: avvio, struttura, dove si modifica ogni cosa.
-4. `PIANO.md` e `IDEE.md`: solo storia. Il piano è superato in più punti (parla di 13 minigiochi).
+4. `vault/Inizio.md` e `vault/Stato.md`: la memoria del progetto (lavori in corso, richieste, idee, errori capiti).
+   Si aggiorna `vault/Stato.md` alla fine di ogni lavoro.
+5. `PIANO.md` e `IDEE.md`: solo storia. Il piano è superato in più punti (parla di 13 minigiochi).
 
 ## Come lavorare con chi ha commissionato il gioco
 
