@@ -213,7 +213,10 @@ async def play_game(bots, host, mode, target, timeout):
         if state["phase"] == "minigame":
             stats["minigames"].setdefault(state["mg"]["id"], set()).add((mode, state["mg"]["n"]))
         current = json.dumps([state["phase"], state.get("round"), state.get("turn", {}).get("n"),
-                              state.get("turn", {}).get("step"), state.get("mg", {}).get("n")])
+                              state.get("turn", {}).get("step"), state.get("mg", {}).get("n"),
+                              # nei giochi a turni un minigioco lungo non è un blocco: cambiano turno e fase
+                              *[(state.get("data") or {}).get(k) for k in ("turn", "actor", "round", "stage")
+                                if state["phase"] == "minigame"]])
         if current != signature:
             signature, changed = current, now
         if state["phase"] == "end":

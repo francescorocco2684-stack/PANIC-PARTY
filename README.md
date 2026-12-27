@@ -1,6 +1,6 @@
 # Party Panic
 
-Gioco da tavolo a turni con 21 minigiochi, da 2 a 10 persone (un minigioco a fine round e, da 5 in su, anche a metà). Un PC fa da server e mostra il
+Gioco da tavolo a turni con 26 minigiochi, da 2 a 10 persone (un minigioco a fine round e, da 5 in su, anche a metà). Un PC fa da server e mostra il
 tabellone (sulla TV tramite Chromecast); ognuno gioca dal browser del proprio telefono, senza
 installare nulla. Funziona in rete locale, anche senza internet.
 
@@ -87,13 +87,13 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
   alberi, tendoni e lucine in `web/js/scenery.js`; carattere Fredoka (licenza libera OFL) in `web/fonts/`.
 - **Nuovo minigioco**: una classe che estende `minigames/base.py`, registrata in `minigames/__init__.py`,
   e la grafica in `web/js/mg/<id>.js` (`demo`, `tv`, `phone`). Il motore non va toccato.
-- **Domande, parole, stime**: in `minigames/data/`.
+- **Domande, parole, stime, cose da mimare, frasi ed emozioni, parole proibite, personaggi**: in `minigames/data/`.
 
 ## Struttura
 
 ```
 game/       regole del gioco, senza rete (casualità iniettabile)
-minigames/  logica dei 21 minigiochi, dei 9 duelli e dati
+minigames/  logica dei 26 minigiochi, dei 9 duelli e dati
 server/     FastAPI, WebSocket, lobby, svolgimento della partita
 web/        pagine TV e telefono (HTML, CSS, moduli ES, Canvas)
 tools/      bot di prova e verifica nel browser

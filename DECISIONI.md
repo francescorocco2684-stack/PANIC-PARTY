@@ -81,6 +81,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 ## Minigiochi
 - Patata bollente: con la miccia di 10-20 secondi e una bomba per ogni eliminazione, con molti giocatori si
   superano i 90 secondi. Vale l'indicazione più recente; c'è comunque un limite di 240 secondi.
+- Giochi a turni, tempo massimo circa (finiscono prima se tutti hanno risposto): mimo 8 minuti in 5, 12 in 10; emozione 3 e 6; parola proibita 5 e mezzo e 11; «Chi sono?» 27 e 33 (in pratica meno, perché chi indovina esce dai turni).
 - Disegna e indovina: dura quanto i turni di disegno (fino a circa 6 minuti con 10 giocatori).
   Con risposta "quasi giusta" l'avviso va solo a chi l'ha scritta, non in TV.
 - Labirinto (prima "Pallina inclinabile"): i bit delle pareti, il labirinto e la fisica sono calcolati dal server; il telefono manda solo
