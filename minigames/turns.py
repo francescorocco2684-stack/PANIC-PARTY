@@ -136,7 +136,9 @@ class Guessing(Turns):
             self.wrong[pid] = self.wrong.get(pid, 0) + 1
 
     def play(self, now):
-        if now >= self.until or all(p in self.guessed for p in self.guessers()):
+        guessers = self.guessers()
+        # se chi indovina è uscito un attimo non si chiude niente: decide il tempo
+        if now >= self.until or guessers and all(p in self.guessed for p in guessers):
             self.reveal(now)
 
     def penalty(self):

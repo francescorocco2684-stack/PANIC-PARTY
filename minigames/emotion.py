@@ -42,7 +42,8 @@ class Emotion(Turns):
         return [p for p in self.pids if p != self.actor and (p in here or p in self.picks)]
 
     def play(self, now):
-        if now >= self.until or all(p in self.picks for p in self.voters()):
+        voters = self.voters()
+        if now >= self.until or voters and all(p in self.picks for p in voters):
             self.reveal(now)
 
     def reveal(self, now):

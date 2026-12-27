@@ -243,6 +243,10 @@ EMOTION_TIME = 30            # per recitare e scegliere (meno se hanno scelto tu
 EMOTION_REVEAL = 5
 EMOTION_OPTIONS = 6
 
+FORBIDDEN_TIME = 60          # per spiegare una parola
+FORBIDDEN_REVEAL = 5
+FORBIDDEN_FOUL = 20          # punti tolti a chi spiega per ogni parola proibita
+
 MEMORY_START = 3
 MEMORY_MAX = 12
 MEMORY_SHOW_STEP = 0.65

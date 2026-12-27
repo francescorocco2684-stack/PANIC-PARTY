@@ -93,7 +93,7 @@ def test_mime_change_once_and_times_by_players():
     assert first != second == game.word
 
 
-@pytest.mark.parametrize("game_id", ["mime", "emotion"])
+@pytest.mark.parametrize("game_id", ["mime", "emotion", "forbidden"])
 def test_turn_of_who_is_away(game_id):
     game = make(game_id, 4)
     first, second = game.actor, game.queue[0]
@@ -131,3 +131,42 @@ def test_emotion_secret_scores_and_data():
         table.send(others[2], a="pick", i=game.answer)
         assert game.stage == "reveal" and game.gain == {others[1]: 100, others[2]: 100, actor: 67}
         table.until(lambda: table.room.match.mg is None or game.stage != "reveal")
+
+
+def test_forbidden_secret_referee_fouls_and_three_players():
+    from minigames.data.forbidden_it import CARDS
+    assert len({w for w, _ in CARDS}) >= 120
+    assert all(len(set(b)) == 4 and w not in b for w, b in CARDS)
+    table = Table("forbidden", 3)
+    referees = []
+    for turn in range(3):
+        game = table.game
+        actor, referee, word = game.actor, game.referee, game.word
+        guesser, = set(game.pids) - {actor, referee}
+        referees.append(referee)
+        check_secret(table, f'"{word}"', {actor, referee})
+        table.rejoin(referee)
+        table.rejoin(guesser)
+        check_secret(table, f'"{word}"', {actor, referee})
+        table.send(guesser, a="foul")                          # solo l'arbitro
+        table.send(referee, a="guess", text=word)              # l'arbitro non indovina
+        table.send(referee, a="foul")
+        table.send(referee, a="foul")                          # doppio tocco: una volta sola
+        assert game.fouls == 1 and not game.guessed
+        table.send(guesser, a="guess", text=word)
+        assert game.gain == {guesser: 100, actor: 80}
+        table.until(lambda: table.room.match.mg is None or game.stage != "reveal")
+    assert len(set(referees)) == 3                             # ognuno arbitra una volta
+
+
+def test_forbidden_never_below_zero_and_without_referee():
+    game = make("forbidden", 3)
+    for i in range(3):
+        game.on_input(game.referee, {"a": "foul"}, 101 + i * 2)
+    run_until(game, lambda: game.stage == "reveal", 110)
+    assert game.gain[game.actor] == 0
+    game = make("forbidden", 3)
+    game.set_connected(game.queue[0], False, 100)
+    now = run_until(game, lambda: game.stage == "reveal", 100)
+    run_until(game, lambda: game.stage == "talk", now)
+    assert game.referee is None                                # resta solo uno: indovina lui

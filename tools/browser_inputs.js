@@ -11,6 +11,10 @@ async function guess(page, s, { tap, shot }, kind) {
 
 const HANDLERS = {
   async mime(page, s, tools) { await guess(page, s, tools, 'mime'); },
+  async forbidden(page, s, tools) {
+    await guess(page, s, tools, s.data.referee === s.you ? 'arbitro' : 'forbidden');
+    if (s.data.referee === s.you && Math.random() < .05) { await tools.tap(page, 'button:has-text("L\'ha detta!")'); await tools.shot(page, 'phone-arbitro-conferma'); await tools.tap(page, 'button:has-text("Sì, l\'ha detta")'); }
+  },
   async emotion(page, s, tools) {
     await guess(page, s, tools, 'emotion');
     if (Math.random() < .1) await tools.tap(page, `.opts button >> nth=${Math.floor(Math.random() * 6)}`);
