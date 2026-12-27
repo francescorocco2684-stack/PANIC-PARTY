@@ -76,7 +76,7 @@ class Game:
         return self.order[self.index] if self.phase == "turn" else None
 
     def _reset_turn(self):
-        self.item_used = False
+        self.item_used = None       # l'oggetto usato in questo turno
         self.rocket = self.double = False
         self.rigged = None
         self.steps_left = 0
@@ -186,7 +186,7 @@ class Game:
                 raise GameError("Scegli un numero da 1 a 6.")
 
         player.inventory.remove(item)
-        self.item_used = True
+        self.item_used = item
         self.emit("item", pid=pid, item=item, target=victim.id if victim else None)
         if item == "trap":
             self.traps.add(square)
@@ -288,7 +288,7 @@ class Game:
         bonus = config.ROCKET_BONUS if self.rocket else 0
         self.steps_left = sum(dice) + bonus
         self.backward = player.curse > 0
-        self.emit("dice", pid=pid, values=dice, bonus=bonus, backward=self.backward)
+        self.emit("dice", pid=pid, values=dice, bonus=bonus, backward=self.backward, item=self.item_used)
         self._advance(player)
 
     def choose(self, pid, square):

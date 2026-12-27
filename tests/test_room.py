@@ -175,6 +175,18 @@ def test_duel_starts_by_itself_and_goes_on_when_someone_leaves():
     assert match.duel is None
 
 
+def test_every_roll_is_written_in_the_server_window(capsys):
+    room, clock, match, game, a, b = start_revenge()
+    advance(clock, match, lambda: not match.revenge and clock.t >= match.busy_until)
+    game.players[b.pid].inventory = ["rocket"]
+    room.receive(b, {"t": "act", "a": "use", "item": "rocket"})
+    clock.t += 30
+    room.receive(b, {"t": "act", "a": "roll"})
+    line = capsys.readouterr().out.strip().splitlines()[-1]
+    who = room.players[b.pid]
+    assert line.startswith(f"Dado: {who.name} ({who.animal}) [") and line.endswith("bonus 5 oggetto rocket")
+
+
 def test_plant_offers_are_private_and_theme_reaches_the_screens():
     room, clock = make_room()
     a = join(room, "Ada", "gatto", "#e6394a")

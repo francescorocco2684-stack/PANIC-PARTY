@@ -11,6 +11,9 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Il ladro non può far superare il limite di 3 oggetti; con l'inventario pieno si sceglie cosa scartare.
 - HP iniziali uguali agli HP massimi.
 
+- Ogni tiro di dado è scritto nella finestra del server (giocatore, animale, dadi, bonus, oggetto), per poterlo
+  ricontrollare. Il dado non conosce l'animale.
+
 ## Duello (casella)
 - Nove giochi per due, estratti a caso (Pong, Scherma, Memoria a turni, Tiro alla fune, Western,
   Mini air hockey, Sequenza di colori, Rigori, Duello di magia); non fanno

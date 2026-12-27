@@ -127,6 +127,10 @@ class Match:
     def _after(self, extra=0.0):
         """Dopo ogni azione sul motore: eventi, animazioni e nuove scadenze."""
         events = self.game.drain()
+        for e in events:            # nella finestra del server: per poter ricontrollare i tiri
+            if e["k"] == "dice":
+                who = self.room.players[e["pid"]]
+                print(f"  Dado: {who.name} ({who.animal}) {e['values']} bonus {e['bonus']} oggetto {e.get('item') or '-'}", flush=True)
         if self.revenge:                # si vedranno alla fine della rivincita
             self.revenge["later"] += events
         else:
@@ -540,7 +544,7 @@ class Match:
             current = game.current
             turn = {"pid": current, "step": game.step, "busy": busy,
                     "choices": game.choices if current else [],
-                    "deadline": ms(self.deadline), "itemUsed": game.item_used,
+                    "deadline": ms(self.deadline), "itemUsed": bool(game.item_used),
                     "n": game.turn_id, "steps": game.steps_left if game.step == "choice" else 0}
             if mine and mine.id == current:
                 turn["offers"] = game.offers        # la pianta mostra i suoi oggetti solo a chi sceglie
