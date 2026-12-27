@@ -3,6 +3,7 @@ file in web/js/mg/) e una riga qui."""
 from minigames.dragon import Dragon
 from minigames.draw_guess import DrawGuess
 from minigames.emotion import Emotion
+from minigames.escape import Escape
 from minigames.estimate import Estimate
 from minigames.forbidden import Forbidden
 from minigames.hot_potato import HotPotato
@@ -30,7 +31,7 @@ REGISTRY = {cls.id: cls for cls in (
     TapRace, Reflex, TiltBall, Quiz, TrapDoors, HotPotato, DrawGuess, Memory, TugOfWar,
     ShakeBottle, Dragon, Estimate, Liar, Sumo, Tower, Lonely, Photo,
     Orchestra, Impostor, Statues, Intruder,
-    Mime, Emotion, Forbidden, WhoAmI)}
+    Mime, Emotion, Forbidden, WhoAmI, Escape)}
 
 
 class Bag:

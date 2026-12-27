@@ -1,6 +1,7 @@
 """Come un bot gioca a ciascun minigioco: ritorna gli input da mandare."""
 import time
 
+import config
 from minigames.data.characters_it import CHARACTERS
 from minigames.data.forbidden_it import CARDS
 from minigames.data.mime_it import CATEGORIES
@@ -356,9 +357,26 @@ def who_am_i(data, bot, memory, rng):
     return [{"a": "asked"}]
 
 
+def escape(data, bot, memory, rng):
+    # il bot non ha l'orologio del server: conta da quando è partito il gioco
+    start = memory.setdefault("start", time.monotonic())
+    rel = (time.monotonic() - start) * bot.speed - config.ESCAPE_INTRO
+    me = data["me"]
+    row = next((r for r in data["rows"] if r["t"] > rel), None)
+    if me["out"] is not None or not row or row["t"] - rel > .35 or memory.get("row") == row["i"]:
+        return []
+    memory["row"] = row["i"]
+    if rng.random() < .05:
+        return []
+    lane = min((i for i in range(3) if row["cells"][i] != "tall"), key=lambda i: abs(i - me["lane"]))
+    moves = ["right" if lane > me["lane"] else "left"] * abs(lane - me["lane"])
+    moves += {"low": ["up"], "hang": ["down"]}.get(row["cells"][lane], [])
+    return [{"a": a, "t": data["begin"] + rel * 1000} for a in moves]
+
+
 CATEGORY_WORDS = {c[0]: c[3] for c in CATEGORIES}
 HANDLERS.update(mime=mime, emotion=emotion, forbidden=forbidden,
-                who_am_i=who_am_i)
+                who_am_i=who_am_i, escape=escape)
 
 
 def revenge_inputs(state, bot):

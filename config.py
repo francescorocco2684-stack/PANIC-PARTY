@@ -251,6 +251,15 @@ WHO_TIME = 40                # a turno per la domanda
 WHO_ROUNDS = ((5, 8), (7, 6), (10, 5))       # (fino a quanti giocatori, giri al massimo)
 WHO_REVEAL = 8
 
+ESCAPE_INTRO = 3             # «Pronti!» prima del via
+ESCAPE_JUMP = .65            # quanto dura un salto
+ESCAPE_ROLL = .6             # quanto dura una capriola
+ESCAPE_BUFFER = .25          # un gesto fatto così poco prima della fine di una mossa vale lo stesso
+ESCAPE_LAG = .5              # ritardo di rete massimo accettato
+ESCAPE_RAMP = 85             # secondi per arrivare alla velocità massima
+ESCAPE_LIMIT = 180           # sicurezza: chi corre ancora qui vince a pari merito
+ESCAPE_SHOW = 4
+
 MEMORY_START = 3
 MEMORY_MAX = 12
 MEMORY_SHOW_STEP = 0.65

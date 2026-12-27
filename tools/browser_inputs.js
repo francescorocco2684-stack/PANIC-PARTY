@@ -15,6 +15,16 @@ const HANDLERS = {
     await guess(page, s, tools, s.data.referee === s.you ? 'arbitro' : 'forbidden');
     if (s.data.referee === s.you && Math.random() < .05) { await tools.tap(page, 'button:has-text("L\'ha detta!")'); await tools.shot(page, 'phone-arbitro-conferma'); await tools.tap(page, 'button:has-text("Sì, l\'ha detta")'); }
   },
+  async escape(page, s, { shot }) {
+    await shot(page, `phone-escape-${s.data.me.out !== null ? 'fuori' : s.data.me.next}`);
+    if (Math.random() > .3) return;
+    const [dx, dy] = [[60, 0], [-60, 0], [0, 60], [0, -60]][Math.floor(Math.random() * 4)];
+    const b = page.viewportSize();
+    await page.mouse.move(b.width / 2, b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.width / 2 + dx, b.height / 2 + dy, { steps: 2 });
+    await page.mouse.up();
+  },
   async who_am_i(page, s, { tap, shot }) {
     const mine = s.data.stage === 'ask' && s.data.actor === s.you;
     await page.waitForTimeout(80);
