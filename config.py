@@ -21,8 +21,8 @@ MAX_HP = 30
 START_COINS = 10
 INVENTORY_MAX = 3
 TROPHY_COST = 20
-ROUND_CHOICES = (10, 15, 20)
-TROPHY_CHOICES = (1, 2, 3, 4, 5)
+ROUND_CHOICES = tuple(range(1, 31))      # nelle impostazioni si scelgono con − e +
+TROPHY_CHOICES = tuple(range(1, 16))
 DEFAULT_ROUNDS = 10
 DEFAULT_TROPHIES = 3
 # scelte offerte nella schermata delle impostazioni (il predefinito è il valore più sotto)

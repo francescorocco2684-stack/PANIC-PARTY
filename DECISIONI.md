@@ -48,6 +48,10 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Mai due minigiochi di fila: quello di metà non parte se dopo non può giocare nessuno; se dopo di esso nessuno
   completa un turno (giocatori tolti o turni saltati), vale anche da finale e si passa al round successivo.
 
+## Durata della partita
+- Nelle impostazioni si sceglie con − e + un numero qualsiasi: da 1 a 30 round, oppure da 1 a 15 trofei
+  (predefiniti 10 e 3). Toccare una delle due file rende attiva quella modalità.
+
 ## Premi
 - Pari merito con classifica "olimpica" (1, 1, 3): chi è a pari posto riceve lo stesso premio.
 - Chi non gioca affatto non prende premi; in Riflessi nemmeno chi anticipa.

@@ -121,7 +121,14 @@ async function drive(page, index, s, memory) {
     await tap(tv, 'button:has-text("Impostazioni")');
     await shot(tv, 'tv-settings');
     const mode = args.mode || 'trophies';
-    await tap(tv, `button[data-mode="${mode}"][data-target="${args.target || (mode === 'rounds' ? 10 : 1)}"]`);
+    await tap(tv, `button[data-mode="${mode}"][data-target]`);      // il numero: rende attiva la modalità
+    const wanted = +(args.target || (mode === 'rounds' ? 10 : 1));
+    for (let i = 0; i < 40; i++) {
+      const value = +await tv.locator(`button[data-mode="${mode}"][data-target]`).getAttribute('data-target');
+      if (value === wanted) break;
+      await tap(tv, `button[data-mode="${mode}"][data-step="${value < wanted ? 1 : -1}"]`);
+      await tv.waitForTimeout(100);
+    }
     await tap(tv, 'button:has-text("Fatto")');
     await tap(tv, 'button:has-text("Attiva audio")');
     await tap(tv, 'button:has-text("Inizia!")');

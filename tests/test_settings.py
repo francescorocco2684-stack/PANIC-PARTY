@@ -1,3 +1,5 @@
+import pytest
+
 from game.engine import Game
 from game.items import ITEMS
 from minigames import REGISTRY
@@ -13,7 +15,7 @@ def test_defaults_are_ready_to_start():
 
 def test_invalid_values_are_ignored():
     base = settings.defaults()
-    for patch in (None, [], {"mode": "boh"}, {"target": 11}, {"maxHp": 31}, {"maxHp": True},
+    for patch in (None, [], {"mode": "boh"}, {"target": 31}, {"maxHp": 31}, {"maxHp": True},
                   {"startCoins": "5"}, {"volumes": 3}, {"volumes": {"music": 101, "effects": True, "other": "9", "boh": 1}}, {"theme": "luna"}, {"theme": []}, {"items": ["nope"]}, {"items": "trap"},
                   {"minigames": []}, {"minigames": [1]}):
         assert settings.apply(base, patch) == base
@@ -90,3 +92,35 @@ def test_number_of_chests_follows_the_map_but_can_be_chosen():
     room.receive(a, {"t": "settings", "set": {"map": "large"}})
     room.receive(a, {"t": "start"})
     assert len(room.match.game.chests) == 2
+
+
+@pytest.mark.parametrize("mode, top", [("rounds", 30), ("trophies", 15)])
+def test_match_length_is_any_whole_number_within_limits(mode, top):
+    base = settings.apply(settings.defaults(), {"mode": mode})
+    assert base["target"] == {"rounds": 10, "trophies": 3}[mode]
+    for good in (1, 7, top):
+        assert settings.apply(base, {"mode": mode, "target": good})["target"] == good
+    for bad in (0, -1, top + 1, 2.5, 3.0, True, "3", None, [3]):
+        assert settings.apply(base, {"mode": mode, "target": bad}) == base
+
+
+@pytest.mark.parametrize("mode, target", [("rounds", 1), ("trophies", 15)])
+def test_the_chosen_length_reaches_the_match(mode, target):
+    room, _ = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    join(room, "Bea", "cane", "#1d8fe1")
+    room.receive(a, {"t": "settings", "set": {"mode": mode, "target": target}})
+    room.receive(a, {"t": "start"})
+    game = room.match.game
+    assert (game.mode, game.target) == (mode, target)
+    if mode == "rounds":
+        while game.phase == "turn":
+            game.skip_turn(game.current)
+        game.award([])
+        assert game.phase == "over"
+    else:
+        player = game.players[game.current]
+        for owned in range(target):
+            player.coins, player.trophies = 100, owned
+            game._open_chest(player)
+            assert (game.phase == "over") == (owned + 1 >= target)
