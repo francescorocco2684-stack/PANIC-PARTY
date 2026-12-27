@@ -11,7 +11,8 @@ anche a metà round. C'è anche la modalità «Solo minigiochi», senza tabellon
 2. `DECISIONI.md`: regole e scelte in vigore. Se contraddice il piano, vale `DECISIONI.md`.
 3. `README.md`: avvio, struttura, dove si modifica ogni cosa.
 4. `note/Inizio.md` e `note/Stato.md`: la memoria del progetto (lavori in corso, richieste, idee, errori capiti).
-   Si aggiorna `note/Stato.md` alla fine di ogni lavoro.
+   Si aggiorna `note/Stato.md` alla fine di ogni lavoro. **Le note si rileggono ogni 10 richieste** (lo ricorda
+   `.claude/hooks/rileggi_note.py`).
 5. `PIANO.md` e `IDEE.md`: solo storia. Il piano è superato in più punti (parla di 13 minigiochi).
 
 ## Come lavorare con chi ha commissionato il gioco
