@@ -3,7 +3,7 @@
 Gioco da salotto per 2-10 persone: un PC Windows fa da server e mostra il tabellone in Chrome (sulla TV con il
 Chromecast), ognuno gioca dal browser del telefono sulla Wi-Fi di casa. Situazione al 27 dicembre 2026: il gioco è
 completo e giocabile, con 21 minigiochi, 9 duelli, 2 mappe e 8 ambientazioni. Da 5 giocatori il minigioco arriva
-anche a metà round.
+anche a metà round. C'è anche la modalità «Solo minigiochi», senza tabellone, a punti.
 
 ## Cosa leggere
 
@@ -38,7 +38,8 @@ anche a metà round.
 ## Tecnica
 
 - Python 3.11+ con FastAPI e WebSocket; pagine in moduli ES e Canvas, senza compilazione né framework.
-- `game/engine.py` contiene le regole del tabellone, `server/match.py` lo svolgimento, `server/room.py` le connessioni.
+- `game/engine.py` contiene le regole del tabellone, `server/match.py` lo svolgimento, `server/room.py` le connessioni;
+  «Solo minigiochi» sta in `game/solo.py` e `server/solo.py`.
 - Un minigioco è una classe in `minigames/` più `web/js/mg/<id>.js` con `demo`, `tv` e `phone`. I bot lo giocano da `tools/bot_inputs.py`.
 - Le scene in pixel stanno in `web/js/newgames.js`, `pixelgames.js`, `western.js`, `fencing.js` e `dragon.js`; `web/js/mg/pixel.js` le collega al gioco.
 - La porta predefinita è 8000.

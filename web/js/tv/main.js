@@ -4,7 +4,7 @@ import { h, clear } from '../dom.js';
 import { icon } from '../icons.js';
 import lobby from './lobby.js';
 import board from './board.js';
-import { prelobby, play, results, end } from './flow.js';
+import { prelobby, play, results, table, end } from './flow.js';
 import { commandPanel } from '../commands.js';
 import { unlock, setVolumes, music } from './sound.js';
 
@@ -26,10 +26,10 @@ stage.append(view, hostbar, sound);
 
 let current = null, currentKey = null, data = null, state = null, barKey = '';
 fit();
-const screens = { lobby, turn: board, prelobby, minigame: play, results, end };
+const screens = { lobby, turn: board, prelobby, minigame: play, results, table, end };
 const api = { send: m => net.send(m), now: () => net.now(), speed: () => net.speed(), data: () => data };
 
-const theme = s => ['prelobby', 'minigame', 'results'].includes(s.phase) ? 'mg' : s.phase === 'lobby' ? s.settings.theme : data.theme;
+const theme = s => s.solo || ['prelobby', 'minigame', 'results'].includes(s.phase) ? 'mg' : s.phase === 'lobby' ? s.settings.theme : data.theme;
 const TRACKS = { garden: 'giardino', desert: 'deserto', pixel: 'pixel', pirates: 'pirati', castle: 'castello', glacier: 'ghiacciaio', volcano: 'vulcano', space: 'spazio' };
 const panel = commandPanel(m => net.send(m));
 // una musica per la sala d'attesa e una per ambientazione; nei minigiochi e nei duelli resta in sottofondo

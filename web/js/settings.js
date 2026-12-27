@@ -6,13 +6,16 @@ import { SQUARES, thumbnail, themed } from './board.js';
 
 export function summary(settings, catalog) {
   const active = catalog.minigames.filter(m => settings.minigames.includes(m.id) && !(settings.noMotion && m.motion));
+  const games = `${active.length} minigiochi su ${catalog.minigames.length}${settings.noMotion ? ' · senza movimento' : ''}`;
+  const sound = !Object.values(settings.volumes).some(Boolean) ? 'senza suoni' : settings.volumes.music ? 'musica e suoni' : 'senza musica';
+  if (settings.mode === 'solo') return [`Solo minigiochi · ${settings.target} sfide`, 'Niente tabellone: si vince a punti', games, sound];
   const map = catalog.maps.find(m => m.id === settings.map), theme = catalog.themes.find(t => t.id === settings.theme);
   return [
     `${theme.name} · mappa ${map.name.toLowerCase()}, ${map.size} caselle`,
     settings.mode === 'rounds' ? `${settings.target} round: vince chi ha più trofei` : `Vince chi arriva a ${settings.target} ${settings.target === 1 ? 'trofeo' : 'trofei'}`,
-    `${active.length} minigiochi su ${catalog.minigames.length}${settings.noMotion ? ' · senza movimento' : ''}`,
+    games,
     `${settings.maxHp} HP · ${settings.startCoins} monete · ${settings.chests === 1 ? '1 forziere' : `${settings.chests} forzieri`} da ${settings.chestCost}`,
-    `${settings.turnTimeout} s per turno · ${settings.items.length} oggetti su ${catalog.items.length} · ${!Object.values(settings.volumes).some(Boolean) ? 'senza suoni' : settings.volumes.music ? 'musica e suoni' : 'senza musica'}`,
+    `${settings.turnTimeout} s per turno · ${settings.items.length} oggetti su ${catalog.items.length} · ${sound}`,
   ];
 }
 
@@ -25,7 +28,7 @@ export function settingsPanel(send, onClose) {
   const chip = (on, label, onclick, extra = {}) => h('button', { class: 'small' + (on ? ' primary' : '') + (extra.cls || ''), onclick, 'aria-pressed': String(on), ...extra, cls: null }, label);
   const group = (title, ...content) => h('section', null, h('h2', null, title), h('div', { class: 'chips' }, content));
   const toggle = (list, id) => list.includes(id) ? list.filter(x => x !== id) : [...list, id];
-  const last = { rounds: 10, trophies: 3 };        // l'ultimo numero di ogni modalità
+  const last = { rounds: 10, trophies: 3, solo: 5 };        // l'ultimo numero di ogni modalità
   // − numero +: toccare uno dei tre rende attiva quella modalità
   function stepper(s, mode, title, list) {
     const on = s.mode === mode, value = last[mode];
@@ -42,19 +45,25 @@ export function settingsPanel(send, onClose) {
     changed([{ ...s, volumes: 0 }], () => {
       const theme = c.themes.find(t => t.id === s.theme);
       const numbers = [['maxHp', 'HP'], ['startCoins', 'Monete iniziali'], ['chests', 'Forzieri'], ['chestCost', 'Costo del forziere'], ['turnTimeout', 'Secondi per turno']];
-      fill(body,
-        h('h1', null, 'Impostazioni partita'),
+      const solo = s.mode === 'solo';
+      const board = () => [
         group('Ambientazione', c.themes.map(t => chip(s.theme === t.id, [h('i', { style: `flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${SQUARES[t.square][0]}` }, icon('sq_' + t.square, 34)), t.name], () => patch({ theme: t.id }), { 'data-theme-id': t.id })),
           h('p', { style: 'width:100%;text-align:left' }, ...[theme, theme.extra].filter(Boolean).flatMap((x, i) => [i ? h('br') : null, `${x.label}: ${x.special[0].toLowerCase()}${x.special.slice(1)}`]))),
         group('Mappa', c.maps.map(m => chip(s.map === m.id, [thumbnail(themed(m, theme), 96, 64), h('span', null, m.name, h('small', null, `${m.size} caselle`))], () => patch({ map: m.id }), { 'data-map': m.id, cls: ' mapchip' }))),
         stepper(s, 'rounds', 'A turni (round)', c.rounds),
-        stepper(s, 'trophies', 'A trofei', c.trophies),
+        stepper(s, 'trophies', 'A trofei', c.trophies)];
+      fill(body,
+        h('h1', null, 'Impostazioni partita'),
+        group('Modalità',
+          chip(!solo, 'Tabellone', () => solo && patch({ mode: 'rounds', target: last.rounds }), { 'data-kind': 'board' }),
+          chip(solo, 'Solo minigiochi', () => patch({ mode: 'solo', target: last.solo }), { 'data-kind': 'solo' })),
+        ...(solo ? [group('Quanti minigiochi', c.solo.map(n => chip(s.target === n, n, () => patch({ mode: 'solo', target: n }), { 'data-mode': 'solo', 'data-target': n })))] : board()),
         group('Minigiochi',
           chip(s.noMotion, (s.noMotion ? '✔ ' : '') + 'Escludi giochi di movimento', () => patch({ noMotion: !s.noMotion })),
           c.minigames.map(m => chip(s.minigames.includes(m.id) && !(s.noMotion && m.motion), m.name + (m.min > 2 ? ` (${m.min}+)` : ''),
             () => patch({ minigames: toggle(s.minigames, m.id) }), { disabled: s.noMotion && m.motion }))),
-        ...numbers.map(([key, title]) => group(title, c[key].map(v => chip(s[key] === v, v, () => patch({ [key]: v }))))),
-        group('Oggetti attivi', c.items.map(i => chip(s.items.includes(i.id), [icon(i.id, 26), i.name], () => patch({ items: toggle(s.items, i.id) })))),
+        ...(solo ? [] : [...numbers.map(([key, title]) => group(title, c[key].map(v => chip(s[key] === v, v, () => patch({ [key]: v }))))),
+          group('Oggetti attivi', c.items.map(i => chip(s.items.includes(i.id), [icon(i.id, 26), i.name], () => patch({ items: toggle(s.items, i.id) }))))]),
         h('section', null, h('h2', null, 'Volumi della TV'), sliders.el));
     });
   }

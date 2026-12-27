@@ -27,7 +27,7 @@ def defaults():
 
 
 def catalog():
-    return {"maps": MAPS, "themes": [{"id": i, **t} for i, t in THEMES.items()], "rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, **NUMBERS,
+    return {"maps": MAPS, "themes": [{"id": i, **t} for i, t in THEMES.items()], "rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, "solo": config.SOLO_CHOICES, **NUMBERS,
             "minigames": [{"id": i, "name": c.name, "motion": c.motion, "min": c.min_players}
                           for i, c in REGISTRY.items()],
             "items": [{"id": i, "name": v["name"], "icon": v["icon"]} for i, v in ITEMS.items()]}
@@ -56,13 +56,14 @@ def apply(current, patch):
     new = dict(current)
     mode = patch.get("mode", new["mode"])
     target = patch.get("target")
-    choices = {"rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES}
-    if mode in ("rounds", "trophies"):
+    choices = {"rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, "solo": config.SOLO_CHOICES}
+    if mode in choices:
         if type(target) is int and target in choices[mode]:
             new["mode"], new["target"] = mode, target
         elif mode != new["mode"]:
             new["mode"] = mode
-            new["target"] = config.DEFAULT_ROUNDS if mode == "rounds" else config.DEFAULT_TROPHIES
+            new["target"] = {"rounds": config.DEFAULT_ROUNDS, "trophies": config.DEFAULT_TROPHIES,
+                             "solo": config.DEFAULT_SOLO}[mode]
     if isinstance(patch.get("map"), str) and patch["map"] in MAP_IDS:
         if patch["map"] != new["map"]:      # cambiando mappa si riparte dal numero di forzieri consigliato
             new["chests"] = config.CHESTS.get(patch["map"], 1)

@@ -80,6 +80,10 @@ async function drive(page, index, s, memory) {
   } else if (s.phase === 'results') {
     await shot(page, 'phone-results');
     if (s.me?.mustDiscard) { await shot(page, 'phone-discard'); await tap(page, '#app .person'); }
+  } else if (s.phase === 'table') {
+    await shot(page, 'phone-table');
+    if (memory.table !== s.solo.k) { memory.table = s.solo.k; memory.since = Date.now(); }
+    if (s.host && Date.now() - memory.since > 2500) await tap(page, '#app button.primary');     // la TV fa in tempo a mostrarla
   } else if (s.phase === 'end') await shot(page, 'phone-end');
 }
 
@@ -121,6 +125,12 @@ async function drive(page, index, s, memory) {
     await tap(tv, 'button:has-text("Impostazioni")');
     await shot(tv, 'tv-settings');
     const mode = args.mode || 'trophies';
+    if (mode === 'solo') {
+      await tap(tv, 'button[data-kind="solo"]');
+      await tv.waitForTimeout(200);
+      await shot(tv, 'tv-settings-solo');
+      await tap(tv, `button[data-mode="solo"][data-target="${args.target || 5}"]`);
+    } else {
     await tap(tv, `button[data-mode="${mode}"][data-target]`);      // il numero: rende attiva la modalità
     const wanted = +(args.target || (mode === 'rounds' ? 10 : 1));
     for (let i = 0; i < 40; i++) {
@@ -129,8 +139,10 @@ async function drive(page, index, s, memory) {
       await tap(tv, `button[data-mode="${mode}"][data-step="${value < wanted ? 1 : -1}"]`);
       await tv.waitForTimeout(100);
     }
+    }
     await tap(tv, 'button:has-text("Fatto")');
     await tap(tv, 'button:has-text("Attiva audio")');
+    await shot(tv, 'tv-lobby-ready');
     await tap(tv, 'button:has-text("Inizia!")');
 
     const memory = phones.map(() => ({}));
@@ -159,6 +171,7 @@ async function drive(page, index, s, memory) {
         if (age > 17) await shot(tv, `tv-mg-${s.mg.id}-late`);
       }
       if (s?.phase === 'results') { await tv.waitForTimeout(100); await shot(tv, 'tv-results'); }
+      if (s?.phase === 'table') { await tv.waitForTimeout(1300); await shot(tv, `tv-table-${s.solo.k}`); }
       if (s?.phase === 'end') { await tv.waitForTimeout(1500); await shot(tv, 'tv-end'); }
       for (let i = 0; i < phones.length; i++) {
         const ps = await state(phones[i]);

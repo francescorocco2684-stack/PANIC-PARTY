@@ -49,7 +49,9 @@ export default function lobby(root, api) {
       class: t.id === theme.id ? 'on' : '', disabled: !s.host, 'aria-pressed': String(t.id === theme.id), 'data-theme-id': t.id,
       onclick: () => api.send({ t: 'settings', set: { theme: t.id } }),
     }, h('i', { style: `background:${SQUARES[t.square][0]}` }, icon('sq_' + t.square, 38)), t.name)));
-    const lines = h('div', { class: 'summary' }, summary(s.settings, s.catalog).slice(1).map(l => h('div', null, l)));
+    const solo = s.settings.mode === 'solo';
+    maps.parentElement.classList.toggle('solo', solo);
+    const lines = h('div', { class: 'summary' }, summary(s.settings, s.catalog).slice(solo ? 0 : 1).map(l => h('div', null, l)));
     if (!s.host) return fill(controls, lines, h('p', null, 'La partita si avvia dal PC o dal primo telefono entrato.'));
     fill(controls, lines,
       h('button', { class: 'secondary', onclick: () => { panel.update(latest); document.body.append(panel.el); } }, 'Impostazioni'),

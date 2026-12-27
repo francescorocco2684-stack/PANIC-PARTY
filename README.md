@@ -52,7 +52,7 @@ La TV può essere in ritardo di circa un secondo: per questo i segnali a tempo c
 ## Giocare
 
 Sui telefoni si inquadra il QR (o si scrive l'indirizzo mostrato), si scelgono nome, animaletto e colore.
-L'host (il PC, o il primo telefono entrato) apre le impostazioni e avvia: durata (da 1 a 30 round o da 1 a 15 trofei), minigiochi attivi,
+L'host (il PC, o il primo telefono entrato) apre le impostazioni, sceglie «Tabellone» o «Solo minigiochi» (5, 10 o 15 sfide a punti) e avvia. Col tabellone si regolano: durata (da 1 a 30 round o da 1 a 15 trofei), minigiochi attivi,
 giochi di movimento, HP e monete iniziali, uno o due forzieri e il loro costo, tempo per turno, oggetti, e i tre volumi (musica, effetti, altri suoni).
 Mappa e ambientazione (Giardino, Deserto, Pixel, Pirati, Castello, Ghiacciaio, Vulcano, Spazio) si scelgono anche dalla sala d'attesa: ogni ambientazione ha la sua
 casella speciale, la sua musica e la sua schermata Game Over.

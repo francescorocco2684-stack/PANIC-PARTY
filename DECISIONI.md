@@ -52,6 +52,16 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Nelle impostazioni si sceglie con − e + un numero qualsiasi: da 1 a 30 round, oppure da 1 a 15 trofei
   (predefiniti 10 e 3). Toccare una delle due file rende attiva quella modalità.
 
+## Solo minigiochi (seconda modalità, approvata con l'anteprima)
+
+- Nelle impostazioni si sceglie «Tabellone» o «Solo minigiochi». Nella seconda non ci sono mappa, turni, dadi, duelli,
+  oggetti, HP, monete né forzieri: solo 5, 10 o 15 minigiochi fra quelli attivi, senza ripetizioni finché è possibile.
+- Punti 10, 7, 5, 3, 2, poi 1; a pari merito gli stessi punti; chi non partecipa prende 0.
+- Dopo ogni minigioco: punti per 5 secondi, poi la classifica generale con chi sale e chi scende. Va avanti l'host
+  («Prossimo minigioco»); se non preme nessuno si va avanti dopo 60 secondi.
+- Alla fine il podio; in parità al primo posto si vince insieme. Se restano meno di 2 giocatori la partita finisce.
+- Chi si scollega resta in classifica e rientra con i suoi punti.
+
 ## Premi
 - Pari merito con classifica "olimpica" (1, 1, 3): chi è a pari posto riceve lo stesso premio.
 - Chi non gioca affatto non prende premi; in Riflessi nemmeno chi anticipa.

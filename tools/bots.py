@@ -101,7 +101,7 @@ class Bot:
             return
         phase = state["phase"]
         # ogni tanto qualcuno perde il Wi-Fi e poi torna
-        if self.token and phase in ("turn", "prelobby", "minigame", "results"):
+        if self.token and phase in ("turn", "prelobby", "minigame", "results", "table"):
             busy_turn = phase == "turn" and state["turn"]["pid"] == self.pid
             chance = 0.004 if busy_turn else 0.0008 if phase == "minigame" else 0.0004
             if self.rng.random() < chance:
@@ -142,6 +142,9 @@ class Bot:
                 await self.send({"t": "ready"})
         elif phase == "results":
             await self.maybe_discard(state, now)
+        elif phase == "table" and state["host"] and now - self.last_act > 0.3:
+            self.last_act = now
+            await self.send({"t": "host", "a": "skip"})
 
     async def maybe_discard(self, state, now):
         me = state.get("me")
@@ -220,6 +223,9 @@ async def play_game(bots, host, mode, target, timeout):
         if now - started > timeout:
             raise RuntimeError(f"tempo scaduto in {current}")
     names = {p["id"]: p["name"] for p in state["players"]}
+    if mode == "solo":
+        best = state["standings"][0]
+        return print(f"  finita in {time.monotonic() - started:.0f}s: vince {', '.join(names[w] for w in state['winners'])} con {best['total']} punti")
     print(f"  finita in {time.monotonic() - started:.0f}s al round {state['round']}: "
           f"vince {', '.join(names[w] for w in state['winners'])}; "
           f"trofei {[p['trophies'] for p in state['players']]}")
@@ -244,10 +250,11 @@ async def main(args, port, log):
         while i == 0 and bot.pid is None:          # il primo a entrare è l'host
             await asyncio.sleep(0.01)
     host = bots[0]
-    for number, (mode, target) in enumerate((("rounds", args.rounds), ("trophies", args.trophies))):
+    games = (("rounds", args.rounds), ("trophies", args.trophies), ("solo", 5))
+    for number, (mode, target) in enumerate(games):
         print(f"Partita {number + 1}: {mode} {target}, {args.players} bot")
         await play_game(bots, host, mode, target, args.timeout)
-        if number == 0:
+        if number < len(games) - 1:
             for bot in bots:
                 if bot.ws is None:
                     await bot.connect()

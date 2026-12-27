@@ -32,7 +32,8 @@ const ahead = s => {
     turn: [current ? `Gioca al posto di ${current.name}` : 'Vai avanti', 'Il computer fa una mossa a caso, per esempio lancia il dado.'],
     prelobby: ['Inizia senza aspettare', 'Il minigioco parte anche se qualcuno non è pronto.'],
     minigame: ['Chiudi il minigioco', 'La classifica si decide con i punti di adesso.'],
-    results: ['Passa oltre', 'Si torna subito al tabellone.'],
+    results: ['Passa oltre', s.solo ? 'Si va alla classifica generale.' : 'Si torna subito al tabellone.'],
+    table: ['Prossimo minigioco', 'Si va avanti senza aspettare.'],
   }[s.phase];
 };
 
@@ -46,11 +47,11 @@ export function commandPanel(send) {
   const ask = (...args) => { question?.remove(); question = confirmSheet(...args); };
   function update(s) {
     sliders.update(s.volumes);
-    changed([s.phase, s.players.map(p => [p.id, p.name, p.skip, p.connected]), s.turn?.pid, s.duel?.stage], () => {
+    changed([s.phase, !!s.solo, s.players.map(p => [p.id, p.name, p.skip, p.connected]), s.turn?.pid, s.duel?.stage], () => {
       const next = ahead(s);
       fill(body, next && h('button', { class: 'accent', 'data-cmd': 'skip', onclick: () => ask(`${next[0]}?`, next[1], 'Sì, vai', () => send({ t: 'host', a: 'skip' })) }, next[0]),
         s.players.map(p => h('div', { class: 'person' + (p.connected ? '' : ' off') }, avatar(p.animal, p.color, 44), h('span', { class: 'name' }, p.name),
-          h('button', { class: 'small' + (p.skip ? ' accent' : ''), 'data-cmd': 'skipTurn', onclick: () => ask(p.skip ? `${p.name} può giocare di nuovo?` : `Far saltare il turno a ${p.name}?`, p.skip ? 'Il salto del turno viene annullato.' : s.turn?.pid === p.id ? 'Il turno di adesso finisce subito.' : 'Salterà il suo prossimo turno.', p.skip ? 'Sì, annulla il salto' : 'Sì, salta', () => send({ t: 'host', a: 'skipTurn', pid: p.id })) }, p.skip ? 'Salterà' : 'Salta turno'),
+          s.solo ? null : h('button', { class: 'small' + (p.skip ? ' accent' : ''), 'data-cmd': 'skipTurn', onclick: () => ask(p.skip ? `${p.name} può giocare di nuovo?` : `Far saltare il turno a ${p.name}?`, p.skip ? 'Il salto del turno viene annullato.' : s.turn?.pid === p.id ? 'Il turno di adesso finisce subito.' : 'Salterà il suo prossimo turno.', p.skip ? 'Sì, annulla il salto' : 'Sì, salta', () => send({ t: 'host', a: 'skipTurn', pid: p.id })) }, p.skip ? 'Salterà' : 'Salta turno'),
           h('button', { class: 'small danger', 'data-cmd': 'remove', onclick: () => ask(`Espellere ${p.name}?`, 'Esce dalla partita e non può rientrare fino alla prossima.', 'Sì, espelli', () => send({ t: 'host', a: 'remove', pid: p.id })) }, 'Espelli'))));
     });
   }

@@ -25,6 +25,10 @@ ROUND_CHOICES = tuple(range(1, 31))      # nelle impostazioni si scelgono con �
 TROPHY_CHOICES = tuple(range(1, 16))
 DEFAULT_ROUNDS = 10
 DEFAULT_TROPHIES = 3
+# modalità «Solo minigiochi»: quante sfide, punti dal primo posto in giù (dal sesto 1; chi non partecipa 0)
+SOLO_CHOICES = (5, 10, 15)
+DEFAULT_SOLO = 5
+SOLO_POINTS = (10, 7, 5, 3, 2)
 # scelte offerte nella schermata delle impostazioni (il predefinito è il valore più sotto)
 HP_CHOICES = (20, 30, 40, 50)
 START_COIN_CHOICES = (0, 5, 10, 15, 20)
@@ -121,6 +125,8 @@ ROUND_INTRO = 1.5
 READY_TIMEOUT = 90
 COUNTDOWN = 3
 RESULTS_TIME = 12
+SOLO_RESULTS_TIME = 5        # punti del minigioco, poi la classifica generale
+SOLO_TABLE_TIME = 60         # la classifica aspetta l'host: dopo questi secondi si va avanti comunque
 DISCARD_TIMEOUT = 20
 
 # --- Duello (casella) --------------------------------------------------------

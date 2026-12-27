@@ -12,7 +12,8 @@ export function prelobby(root, api) {
   const title = h('h1', { class: 'title' }), rules = h('ul', { class: 'rules' });
   const demo = h('canvas', { width: 900, height: 420, class: 'demo' });
   const ready = h('div', { class: 'ready' }), count = h('div', { class: 'count hidden' });
-  root.append(h('div', { class: 'layer center' }, title, h('div', { style: 'display:flex;gap:30px;align-items:stretch' },
+  const which = h('h2');
+  root.append(h('div', { class: 'layer center' }, which, title, h('div', { style: 'display:flex;gap:30px;align-items:stretch' },
     h('div', { class: 'panel', style: 'width:820px;display:flex;align-items:center' }, rules), demo),
     h('h2', null, 'Premi “Pronto” sul telefono'), ready, count));
   const start = performance.now();
@@ -33,6 +34,8 @@ export function prelobby(root, api) {
       if (state && s.ready.length > heard) sfx.confirm();
       heard = s.ready.length;
       changed([s.mg, s.ready, s.players], () => {
+        which.textContent = s.solo ? `Minigioco ${s.solo.k} di ${s.solo.n}` : '';
+        which.hidden = !s.solo;
         title.textContent = s.mg.name;
         fill(rules, ...s.mg.rules.map(r => h('li', null, r)));
         fill(ready, ...s.players.map(p => h('div', { class: 'r' + (s.ready.includes(p.id) ? ' ok' : ' no') },
@@ -82,6 +85,12 @@ export function results(root, api) {
     update(s) {
       const byId = new Map(s.players.map(p => [p.id, p]));
       changed([s.results.rows, s.results.discarding, s.players], () => {
+        if (s.solo) return fill(box, h('h2', null, `Minigioco ${s.solo.k} di ${s.solo.n}`), h('h1', { class: 'title' }, `${s.results.name}: punti`),
+          h('div', { class: 'ranking' }, s.results.rows.map(r => {
+            const p = byId.get(r.pid);
+            return p && h('div', { class: 'rank' + (r.rank === 1 ? ' win' : '') }, h('span', { class: 'pl' }, r.rank ? r.rank + '°' : '–'),
+              avatar(p.animal, p.color, 56), h('span', { class: 'nm' }, p.name), h('span', { class: 'sc' }, p.connected ? r.score : 'in pausa'), h('span', { class: 'ct' }, `+${r.points}`));
+          })));
         fill(box, h('h1', { class: 'title' }, s.results.name), h('h2', null, 'Classifica e premi'),
           h('div', { class: 'ranking' }, s.results.rows.map(r => {
             const p = byId.get(r.pid);
@@ -95,6 +104,47 @@ export function results(root, api) {
     },
     destroy() {},
   };
+}
+
+const arrow = r => h('span', { class: 'move ' + (r.move > 0 ? 'up' : r.move < 0 ? 'down' : '') }, r.move > 0 ? `▲${r.move}` : r.move < 0 ? `▼${-r.move}` : '=');
+
+// «Solo minigiochi»: la classifica generale; le righe partono dalla posizione di prima e scorrono alla nuova
+export function table(root) {
+  const changed = keyed();
+  const box = h('div', { class: 'layer center' });
+  root.append(box);
+  let timer = 0;
+  return {
+    update(s) {
+      const byId = new Map(s.players.map(p => [p.id, p]));
+      changed([s.standings, s.players], () => {
+        const rows = s.standings.map((r, i) => {
+          const p = byId.get(r.pid);
+          return p && h('div', { class: 'rank' + (r.place === 1 ? ' win' : ''), style: `transform:translateY(calc(${r.from - i} * (100% + 8px)))` }, h('span', { class: 'pl' }, r.place + '°'), arrow(r),
+            avatar(p.animal, p.color, 56), h('span', { class: 'nm' }, p.name), h('span', { class: 'sc' }, p.connected ? '' : 'in pausa'), h('span', { class: 'ct' }, r.total));
+        });
+        fill(box, h('h2', null, `Minigioco ${s.solo.k} di ${s.solo.n}`), h('h1', { class: 'title' }, 'Classifica generale'), h('div', { class: 'ranking slide' }, rows));
+        clearTimeout(timer);
+        timer = setTimeout(() => rows.forEach(el => { if (el) el.style.transform = ''; }), 350);
+      });
+    },
+    destroy() { clearTimeout(timer); },
+  };
+}
+
+// il podio: primo al centro; chi è dal quarto posto in giù in una riga sotto
+function podium(box, s, api) {
+  const byId = new Map(s.players.map(p => [p.id, p]));
+  const top = s.standings.filter(r => r.place <= 3 && byId.has(r.pid)), winners = s.winners.map(id => byId.get(id)).filter(Boolean);
+  const steps = top.length > 2 ? [top[1], top[0], ...top.slice(2)] : top, size = steps.length > 5 ? 70 : 110;
+  fill(box, h('h1', { class: 'title' }, winners.length > 1 ? 'Vittoria condivisa!' : `Vince ${winners[0]?.name}!`),
+    h('div', { class: 'podium' }, steps.map(r => {
+      const p = byId.get(r.pid);
+      return h('div', { class: 'step' + (r.place === 1 ? ' win' : '') }, avatar(p.animal, p.color, size), h('span', null, p.name), h('small', null, `${r.total} punti`),
+        h('div', { class: 'block', style: `height:${[0, 190, 135, 90][r.place]}px` }, r.place + '°'));
+    })),
+    h('p', { class: 'others' }, s.standings.filter(r => r.place > 3 && byId.has(r.pid)).map(r => `${r.place}° ${byId.get(r.pid).name} ${r.total}`).join(' · ')),
+    s.host ? h('button', { class: 'primary big', onclick: () => api.send({ t: 'host', a: 'lobby' }) }, 'Nuova partita') : null);
 }
 
 export function end(root, api) {
@@ -114,6 +164,8 @@ export function end(root, api) {
     update(s) {
       const byId = new Map(s.players.map(p => [p.id, p]));
       changed([s.standings, s.winners, s.players, s.host], () => {
+        scene.classList.toggle('hidden', !!s.solo);      // il podio sta sul viola, come nell'anteprima
+        if (s.solo) return podium(box, s, api);
         const winners = s.winners.map(id => byId.get(id)).filter(Boolean);
         fill(box, h('h1', { class: 'title' }, winners.length > 1 ? 'Vittoria a pari merito!' : 'Abbiamo un vincitore!'),
           h('div', { class: 'ready' }, winners.map(p => h('div', { class: 'r', style: 'width:auto' }, icon('crown', 70), avatar(p.animal, p.color, 150), h('span', { style: 'font-size:44px' }, p.name)))),

@@ -21,9 +21,11 @@ function legend(data) {
 export function header(state, data, api) {
   const me = state.players.find(p => p.id === state.you);
   if (!me) return null;
+  const gear = state.host ? h('button', { 'aria-label': 'Comandi dell\'host', onclick: api.commands }, icon('gear', 26)) : null;
+  if (state.solo) return h('div', { class: 'me' }, h('span', { class: 'face' }, avatar(me.animal, me.color, 54)), h('div', { class: 'name' }, me.name), h('div', { class: 'tools' }, gear));
   const status = [me.frozen && 'ice', me.curse && 'curse', me.shield && 'shield', me.ghost && 'ghost'].filter(Boolean);
   return h('div', { class: 'me' }, h('span', { class: 'face' }, avatar(me.animal, me.color, 54)), h('div', { class: 'name' }, me.name, status.map(s => icon(s, 28))),
-    h('div', { class: 'tools' }, state.host ? h('button', { 'aria-label': 'Comandi dell\'host', onclick: api.commands }, icon('gear', 26)) : null, h('button', { 'aria-label': 'Cosa fanno le caselle', onclick: () => legend(data) }, icon('info', 26))),
+    h('div', { class: 'tools' }, gear, h('button', { 'aria-label': 'Cosa fanno le caselle', onclick: () => legend(data) }, icon('info', 26))),
     h('div', { class: 'stats' }, h('span', { class: 'stat', 'data-stat': 'heart' }, icon('heart', 24), `${me.hp}/${data.maxHp}`), h('span', { class: 'stat', 'data-stat': 'coins' }, icon('coins', 24), me.coins), h('span', { class: 'stat' }, icon('trophy', 24), me.trophies)));
 }
 

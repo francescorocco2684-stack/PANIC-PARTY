@@ -521,6 +521,21 @@ class Match:
                     self._leave_results()
 
     # ------------------------------------------------------------------- viste
+    def _mg_view(self, view, conn, mine):
+        """Pre-lobby e minigioco: `mine` dice se è il telefono di un giocatore."""
+        if self.phase == "prelobby":
+            cls = self.mg_class
+            view["mg"] = {"id": cls.id, "name": cls.name, "summary": cls.summary,
+                          "rules": cls.rules, "motion": cls.motion}
+            view["ready"] = sorted(self.ready)
+            view["countdown"] = ms(self.countdown) if self.countdown else 0
+        else:
+            view["mg"] = {"id": self.mg.id, "name": self.mg.name, "n": int(self.mg_started * 1000)}
+            if conn.role == "tv":
+                view["data"] = self.mg.tv_state()
+            elif mine:
+                view["data"] = self.mg.phone_state(conn.pid)
+
     def view(self, conn):
         game, now = self.game, self.now()
         players = []
@@ -553,18 +568,8 @@ class Match:
                 view["revenge"] = self._revenge_view()
             elif self.duel:
                 view["duel"] = self._duel_view(conn)
-        elif self.phase == "prelobby":
-            cls = self.mg_class
-            view["mg"] = {"id": cls.id, "name": cls.name, "summary": cls.summary,
-                          "rules": cls.rules, "motion": cls.motion}
-            view["ready"] = sorted(self.ready)
-            view["countdown"] = ms(self.countdown) if self.countdown else 0
-        elif self.phase == "minigame":
-            view["mg"] = {"id": self.mg.id, "name": self.mg.name, "n": int(self.mg_started * 1000)}
-            if conn.role == "tv":
-                view["data"] = self.mg.tv_state()
-            elif mine:
-                view["data"] = self.mg.phone_state(conn.pid)
+        elif self.phase in ("prelobby", "minigame"):
+            self._mg_view(view, conn, mine)
         elif self.phase == "results":
             rows = [dict(r) for r in self.results["rows"]]
             for row in rows:

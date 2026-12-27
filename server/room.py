@@ -12,6 +12,7 @@ import config
 from game.players import ANIMALS, COLORS
 from server import settings as match_settings
 from server.match import Match
+from server.solo import SoloMatch
 
 
 class Conn:
@@ -195,7 +196,8 @@ class Room:
         if not match_settings.playable(self.settings, len(self.players)):
             return conn.send({"t": "error",
                               "m": "Nessuno dei minigiochi attivi va bene in così pochi."})
-        self.match = Match(self, dict(self.settings))
+        kind = SoloMatch if self.settings["mode"] == "solo" else Match
+        self.match = kind(self, dict(self.settings))
 
     def _host_action(self, conn, msg):
         if not self.is_host(conn):

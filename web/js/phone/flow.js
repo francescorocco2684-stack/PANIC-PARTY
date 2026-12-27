@@ -22,6 +22,7 @@ export function prelobby(root, api) {
             class: 'big goready ' + (ready ? 'good' : 'accent'), disabled: ready,
             onclick: () => api.send({ t: 'ready' }),
           }, ready ? 'Pronto!' : 'Pronto'),
+            s.solo ? h('p', { class: 'muted' }, `Minigioco ${s.solo.k} di ${s.solo.n}`) : null,
             h('p', null, s.countdown ? 'Si parte!' : `Pronti: ${s.ready.length} di ${s.players.length}`),
             // il permesso per i sensori su iPhone va chiesto con un tocco, meglio prima di iniziare
             s.mg.motion && me ? sensorBar() : null),
@@ -71,6 +72,9 @@ export function results(root, api) {
         const data = api.data(), row = r.rows.find(x => x.pid === s.you);
         fill(el, header(s, data, api) || '');
         if (!row) return el.append(h('h2', null, 'Guarda la classifica in TV'));
+        if (s.solo) return el.append(h('div', { class: 'grow' }, h('div', { class: 'huge' }, row.rank ? row.rank + '° posto' : 'Saltato'), h('h1', null, `+${row.points} punti`),
+          h('p', { class: 'muted' }, row.rank ? row.score : 'Chi non partecipa prende 0.')),
+          s.host ? h('button', { class: 'small host', onclick: () => api.send({ t: 'host', a: 'skip' }) }, 'Continua') : '');
         if (s.me?.mustDiscard) { bar.set(r.deadline); return el.append(bar.el, ...discardPanel(data, s.me.inventory, api.send)); }
         const item = row.item && data.items[row.item];
         el.append(h('div', { class: 'grow' }, h('div', { class: 'huge' }, row.rank ? row.rank + '° posto' : 'Niente classifica'), h('p', { class: 'muted' }, row.score),
@@ -83,6 +87,25 @@ export function results(root, api) {
   };
 }
 
+// «Solo minigiochi»: il proprio posto nella classifica generale
+export function table(root, api) {
+  const changed = keyed();
+  const el = h('div', { class: 'screen scroll' });
+  root.append(el);
+  return {
+    update(s) {
+      changed([s.standings, s.players, s.host], () => {
+        const r = s.standings.find(x => x.pid === s.you);
+        fill(el, header(s, api.data(), api) || '',
+          r ? h('div', { class: 'grow' }, h('div', { class: 'huge' }, r.place + '°'), h('h2', null, `${r.total} punti`),
+            r.move ? h('p', null, r.move > 0 ? `▲ sali di ${r.move}` : `▼ scendi di ${-r.move}`) : null) : h('h2', null, 'Guarda la classifica in TV'),
+          s.host ? h('button', { class: 'primary big', onclick: () => api.send({ t: 'host', a: 'skip' }) }, s.solo.k >= s.solo.n ? 'Vai al podio' : 'Prossimo minigioco') : '');
+      });
+    },
+    destroy() {},
+  };
+}
+
 export function end(root, api) {
   const changed = keyed();
   const el = h('div', { class: 'screen scroll' });
@@ -92,6 +115,16 @@ export function end(root, api) {
       changed([s.standings, s.winners, s.players, s.host], () => {
         const byId = new Map(s.players.map(p => [p.id, p]));
         const won = s.winners.includes(s.you);
+        if (s.solo) {
+          const mine = s.standings.find(r => r.pid === s.you);
+          return fill(el, h('p', { class: 'muted' }, GAME_NAME), h('h1', null, won ? 'Hai vinto!' : 'Partita finita'),
+            mine ? h('div', { class: 'huge' }, mine.place + '°') : null,
+            h('div', { class: 'list card' }, s.standings.map(r => {
+              const p = byId.get(r.pid);
+              return p && h('div', { class: 'person' }, h('b', null, r.place + '°'), avatar(p.animal, p.color, 34), h('span', { class: 'name' }, p.name), h('span', { class: 'stats' }, `${r.total} punti`));
+            })),
+            s.host ? h('button', { class: 'primary big', onclick: () => api.send({ t: 'host', a: 'lobby' }) }, 'Nuova partita') : h('p', { class: 'muted' }, 'L\'host può avviare una nuova partita.'));
+        }
         fill(el, h('p', { class: 'muted' }, GAME_NAME), h('h1', null, won ? 'Hai vinto!' : 'Partita finita'),
           h('div', { class: 'list card' }, s.standings.map((id, i) => {
             const p = byId.get(id);

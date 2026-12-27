@@ -7,14 +7,14 @@ import { drawGameOver } from '../gameover.js';
 import { createFrost } from './frost.js';
 import { createEffects } from './fx.js';
 import { commandPanel } from '../commands.js';
-import { prelobby, play, results, end } from './flow.js';
+import { prelobby, play, results, table, end } from './flow.js';
 
 const app = document.getElementById('app');
 const status = h('div', { class: 'status hidden' }, 'Connessione persa, riprovo…');
 document.body.append(status);
 
 let current = null, currentKey = null, toastEl = null, data = null, last = null;
-const screens = { lobby, turn: game, prelobby, minigame: play, results, end };
+const screens = { lobby, turn: game, prelobby, minigame: play, results, table, end };
 
 const panel = commandPanel(m => net.send(m));
 const api = {
@@ -33,14 +33,15 @@ const api = {
   vibrate: pattern => { try { navigator.vibrate?.(pattern); } catch { /* non disponibile */ } },
 };
 
-const theme = s => ['prelobby', 'minigame', 'results'].includes(s.phase) ? 'mg' : s.phase === 'lobby' ? s.settings.theme : data.theme;
+const theme = s => s.solo || ['prelobby', 'minigame', 'results'].includes(s.phase) ? 'mg' : s.phase === 'lobby' ? s.settings.theme : data.theme;
 function show(state) {
   last = state;
   if (state.phase !== 'lobby' && !data) return;     // aspetta la mappa
-  if (state.phase !== currentKey) {
+  const key = state.solo ? 'solo-' + state.phase : state.phase;     // cambiando modalità si ridisegna
+  if (key !== currentKey) {
     current?.destroy();
     clear(app);
-    currentKey = state.phase;
+    currentKey = key;
     current = screens[state.phase](app, api);
   }
   document.body.dataset.theme = theme(state);
