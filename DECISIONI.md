@@ -157,3 +157,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
   pausa la musica ascoltata dallo stesso telefono. Se un telefono si blocca lo stesso, chi gioca resta in partita.
 - PC Windows: mentre il server è aperto non va in sospensione e non spegne lo schermo (`run.py`), senza cambiare le
   impostazioni di Windows. La pagina TV chiede anche lei di restare accesa.
+
+## Minigiochi a turni (approvati con le anteprime)
+- A ognuno tocca un turno, in ordine casuale. Chi manca quando è il suo turno viene saltato; chi esce a turno iniziato si aspetta 10 secondi, poi il turno si chiude. Ogni gioco a turni ha il proprio limite di sicurezza, abbastanza lungo per tutti.
+- **Il mimo**: la parola la vede solo chi mima, gli altri la categoria; 5 secondi per leggere e un cambio di parola; 120/90/60 secondi fino a 4/7/10 giocatori; chi indovina prende 100, 90, 80, 70, 60, poi 50; chi mima 100 × la parte che ha indovinato. Da 3 giocatori.

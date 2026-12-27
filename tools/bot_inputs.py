@@ -1,6 +1,8 @@
 """Come un bot gioca a ciascun minigioco: ritorna gli input da mandare."""
 import time
 
+from minigames.data.mime_it import CATEGORIES
+
 
 def mg_inputs(game_id, data, bot):
     return HANDLERS[game_id](data, bot, bot.memory, bot.rng)
@@ -318,6 +320,18 @@ def duel_magic(data, bot, memory, rng):
 HANDLERS.update(orchestra=orchestra, impostor=impostor, statues=statues, intruder=intruder,
                 duel_penalty=duel_penalty, duel_magic=duel_magic)
 HANDLERS.update(sumo=sumo, tower=tower, lonely=lonely, photo=photo, duel_fencing=duel_fencing)
+
+
+def mime(data, bot, memory, rng):
+    if data["stage"] == "read" and data["actor"] == bot.pid and not data["changed"] and rng.random() < 0.02:
+        return [{"a": "change"}]
+    if data["stage"] != "mime" or data["actor"] == bot.pid or data["mine"] is not None or rng.random() > 0.01:
+        return []
+    return [{"a": "guess", "text": rng.choice(CATEGORY_WORDS[data["category"][0]]) if rng.random() < 0.7 else "boh"}]
+
+
+CATEGORY_WORDS = {c[0]: c[3] for c in CATEGORIES}
+HANDLERS.update(mime=mime)
 
 
 def revenge_inputs(state, bot):

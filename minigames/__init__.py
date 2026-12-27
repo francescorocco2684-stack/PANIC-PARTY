@@ -9,6 +9,7 @@ from minigames.intruder import Intruder
 from minigames.liar import Liar
 from minigames.lonely import Lonely
 from minigames.memory import Memory
+from minigames.mime import Mime
 from minigames.orchestra import Orchestra
 from minigames.photo import Photo
 from minigames.quiz import Quiz
@@ -25,7 +26,8 @@ from minigames.tug_of_war import TugOfWar
 REGISTRY = {cls.id: cls for cls in (
     TapRace, Reflex, TiltBall, Quiz, TrapDoors, HotPotato, DrawGuess, Memory, TugOfWar,
     ShakeBottle, Dragon, Estimate, Liar, Sumo, Tower, Lonely, Photo,
-    Orchestra, Impostor, Statues, Intruder)}
+    Orchestra, Impostor, Statues, Intruder,
+    Mime)}
 
 
 class Bag:

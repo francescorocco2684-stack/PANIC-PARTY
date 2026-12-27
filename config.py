@@ -191,6 +191,8 @@ DUEL_MEMORY_MAX = 14
 
 # --- Minigiochi --------------------------------------------------------------
 MINIGAME_HARD_LIMIT = 600    # sicurezza: nessun minigioco dura di più
+TURN_AWAY = 10               # giochi a turni: chi esce durante il suo turno si aspetta così tanto
+GUESS_POINTS = (100, 90, 80, 70, 60, 50)     # risposte scritte, in ordine di arrivo (poi l'ultimo)
 MAX_TAPS_PER_SEC = 14        # limite anti-autoclick
 TAP_BURST = 5
 
@@ -232,6 +234,10 @@ DRAW_CHOOSE_TIME = 8
 DRAW_TIMES = ((5, 45), (7, 35), (10, 25))    # (fino a quanti giocatori, secondi per disegno)
 DRAW_REVEAL = 4
 DRAW_MAX_POINTS = 6000
+
+MIME_READ = 5                # per leggere la parola (e una volta cambiarla)
+MIME_TIMES = ((4, 120), (7, 90), (10, 60))   # (fino a quanti giocatori, secondi per mimo)
+MIME_REVEAL = 5
 
 MEMORY_START = 3
 MEMORY_MAX = 12

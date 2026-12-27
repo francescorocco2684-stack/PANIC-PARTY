@@ -168,6 +168,7 @@ async function drive(page, index, s, memory) {
         memory.tv = memory.tv?.k === k ? memory.tv : { k, t: Date.now() };
         const age = (Date.now() - memory.tv.t) * speed / 1000;
         if (age > 5) await shot(tv, `tv-mg-${s.mg.id}`);
+        if (s.data?.stage) await shot(tv, `tv-mg-${s.mg.id}-${s.data.stage}`);
         if (age > 17) await shot(tv, `tv-mg-${s.mg.id}-late`);
       }
       if (s?.phase === 'results') { await tv.waitForTimeout(100); await shot(tv, 'tv-results'); }

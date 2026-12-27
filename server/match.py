@@ -506,7 +506,7 @@ class Match:
                 for conn in self.room.conns:
                     if conn.role == "tv":
                         conn.send({"t": "mg", **message})
-            if self.mg.done or now - self.mg_started > config.MINIGAME_HARD_LIMIT:
+            if self.mg.done or now - self.mg_started > self.mg.hard_limit:
                 if not self.mg.done:
                     self.mg.force_end(now)
                 self._finish_minigame()

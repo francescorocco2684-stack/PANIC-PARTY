@@ -1,7 +1,16 @@
 // Come il controllo automatico gioca ai minigiochi nei telefoni veri del browser.
 const press = (page, sel) => page.locator(sel).first().dispatchEvent('pointerdown', {}, { timeout: 300 }).catch(() => {});
 
+// giochi a turni con risposta scritta: ogni tanto si prova a indovinare
+async function guess(page, s, { tap, shot }, kind) {
+  await page.waitForTimeout(80);
+  await shot(page, `phone-${kind}-${s.data.stage}-${s.data.actor === s.you ? 'turno' : s.data.mine != null ? 'fatto' : 'altri'}`);
+  const input = page.locator('#app input');
+  if (Math.random() < .1 && await input.count()) { await input.fill('gatto', { timeout: 300 }).catch(() => {}); await tap(page, 'button:has-text("Invia")'); }
+}
+
 const HANDLERS = {
+  async mime(page, s, tools) { await guess(page, s, tools, 'mime'); },
   async tilt_ball(page) {
     const b = await page.locator('.stick').boundingBox();
     if (!b) return;

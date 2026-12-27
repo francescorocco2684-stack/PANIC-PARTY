@@ -28,7 +28,7 @@ def run_until(game, condition, now, step=0.05, limit=300):
 
 
 def finish(game, now):
-    return run_until(game, lambda: game.done, now, limit=config.MINIGAME_HARD_LIMIT)
+    return run_until(game, lambda: game.done, now, limit=game.hard_limit)
 
 
 def flat(groups):
@@ -44,7 +44,7 @@ def test_ends_by_itself_and_nobody_wins_by_doing_nothing(game_id, players):
     game.tv_state()
     game.phone_state(1)
     now = finish(game, 100.0)
-    assert now - 100 <= config.MINIGAME_HARD_LIMIT
+    assert now - 100 <= game.hard_limit
     everyone = flat(game.ranking())
     assert sorted(everyone) == list(range(1, players + 1))
     assert set(flat(game.result())) == set(everyone) - game.inactive()
