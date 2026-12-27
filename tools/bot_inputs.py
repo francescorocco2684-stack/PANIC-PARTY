@@ -330,8 +330,14 @@ def mime(data, bot, memory, rng):
     return [{"a": "guess", "text": rng.choice(CATEGORY_WORDS[data["category"][0]]) if rng.random() < 0.7 else "boh"}]
 
 
+def emotion(data, bot, memory, rng):
+    if data["stage"] != "act" or data["actor"] == bot.pid or data["mine"] is not None or rng.random() > 0.03:
+        return []
+    return [{"a": "pick", "i": rng.randrange(len(data["options"]))}]
+
+
 CATEGORY_WORDS = {c[0]: c[3] for c in CATEGORIES}
-HANDLERS.update(mime=mime)
+HANDLERS.update(mime=mime, emotion=emotion)
 
 
 def revenge_inputs(state, bot):

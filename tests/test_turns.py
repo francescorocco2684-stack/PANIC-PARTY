@@ -93,7 +93,7 @@ def test_mime_change_once_and_times_by_players():
     assert first != second == game.word
 
 
-@pytest.mark.parametrize("game_id", ["mime"])
+@pytest.mark.parametrize("game_id", ["mime", "emotion"])
 def test_turn_of_who_is_away(game_id):
     game = make(game_id, 4)
     first, second = game.actor, game.queue[0]
@@ -107,3 +107,27 @@ def test_turn_of_who_is_away(game_id):
     for pid in list(game.pids):
         game.set_connected(pid, False, now)
     finish(game, now)                                       # tutti fuori: il gioco finisce lo stesso
+
+
+def test_emotion_secret_scores_and_data():
+    from minigames.data.emotions_it import FAMILIES, PHRASES
+    assert len(set(PHRASES)) >= 40 and len({e for f in FAMILIES for e in f}) >= 24
+    table = Table("emotion")
+    for turn in range(4):
+        game = table.game
+        actor, emotion = game.actor, game.options[game.answer]
+        assert sum(o in f for o in game.options for f in FAMILIES) == len({next(f for f in FAMILIES if o in f) for o in game.options}) == 6
+        others = [p for p in game.pids if p != actor]
+        # la parola compare anche fra le sei scelte: segreto è il campo che dice quale
+        field = f'"emotion":"{emotion}"'
+        check_secret(table, field, {actor})
+        table.rejoin(actor)
+        table.rejoin(others[0])
+        check_secret(table, field, {actor})
+        wrong = (game.answer + 1) % 6
+        table.send(others[0], a="pick", i=wrong)
+        table.send(others[0], a="pick", i=game.answer)          # una sola scelta
+        table.send(others[1], a="pick", i=game.answer)
+        table.send(others[2], a="pick", i=game.answer)
+        assert game.stage == "reveal" and game.gain == {others[1]: 100, others[2]: 100, actor: 67}
+        table.until(lambda: table.room.match.mg is None or game.stage != "reveal")

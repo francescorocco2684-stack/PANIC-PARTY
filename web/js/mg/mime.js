@@ -15,7 +15,7 @@ export default {
         const mimer = players.get(d.actor), mine = name(players, d.actor);
         if (d.stage === 'read') return fill(body, who(mimer, `Tocca a ${mine}`, 170), badge(d.category, 48), h('p', { style: 'font-size:34px' }, 'Preparatevi a indovinare sul telefono'));
         if (d.stage === 'reveal') return fill(body, badge(d.category), big(d.word), h('p', { style: 'font-size:34px' }, d.guessed.length ? `Hanno indovinato in ${d.guessed.length}` : 'Nessuno ha indovinato'), gainChips(d, players, [d.actor, ...d.guessed]));
-        fill(body, who(mimer, `${mine} sta mimando · ${d.turn} di ${d.turns}`), badge(d.category), h('div', { class: 'chips' }, d.pids.filter(id => id !== d.actor && players.get(id)).map(id => chip(players.get(id), d.guessed.includes(id) ? `✓ +${d.gain[id]}` : players.get(id).name, d.guessed.includes(id) ? 'done' : '', 48))));
+        fill(body, who(mimer, `${mine} sta mimando · ${d.turn} di ${d.turns}`), badge(d.category), h('div', { class: 'chips' }, d.pids.filter(id => id !== d.actor && players.get(id)).map(id => chip(players.get(id), d.guessed.includes(id) ? `✓ ${players.get(id).name} +${d.gain[id]}` : players.get(id).name, d.guessed.includes(id) ? 'done' : '', 48))));
       },
       destroy() {},
     };

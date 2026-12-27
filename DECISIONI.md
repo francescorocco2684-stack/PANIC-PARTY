@@ -161,3 +161,4 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 ## Minigiochi a turni (approvati con le anteprime)
 - A ognuno tocca un turno, in ordine casuale. Chi manca quando è il suo turno viene saltato; chi esce a turno iniziato si aspetta 10 secondi, poi il turno si chiude. Ogni gioco a turni ha il proprio limite di sicurezza, abbastanza lungo per tutti.
 - **Il mimo**: la parola la vede solo chi mima, gli altri la categoria; 5 secondi per leggere e un cambio di parola; 120/90/60 secondi fino a 4/7/10 giocatori; chi indovina prende 100, 90, 80, 70, 60, poi 50; chi mima 100 × la parte che ha indovinato. Da 3 giocatori.
+- **Dillo con emozione**: stessa frase qualunque per tutti, emozione segreta solo a chi recita; una sola scelta fra 6 emozioni mai simili; 30 secondi; 100 a chi indovina, a chi recita 100 × la parte che ha indovinato. Da 3 giocatori.

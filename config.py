@@ -239,6 +239,10 @@ MIME_READ = 5                # per leggere la parola (e una volta cambiarla)
 MIME_TIMES = ((4, 120), (7, 90), (10, 60))   # (fino a quanti giocatori, secondi per mimo)
 MIME_REVEAL = 5
 
+EMOTION_TIME = 30            # per recitare e scegliere (meno se hanno scelto tutti)
+EMOTION_REVEAL = 5
+EMOTION_OPTIONS = 6
+
 MEMORY_START = 3
 MEMORY_MAX = 12
 MEMORY_SHOW_STEP = 0.65

@@ -11,6 +11,10 @@ async function guess(page, s, { tap, shot }, kind) {
 
 const HANDLERS = {
   async mime(page, s, tools) { await guess(page, s, tools, 'mime'); },
+  async emotion(page, s, tools) {
+    await guess(page, s, tools, 'emotion');
+    if (Math.random() < .1) await tools.tap(page, `.opts button >> nth=${Math.floor(Math.random() * 6)}`);
+  },
   async tilt_ball(page) {
     const b = await page.locator('.stick').boundingBox();
     if (!b) return;
