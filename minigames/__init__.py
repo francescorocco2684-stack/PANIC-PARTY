@@ -24,12 +24,13 @@ from minigames.tilt_ball import TiltBall
 from minigames.tower import Tower
 from minigames.trap_doors import TrapDoors
 from minigames.tug_of_war import TugOfWar
+from minigames.who_am_i import WhoAmI
 
 REGISTRY = {cls.id: cls for cls in (
     TapRace, Reflex, TiltBall, Quiz, TrapDoors, HotPotato, DrawGuess, Memory, TugOfWar,
     ShakeBottle, Dragon, Estimate, Liar, Sumo, Tower, Lonely, Photo,
     Orchestra, Impostor, Statues, Intruder,
-    Mime, Emotion, Forbidden)}
+    Mime, Emotion, Forbidden, WhoAmI)}
 
 
 class Bag:

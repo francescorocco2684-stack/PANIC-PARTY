@@ -4,6 +4,7 @@ import json
 import pytest
 
 from minigames import REGISTRY
+from minigames.text import normalize, tolerance
 from tests.test_minigames import finish, make, run_until
 from tests.test_solo import WHO
 from tests.test_room import join, last, make_room, phone
@@ -170,3 +171,66 @@ def test_forbidden_never_below_zero_and_without_referee():
     now = run_until(game, lambda: game.stage == "reveal", 100)
     run_until(game, lambda: game.stage == "talk", now)
     assert game.referee is None                                # resta solo uno: indovina lui
+
+
+def test_who_am_i_never_sends_your_own_character_before_you_finish():
+    table = Table("who_am_i", 4)
+    game = table.game
+
+    def check():
+        for pid in game.pids:
+            name = game.cast[pid][0]
+            allowed = set(game.pids) - ({pid} if not game._out(pid) else set())
+            check_secret(table, f'"{name}"', allowed)
+
+    check()
+    first = game.actor
+    table.rejoin(first)
+    other = next(p for p in game.pids if p != first)
+    table.rejoin(other)
+    check()
+    table.send(other, a="know", text=game.cast[other][0])          # non è il suo turno
+    assert not game.found
+    typo = "q" * (tolerance(normalize(game.cast[first][0])) + 1)
+    table.send(first, a="know", text=game.cast[first][0] + typo)
+    assert game.near and game.actor == first and not game.wrong    # quasi: si riscrive
+    table.send(first, a="know", text=game.cast[first][0].upper())
+    assert game.found == {first: 1}
+    check()
+    second = game.actor
+    table.send(second, a="know", text="boh non lo so")
+    assert game.wrong == {second}
+    third = game.actor
+    table.send(third, a="asked")
+    fourth = game.actor
+    table.send(fourth, a="know", text=game.cast[fourth][0])
+    assert game.ranking() == [[first, fourth] if first < fourth else [fourth, first], [third], [second]]
+    assert game.actor == third and game.round == 2                 # chi ha finito esce dai turni
+    table.send(third, a="know", text=game.cast[third][0])
+    assert game.stage == "reveal" and game.found[third] == 2
+    assert all(f'"{game.cast[p][0]}"' in json.dumps(table.room.view(table.tv), ensure_ascii=False) for p in game.pids)
+
+
+def test_who_am_i_rounds_end_absent_and_data():
+    from minigames.data.characters_it import CHARACTERS
+    from minigames.who_am_i import judge
+    assert len(CHARACTERS) >= 100
+    for i, mine in enumerate(CHARACTERS):
+        assert all(judge(name, mine) == "si" for name in mine)
+        assert not any(judge(other[0], mine) == "si" for j, other in enumerate(CHARACTERS) if i != j), mine
+    assert judge("Leonardo", ("Leonardo da Vinci", "Leonardo")) == "si"
+    for n, rounds in ((3, 8), (5, 8), (7, 6), (10, 5)):
+        game = make("who_am_i", n)
+        assert game.rounds == rounds and len({c[0] for c in game.cast.values()}) == n
+        now = run_until(game, lambda: game.stage == "reveal", 100, step=0.5, limit=game.hard_limit)
+        assert game.round == rounds
+    game = make("who_am_i", 4)
+    away, gone = game.order[1], game.order[2]
+    game.set_connected(away, False, 100)
+    game.on_input(game.actor, {"a": "asked"}, 101)
+    assert game.actor == gone                                       # chi manca è saltato
+    game.remove_player(gone, 102)
+    assert game.actor == game.order[2] and str(gone) not in map(str, game.phone_state(game.actor)["cast"])
+    for pid in list(game.pids):
+        game.set_connected(pid, False, 103)
+    finish(game, 103)

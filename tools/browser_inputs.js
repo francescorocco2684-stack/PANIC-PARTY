@@ -15,6 +15,15 @@ const HANDLERS = {
     await guess(page, s, tools, s.data.referee === s.you ? 'arbitro' : 'forbidden');
     if (s.data.referee === s.you && Math.random() < .05) { await tools.tap(page, 'button:has-text("L\'ha detta!")'); await tools.shot(page, 'phone-arbitro-conferma'); await tools.tap(page, 'button:has-text("Sì, l\'ha detta")'); }
   },
+  async who_am_i(page, s, { tap, shot }) {
+    const mine = s.data.stage === 'ask' && s.data.actor === s.you;
+    await page.waitForTimeout(80);
+    await shot(page, `phone-who-${s.data.stage}-${mine ? 'turno' : 'altri'}`);
+    if (!mine || Math.random() > .3) return;
+    const input = page.locator('#app input');
+    if (await input.count()) { await shot(page, 'phone-who-scrive'); await input.fill('Zorro', { timeout: 300 }).catch(() => {}); await tap(page, 'button:has-text("Confermo")'); }
+    else await tap(page, Math.random() < .7 ? 'button:has-text("Ho fatto la domanda")' : 'button:has-text("So chi sono!")');
+  },
   async emotion(page, s, tools) {
     await guess(page, s, tools, 'emotion');
     if (Math.random() < .1) await tools.tap(page, `.opts button >> nth=${Math.floor(Math.random() * 6)}`);

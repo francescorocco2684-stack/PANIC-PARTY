@@ -1,6 +1,7 @@
 """Come un bot gioca a ciascun minigioco: ritorna gli input da mandare."""
 import time
 
+from minigames.data.characters_it import CHARACTERS
 from minigames.data.forbidden_it import CARDS
 from minigames.data.mime_it import CATEGORIES
 
@@ -347,8 +348,17 @@ def forbidden(data, bot, memory, rng):
     return [{"a": "guess", "text": rng.choice(CARDS)[0]}]
 
 
+def who_am_i(data, bot, memory, rng):
+    if data["stage"] != "ask" or data["actor"] != bot.pid or rng.random() > 0.05:
+        return []
+    if data["round"] > 1 and rng.random() < 0.4:           # il bot non può barare: tira a caso
+        return [{"a": "know", "text": rng.choice(CHARACTERS)[0]}]
+    return [{"a": "asked"}]
+
+
 CATEGORY_WORDS = {c[0]: c[3] for c in CATEGORIES}
-HANDLERS.update(mime=mime, emotion=emotion, forbidden=forbidden)
+HANDLERS.update(mime=mime, emotion=emotion, forbidden=forbidden,
+                who_am_i=who_am_i)
 
 
 def revenge_inputs(state, bot):
