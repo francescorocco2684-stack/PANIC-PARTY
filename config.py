@@ -26,6 +26,7 @@ TROPHY_CHOICES = tuple(range(1, 16))
 DEFAULT_ROUNDS = 10
 DEFAULT_TROPHIES = 3
 # modalità «Solo minigiochi»: quante sfide, punti dal primo posto in giù (dal sesto 1; chi non partecipa 0)
+SOLO_EACH = 0                # «Uno per tipo»: tanti minigiochi quanti sono quelli scelti e giocabili
 SOLO_CHOICES = (5, 10, 15)
 DEFAULT_SOLO = 5
 SOLO_POINTS = (10, 7, 5, 3, 2)
@@ -191,6 +192,7 @@ DUEL_MEMORY_MAX = 14
 
 # --- Minigiochi --------------------------------------------------------------
 MINIGAME_HARD_LIMIT = 600    # sicurezza: nessun minigioco dura di più
+BOT_TURN = 15                # secondi al massimo per il turno di un compagno finto
 TURN_AWAY = 10               # giochi a turni: chi esce durante il suo turno si aspetta così tanto
 GUESS_POINTS = (100, 90, 80, 70, 60, 50)     # risposte scritte, in ordine di arrivo (poi l'ultimo)
 MAX_TAPS_PER_SEC = 14        # limite anti-autoclick

@@ -40,6 +40,7 @@ class Player:
         self.animal = animal
         self.color = color
         self.conns = 0
+        self.bot = False            # compagno finto: nei giochi a turni non lo si aspetta a lungo
 
     @property
     def connected(self):
@@ -180,6 +181,7 @@ class Room:
         if len(self.players) >= config.MAX_PLAYERS:
             return conn.send({"t": "error", "m": "La partita è piena."})
         player = Player(self.next_pid, secrets.token_urlsafe(18), name, animal, color)
+        player.bot = msg.get("bot") is True
         self.next_pid += 1
         self.players[player.id] = player
         self._attach(conn, player)
@@ -191,11 +193,9 @@ class Room:
     def _start(self, conn, msg):
         if self.match or not self.is_host(conn):
             return
-        if len(self.players) < config.MIN_PLAYERS:
-            return conn.send({"t": "error", "m": "Servono almeno 2 giocatori."})
-        if not match_settings.playable(self.settings, len(self.players)):
-            return conn.send({"t": "error",
-                              "m": "Nessuno dei minigiochi attivi va bene in così pochi."})
+        reason = match_settings.blocked(self.settings, len(self.players))
+        if reason:
+            return conn.send({"t": "error", "m": reason + "."})
         kind = SoloMatch if self.settings["mode"] == "solo" else Match
         self.match = kind(self, dict(self.settings))
 
@@ -262,7 +262,7 @@ class Room:
             view.update(phase="lobby", players=self.public_players(),
                         settings=self.settings, catalog=match_settings.catalog(),
                         animals=ANIMALS, colors=COLORS,
-                        canStart=len(self.players) >= config.MIN_PLAYERS)
+                        startBlock=match_settings.blocked(self.settings, len(self.players)))
         return view
 
 

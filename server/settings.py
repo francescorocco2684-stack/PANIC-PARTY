@@ -38,8 +38,20 @@ def active_minigames(settings):
             if i in REGISTRY and not (settings["noMotion"] and REGISTRY[i].motion)]
 
 
-def playable(settings, players):
-    return any(REGISTRY[i].min_players <= players for i in active_minigames(settings))
+def eligible(settings, players):
+    """I minigiochi scelti che si possono giocare in così tanti."""
+    return [i for i in active_minigames(settings) if REGISTRY[i].min_players <= players]
+
+
+def blocked(settings, players):
+    """Perché la partita non può partire, o None."""
+    if players < config.MIN_PLAYERS:
+        return f"Servono {config.MIN_PLAYERS} giocatori"
+    active = active_minigames(settings)
+    if not active:
+        return "Scegli almeno un minigioco"
+    if not eligible(settings, players):
+        return f"I minigiochi scelti vogliono {min(REGISTRY[i].min_players for i in active)} giocatori"
 
 
 def _subset(value, known):
@@ -56,7 +68,7 @@ def apply(current, patch):
     new = dict(current)
     mode = patch.get("mode", new["mode"])
     target = patch.get("target")
-    choices = {"rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, "solo": config.SOLO_CHOICES}
+    choices = {"rounds": config.ROUND_CHOICES, "trophies": config.TROPHY_CHOICES, "solo": (config.SOLO_EACH, *config.SOLO_CHOICES)}
     if mode in choices:
         if type(target) is int and target in choices[mode]:
             new["mode"], new["target"] = mode, target
@@ -87,7 +99,4 @@ def apply(current, patch):
         chosen = _subset(patch["minigames"], REGISTRY)
         if chosen is not None:
             new["minigames"] = chosen
-    # almeno un minigioco deve restare attivo
-    if not active_minigames(new):
-        new["minigames"], new["noMotion"] = current["minigames"], current["noMotion"]
     return new

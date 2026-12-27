@@ -10,7 +10,7 @@ import random
 import time
 
 import bots
-from bot_inputs import mg_inputs
+from bot_inputs import CARDS, CATEGORY_WORDS, mg_inputs
 from bots import ANIMALS, COLORS, Bot
 
 NAMES = ["Bot Leo", "Bot Mia", "Bot Teo", "Bot Zoe", "Bot Ugo", "Bot Eva", "Bot Ivo", "Bot Ada", "Bot Pia"]
@@ -19,6 +19,8 @@ NAMES = ["Bot Leo", "Bot Mia", "Bot Teo", "Bot Zoe", "Bot Ugo", "Bot Eva", "Bot 
 def human_inputs(game_id, data, bot):
     """Come i bot di prova, ma nel gioco di riflessi con tempi veri da persona."""
     memory, now = bot.memory, time.monotonic()
+    if game_id in ("mime", "forbidden", "emotion", "who_am_i"):
+        return live_inputs(game_id, data, bot, now)
     if game_id != "reflex":
         return mg_inputs(game_id, data, bot)
     lit, turn = data["stage"] not in ("wait", "pause") and not data["isOut"], data["round"]
@@ -30,6 +32,32 @@ def human_inputs(game_id, data, bot):
         return []
     memory["sent"] = turn
     return [{"a": "press", "r": turn, "ms": round((now - memory["seen_at"]) * 1000)}]
+
+
+def live_inputs(game_id, data, bot, now):
+    """Giochi dal vivo: il bot non sente e non vede chi recita. Aspetta un po' come una persona, poi prova
+    con quello che ha sul telefono (la categoria, le carte del gioco); non fa mai l'arbitro severo."""
+    memory, rng, actor = bot.memory, bot.rng, data["actor"]
+    playing = data["stage"] == {"mime": "mime", "forbidden": "talk", "emotion": "act", "who_am_i": "ask"}[game_id]
+    mine = actor == bot.pid
+    # in «Chi sono?» agisce solo chi è di turno, negli altri solo chi indovina
+    if not playing or mine != (game_id == "who_am_i") or data.get("referee") == bot.pid or data.get("mine") is not None:
+        return []
+    turn = (actor, data.get("turn"), data.get("round"))
+    if memory.get("turn") != turn:
+        memory.update(turn=turn, at=now + rng.uniform(6, 12), tried=set())
+    if now < memory["at"]:
+        return []
+    memory["at"] = now + rng.uniform(6, 12)
+    if game_id == "who_am_i":
+        return mg_inputs(game_id, data, bot) or [{"a": "asked"}]
+    if game_id == "emotion":
+        memory["at"] = float("inf")
+        return [{"a": "pick", "i": rng.randrange(len(data["options"]))}]
+    words = CATEGORY_WORDS[data["category"][0]] if game_id == "mime" else [c[0] for c in CARDS]
+    word = rng.choice([w for w in words if w not in memory["tried"]])
+    memory["tried"].add(word)
+    return [{"a": "guess", "text": word}]
 
 
 class Companion(Bot):
@@ -61,7 +89,7 @@ class Companion(Bot):
         self.joined = True
         animal = next(a for a in ANIMALS if a not in [p["animal"] for p in players])
         color = next(c for c in COLORS if c not in [p["color"] for p in players])
-        await self.send({"t": "join", "name": NAMES[self.index], "animal": animal, "color": color})
+        await self.send({"t": "join", "name": NAMES[self.index], "animal": animal, "color": color, "bot": True})
 
 
 async def main(count, port):

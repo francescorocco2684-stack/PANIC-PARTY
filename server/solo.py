@@ -7,7 +7,7 @@ from game.solo import Solo
 from minigames import Bag
 from minigames.base import ms
 from server.match import Match
-from server.settings import active_minigames
+from server.settings import active_minigames, eligible
 
 
 class SoloMatch(Match):
@@ -15,7 +15,9 @@ class SoloMatch(Match):
         self.room = room
         self.rng = room.rng
         self.settings = settings
-        self.game = Solo(list(room.players), settings["target"])
+        self.each = settings["target"] == config.SOLO_EACH
+        count = len(eligible(settings, len(room.players))) if self.each else settings["target"]
+        self.game = Solo(list(room.players), count)
         self.bag = Bag(room.rng, room.minigame_order, active_minigames(settings))
         self.mg_class = self.mg = self.duel = None
         self.mg_started = 0.0
@@ -54,11 +56,24 @@ class SoloMatch(Match):
             self.results["rows"] = [r for r in self.results["rows"] if r["pid"] != pid]
         if len(self.game.players) < config.MIN_PLAYERS:
             self._end()
-        elif self.phase == "prelobby":
-            if self.mg_class.min_players > len(self.game.players):
-                self._enter_prelobby()
-            else:
-                self._check_ready()
+        else:
+            playing = self.phase == "minigame" or \
+                self.phase == "prelobby" and self.mg_class.min_players <= len(self.game.players)
+            if self.each:                   # chi non si può più fare non si aspetta, e niente doppioni
+                self.game.count = self.game.played + playing + len(self._left())
+            if self.phase == "prelobby":
+                if playing:
+                    self._check_ready()
+                elif self.each and not self._left():
+                    self._end()
+                else:
+                    self._enter_prelobby()
+
+    def _left(self):
+        """Con «Uno per tipo»: quelli non ancora usciti che si possono ancora fare."""
+        if self.bag.order:                  # ordine fisso delle prove
+            return self.bag.order
+        return [i for i in self.bag.left if self.bag.registry[i].min_players <= len(self.game.players)]
 
     def skip(self):
         """"Vai avanti" dell'host."""
@@ -90,7 +105,7 @@ class SoloMatch(Match):
         self.deadline = self.now() + config.SOLO_TABLE_TIME
 
     def _next(self):
-        if self.game.over():
+        if self.game.over() or self.each and not self._left():
             self._end()
         else:
             self._enter_prelobby()

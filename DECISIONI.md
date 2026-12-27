@@ -56,6 +56,8 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 
 - Nelle impostazioni si sceglie «Tabellone» o «Solo minigiochi». Nella seconda non ci sono mappa, turni, dadi, duelli,
   oggetti, HP, monete né forzieri: solo 5, 10 o 15 minigiochi fra quelli attivi, senza ripetizioni finché è possibile.
+- «Uno per tipo»: invece di 5, 10 o 15, una volta ciascuno di quelli scelti e giocabili con le persone presenti, in ordine casuale. Nel gruppo «Minigiochi» ci sono «Tutti» e «Nessuno»; con zero scelti non si parte e il pulsante dice perché. Quelli che vogliono più persone si vedono ma sono segnati.
+- I compagni finti (`avvia-con-bot.bat`) nei giochi a turni durano al massimo 15 secondi quando tocca a loro; indovinano a caso, da quello che hanno sul telefono, quindi ci prendono di rado, e in «Chi sono?» non possono rispondere alle domande.
 - Punti 10, 7, 5, 3, 2, poi 1; a pari merito gli stessi punti; chi non partecipa prende 0.
 - Dopo ogni minigioco: punti per 5 secondi, poi la classifica generale con chi sale e chi scende. Va avanti l'host
   («Prossimo minigioco»); se non preme nessuno si va avanti dopo 60 secondi.

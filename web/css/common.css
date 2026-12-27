@@ -68,3 +68,5 @@ button.danger, .sheet button.danger { background: var(--red); color: #fff; --edg
 .quake { animation: quake .12s linear infinite; }
 @keyframes quake { 0%, 100% { transform: translate(0); } 25% { transform: translate(9px, -6px); } 50% { transform: translate(-8px, 5px); } 75% { transform: translate(6px, 8px); } }
 @media (prefers-reduced-motion: reduce) { .quake { animation: none; } }
+.settings button.locked:not(.primary) { opacity: .55; }
+.settings button.primary.locked { opacity: .65; }

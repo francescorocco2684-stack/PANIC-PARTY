@@ -53,13 +53,13 @@ export default function lobby(root, api) {
 
   function drawWaiting() {
     const me = state.players.find(p => p.id === state.you);
-    const lines = h('div', { class: 'card' }, summary(state.settings, state.catalog).map(l => h('p', null, l)));
+    const lines = h('div', { class: 'card' }, summary(state.settings, state.catalog, state.players.length).map(l => h('p', null, l)));
     const settings = state.host ? [
       lines,
       h('div', { class: 'footer' },
       h('button', { class: 'secondary big', onclick: () => { panel.update(state); document.body.append(panel.el); } }, 'Impostazioni'),
-      h('button', { class: 'primary big', disabled: !state.canStart, onclick: () => api.send({ t: 'start' }) },
-        state.canStart ? 'Inizia la partita' : 'Servono 2 giocatori')),
+      h('button', { class: 'primary big', disabled: !!state.startBlock, onclick: () => api.send({ t: 'start' }) },
+        state.startBlock || 'Inizia la partita')),
     ] : [lines, h('p', { class: 'muted' }, 'In attesa che l\'host avvii la partita…')];
 
     fill(waiting, 
@@ -80,7 +80,7 @@ export default function lobby(root, api) {
     waiting.classList.toggle('hidden', !joined);
     join.textContent = s.you !== null ? 'Salva' : 'Entra in partita';
     if (panel.open) s.host ? panel.update(s) : panel.close();
-    if (joined) changed([s.players, summary(s.settings, s.catalog), s.host, s.you], drawWaiting);
+    if (joined) changed([s.players, summary(s.settings, s.catalog, s.players.length), s.startBlock, s.host, s.you], drawWaiting);
     else changed([s.players, s.you, 'form'], drawChoices);
   }
 

@@ -51,11 +51,12 @@ export default function lobby(root, api) {
     }, h('i', { style: `background:${SQUARES[t.square][0]}` }, icon('sq_' + t.square, 38)), t.name)));
     const solo = s.settings.mode === 'solo';
     maps.parentElement.classList.toggle('solo', solo);
-    const lines = h('div', { class: 'summary' }, summary(s.settings, s.catalog).slice(solo ? 0 : 1).map(l => h('div', null, l)));
+    const lines = h('div', { class: 'summary' }, summary(s.settings, s.catalog, s.players.length).slice(solo ? 0 : 1).map(l => h('div', null, l)));
     if (!s.host) return fill(controls, lines, h('p', null, 'La partita si avvia dal PC o dal primo telefono entrato.'));
     fill(controls, lines,
       h('button', { class: 'secondary', onclick: () => { panel.update(latest); document.body.append(panel.el); } }, 'Impostazioni'),
-      h('button', { class: 'primary', disabled: !s.canStart, onclick: () => api.send({ t: 'start' }) }, 'Inizia!'));
+      h('button', { class: 'primary', disabled: !!s.startBlock, onclick: () => api.send({ t: 'start' }) }, 'Inizia!'),
+      s.startBlock && s.players.length > 1 ? h('p', { class: 'why' }, s.startBlock) : null);
   }
 
   return {
@@ -63,7 +64,7 @@ export default function lobby(root, api) {
       if (latest && s.players.length > latest.players.length) sfx.join();
       latest = s;
       if (panel.open) panel.update(s);
-      changed([s.players, { ...s.settings, volumes: 0 }, s.host, s.hostPid, s.url], () => draw(s));
+      changed([s.players, { ...s.settings, volumes: 0 }, s.startBlock, s.host, s.hostPid, s.url], () => draw(s));
     },
     error: m => { error.textContent = m; setTimeout(() => { error.textContent = ''; }, 3000); },
     resize: paint,

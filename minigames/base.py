@@ -40,6 +40,7 @@ class Minigame:
     rules = ()            # righe mostrate in TV
     min_players = 2
     motion = False        # si inclina o si scuote il telefono
+    bots = frozenset()      # giocatori finti (tools/compagni.py)
     hard_limit = config.MINIGAME_HARD_LIMIT     # secondi: i giochi a turni se ne danno uno più lungo
 
     def __init__(self, pids, rng):

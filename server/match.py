@@ -439,6 +439,7 @@ class Match:
         now = self.now()
         self.phase = "minigame"
         self.mg = self.mg_class(list(self.game.players), self.rng)
+        self.mg.bots = {p for p in self.game.players if self.room.players[p].bot}
         for pid in self.game.players:
             if not self.connected(pid):
                 self.mg.set_connected(pid, False, now)

@@ -10,14 +10,14 @@ from test_room import join, make_room
 def test_defaults_are_ready_to_start():
     s = settings.defaults()
     assert s["minigames"] == list(REGISTRY) and s["items"] == list(ITEMS)
-    assert settings.playable(s, 2)
+    assert settings.blocked(s, 2) is None
 
 
 def test_invalid_values_are_ignored():
     base = settings.defaults()
     for patch in (None, [], {"mode": "boh"}, {"target": 31}, {"maxHp": 31}, {"maxHp": True},
                   {"startCoins": "5"}, {"volumes": 3}, {"volumes": {"music": 101, "effects": True, "other": "9", "boh": 1}}, {"theme": "luna"}, {"theme": []}, {"items": ["nope"]}, {"items": "trap"},
-                  {"minigames": []}, {"minigames": [1]}):
+                  {"minigames": [1]}):
         assert settings.apply(base, patch) == base
 
 

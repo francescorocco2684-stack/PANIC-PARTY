@@ -39,6 +39,8 @@ class Turns(Minigame):
         self.begin(now)
 
     def go(self, stage, now, seconds):
+        if self.actor in self.bots and stage != "reveal":
+            seconds = min(seconds, config.BOT_TURN)         # un bot non mima e non parla
         self.stage, self.until, self.length = stage, now + seconds, seconds
 
     def give(self, pid, points):

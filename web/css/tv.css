@@ -41,6 +41,7 @@ h2 { font-size: 46px; line-height: 1.2; }
 .controls button { font-size: 32px; min-height: 92px; padding: 0 36px; border-radius: 26px; white-space: nowrap; }
 .controls button.primary { font-size: 42px; padding: 0 58px; }
 .controls p { font-size: 26px; }
+.controls p.why { max-width: 380px; }
 .summary { flex: 1; font-size: 25px; line-height: 1.4; }
 .hall .error { color: #ffb3ab; font-size: 28px; min-height: 0; }
 .overlay { position: fixed; inset: 0; background: rgba(6,30,26,.75); display: flex; align-items: center; justify-content: center; z-index: 60; }
