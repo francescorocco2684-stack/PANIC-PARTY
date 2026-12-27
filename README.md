@@ -44,6 +44,9 @@ Se i telefoni non riescono ad aprire la pagina:
 2. Menu ⋮ → **Trasmetti, salva e condividi → Trasmetti…** (oppure *Trasmetti…*), scegli il Chromecast e la sorgente **scheda**.
 3. Metti la pagina a schermo intero (F11) e premi il pulsante dell'audio per attivare i suoni.
 
+Mentre il gioco è aperto il PC non va in sospensione, e i telefoni tengono acceso lo schermo dopo il primo tocco
+(su iPhone può mettere in pausa la musica del telefono).
+
 La TV può essere in ritardo di circa un secondo: per questo i segnali a tempo compaiono anche sui telefoni.
 
 ## Giocare

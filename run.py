@@ -54,6 +54,18 @@ def open_tv(url):
     webbrowser.open(url)
 
 
+def stay_awake(on):
+    """Windows: finché il gioco è aperto il PC non va in sospensione e non spegne lo schermo.
+
+    Vale solo per questo programma, non cambia le impostazioni di Windows.
+    """
+    if sys.platform != "win32":
+        return
+    import ctypes
+    continuous, system, display = 0x80000000, 0x1, 0x2
+    ctypes.windll.kernel32.SetThreadExecutionState(continuous | system | display if on else continuous)
+
+
 def already_open(port):
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=0.5):
@@ -103,8 +115,12 @@ def main():
     print("  Ctrl+C per chiudere.\n", flush=True)
     if not args.no_browser:
         threading.Timer(1.0, open_tv, [tv]).start()
-    uvicorn.run(create_app(room), host="0.0.0.0", port=args.port, log_level="warning",
-                ws_max_size=config.MAX_MESSAGE_BYTES * 4, **ssl)
+    stay_awake(True)
+    try:
+        uvicorn.run(create_app(room), host="0.0.0.0", port=args.port, log_level="warning",
+                    ws_max_size=config.MAX_MESSAGE_BYTES * 4, **ssl)
+    finally:
+        stay_awake(False)
 
 
 if __name__ == "__main__":

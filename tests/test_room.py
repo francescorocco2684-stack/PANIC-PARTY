@@ -573,3 +573,27 @@ def test_a_duel_with_nobody_there_is_a_draw(game_id):
     coins = [p.coins for p in match.game.players.values()]
     run_duel(match, clock)
     assert [p.coins for p in match.game.players.values()] == coins
+
+
+def test_five_minutes_without_touching_disconnects_nobody():
+    """Solo i ping di net.js: nessun limite di inattività, e il ping non è un'azione di gioco."""
+    room, clock = make_room()
+    phones = [join(room, "Ada", "gatto", "#e6394a"), join(room, "Bea", "cane", "#1d8fe1")]
+    for _ in range(150):
+        clock.t += 2
+        for conn in phones:
+            room.receive(conn, {"t": "ping", "c": clock.t})
+        room.tick()
+    assert [p.connected for p in room.players.values()] == [True, True] and room.match is None
+
+
+def test_windows_is_asked_to_stay_awake_only_while_the_game_is_open(monkeypatch):
+    import ctypes
+    import run
+    asked = []
+    kernel = SimpleNamespace(SetThreadExecutionState=asked.append)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(kernel32=kernel), raising=False)
+    monkeypatch.setattr(run.sys, "platform", "win32")
+    run.stay_awake(True)
+    run.stay_awake(False)
+    assert asked == [0x80000003, 0x80000000]

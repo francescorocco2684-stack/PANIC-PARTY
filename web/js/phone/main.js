@@ -1,4 +1,5 @@
 import { connect } from '../net.js';
+import { keepAwake } from '../awake.js';
 import { h, clear } from '../dom.js';
 import lobby from './lobby.js';
 import game from './game.js';
@@ -117,12 +118,7 @@ const net = connect({
   },
 });
 
-// tiene acceso lo schermo dove possibile (richiede HTTPS)
-async function keepAwake() {
-  try { await navigator.wakeLock?.request('screen'); } catch { /* non disponibile */ }
-}
-document.addEventListener('pointerdown', keepAwake, { once: true });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+keepAwake();
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());

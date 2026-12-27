@@ -138,3 +138,12 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - In alto a destra sul tabellone, e sul telefono ai bivi, si legge quanti passi restano.
 - **Regola base: chi esce dalla pagina resta in partita, passivo, e il gioco va avanti.** Niente si blocca, si annulla o toglie il giocatore; solo "Togli" dell'host lo rimuove. In TV e sui telefoni è "in pausa" (in lobby resta com'è). Se in un minigioco non è collegato nessuno, non si chiude in anticipo: decidono i tempi.
 - Se si scollega chi è di turno si aspettano 15 secondi (prima 4), poi il gioco muove per lui; mai oltre il tempo normale del turno.
+
+## Schermo sempre acceso
+
+- Nessuno viene mai scollegato perché non tocca: il server non ha limiti di inattività (i telefoni mandano solo il `ping`).
+- Telefoni: `web/js/awake.js`. Con HTTPS usa `wakeLock`; in HTTP (il caso normale) un video minuscolo, muto di
+  contenuto ma con traccia audio, parte al primo tocco e riparte al ritorno nella pagina. Su iPhone può mettere in
+  pausa la musica ascoltata dallo stesso telefono. Se un telefono si blocca lo stesso, chi gioca resta in partita.
+- PC Windows: mentre il server è aperto non va in sospensione e non spegne lo schermo (`run.py`), senza cambiare le
+  impostazioni di Windows. La pagina TV chiede anche lei di restare accesa.

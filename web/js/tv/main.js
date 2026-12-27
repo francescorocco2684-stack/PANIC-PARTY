@@ -1,4 +1,5 @@
 import { connect } from '../net.js';
+import { keepAwake } from '../awake.js';
 import { h, clear } from '../dom.js';
 import { icon } from '../icons.js';
 import lobby from './lobby.js';
@@ -57,6 +58,7 @@ function show(s) {
   if (playing) hostbar.append(h('button', { onclick: () => panel.open(state) }, icon('gear', 26), 'Comandi'));
 }
 
+keepAwake();                                    // il PC resta sveglio da run.py; questo vale per la scheda della TV
 const net = connect({
   role: 'tv',
   onState: s => { window.partyState = s; show(s); },
