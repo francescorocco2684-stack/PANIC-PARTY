@@ -8,7 +8,7 @@ const TOLD = 2200;      // ms: poi si accende la luce sull'impostore
 function scene(d, players, api, t, extra = {}) {
   const show = d.stage === 'show', odd = show ? d.pids.indexOf(d.odd) : -1;
   if (show && odd < 0) return null;
-  return { t, calm: calmNow, stage: d.stage, age: (api.now() - d.since) / 1000, left: d.deadline ? cl((d.deadline - api.now()) / d.length) : 0, odd, caught: d.caught, words: d.words || ['', ''],
+  return { t, calm: calmNow, stage: d.stage, age: Math.max(0, api.now() - d.since) / 1000, left: d.deadline ? cl((d.deadline - api.now()) / d.length) : 0, odd, caught: d.caught, words: d.words || ['', ''],
     // il voto resta segreto fino alla fine: prima si vede solo chi ha votato
     players: d.pids.map(id => ({ ...cast(players.get(id)), clue: d.clues[id] || '', done: d.done.includes(id), vote: show ? d.votes[id] === undefined ? null : d.pids.indexOf(d.votes[id]) : d.voted.includes(id) ? -1 : null })), ...extra };
 }

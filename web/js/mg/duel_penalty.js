@@ -5,7 +5,7 @@ import { sounds, cl } from './scene.js';
 
 const RESULT = .95;       // s: la palla è arrivata in porta
 function scene(d, players, api, t) {
-  const age = (api.now() - d.since) / 1000, shot = d.stage === 'shot', who = d.pids[d.shooter];
+  const age = Math.max(0, api.now() - d.since) / 1000, shot = d.stage === 'shot', who = d.pids[d.shooter];
   // il punto si accende solo quando la palla arriva
   const marks = d.pids.map(id => shot && id === who && age < RESULT ? d.marks[id].slice(0, -1) : d.marks[id]);
   return { t, calm: calmNow, extra: d.extra, stage: d.stage, age, left: d.deadline ? cl((d.deadline - api.now()) / d.length) : 0, shooter: d.shooter, shoot: d.picks[who], save: d.picks[d.pids[1 - d.shooter]], picked: d.pids.map(id => d.chosen.includes(id)), marks, win: d.winner === null ? null : d.pids.indexOf(d.winner), players: d.pids.map(id => cast(players.get(id))) };

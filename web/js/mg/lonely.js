@@ -36,7 +36,7 @@ export default {
         txt(c, 'Scegliete un numero da 1 a 10', 480, 36, 36);
         P.forEach((p, i) => { if (!p) return; const gap = Math.min(146, 930 / n), w = Math.min(116, gap - 12), x = 480 + (i - (n - 1) / 2) * gap, on = d.picked.includes(p.id), y = 268 + (on ? 0 : Math.sin(now / 330 + i) * 5); btn(c, x - w / 2, y - 96, w, 168, on ? YEL : '#6b4fd0', on ? '#c28a10' : EDGE, 18); rr(c, x - w / 2 + 9, y - 86, w - 18, 148, 12, on ? '#ffe08a' : '#7d63dc'); txt(c, '?', x, y - 8, Math.min(92, w * .8), on ? '#8a5a00' : '#c9bcff', 700); drawAnimal(c, p.animal, x, y + 116, Math.min(62, gap * .6), p.color); fit(c, on ? 'Scelto' : p.name, x, y + 166, 20, gap - 6, on ? YEL : '#fff'); });
       } else {
-        const t = (now - d.at) / 1000, step = Math.floor(t / EACH);
+        const t = Math.max(0, now - d.at) / 1000, step = Math.floor(t / EACH);
         if (step !== last && step > 0 && step < 11) { const k = Object.values(d.picks).filter(q => q === 11 - step).length; if (k) play(k > 1 ? 'buzz' : 'ding'); }
         last = step;
         if (t < POINTS) {
