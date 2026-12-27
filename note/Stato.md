@@ -22,7 +22,7 @@ Anteprime approvate, da portare nella principale quando sono tutte pronte e veri
 
 - Partita di prova, **quando lo dice chi ha commissionato il gioco**: "Solo minigiochi" con i cinque nuovi più il
   Labirinto. Servono almeno 3 persone.
-- Scegliere le prossime idee dal vivo: vedi [[Idee minigiochi]].
+- Scegliere le prossime idee dal vivo: vedi [[Idee in attesa]].
 - Nuovo impostore e salvataggio della partita: vedi "In sospeso" in `CLAUDE.md`.
 
 ## Mai provato su apparecchi veri

@@ -1,9 +1,8 @@
-# Idee minigiochi
+# Idee in attesa
 
-Prima di proporre qualcosa si controllano questa nota, i minigiochi in `minigames/` e "Già scartato" in `CLAUDE.md`.
-Le decisioni prese sono in [[Richieste]], i lavori in corso in [[Stato]].
+Proposte su cui manca una scelta. Quelle con un ok passano in [[Idee approvate]], le altre in [[Idee scartate]].
 
-## Dal vivo: il tipo che interessa di più (proposte, in attesa di scelta)
+## Dal vivo: il tipo che interessa di più
 
 - **Missione segreta** (consigliata): ognuno ha un compito nascosto per tutta la serata; chi viene scoperto lo perde.
 - **Mimo a catena** (consigliata, meglio da 5): di spalle, il primo mima al secondo e così via; l'ultimo dice cos'era.
@@ -16,15 +15,10 @@ Le decisioni prese sono in [[Richieste]], i lavori in corso in [[Stato]].
 - **Il doppiatore**: uno muove la bocca, l'altro gli dà la voce; si vota la coppia.
 - **Chi comanda?** (meglio da 5): tutti copiano di nascosto i gesti di un capo; chi rientra deve scoprirlo.
 
-## Altre proposte dal vivo, non scelte
+## Proposte prima e non scelte, ma mai rifiutate
 
-Vero o balla, Canticchiala, Caccia in casa.
-
-## Sul telefono, non scelte
-
-- Telefono senza fili disegnato, Nascosto nella folla, Bomba a quattro mani, Imbianchini, La mongolfiera.
-- Chi l'ha scritto?, Ritratti, Termometro, Dividi o ruba, Nomi cose città lampo, Minigolf, Serpentoni, Panino pazzo,
-  Occhio di falco, Dieci secondi esatti. Alla lista ha risposto di volere giochi più simili al mimo.
+- Dal vivo: Vero o balla, Canticchiala, Caccia in casa.
+- Sul telefono: Telefono senza fili disegnato, Nascosto nella folla, Bomba a quattro mani, Imbianchini, La mongolfiera.
 
 ## Da ricordare
 
