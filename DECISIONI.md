@@ -39,6 +39,15 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Game Over di 3,4 secondi, in TV e solo sul telefono di chi è stato eliminato.
 - Nei minigiochi e nei duelli la musica resta, ma più bassa.
 
+## Minigioco a metà round
+- Da 5 giocatori (`MID_MINIGAME_MIN`) il minigioco arriva anche dopo ceil(n/2) turni, oltre che a fine round:
+  5 → dopo il 3° e il 5°, 6 → 3° e 6°, 7 → 4° e 7°, 8 → 4° e 8°, 9 → 5° e 9°, 10 → 5° e 10°. Premi pieni in entrambi.
+- Quello di metà non fa avanzare il round: si riprende dal giocatore successivo. La partita finisce solo dopo
+  il minigioco finale. Lava e cancello contano i turni, quindi non cambiano.
+- I turni saltati (ghiaccio, host) contano come turni.
+- Mai due minigiochi di fila: quello di metà non parte se dopo non può giocare nessuno; se dopo di esso nessuno
+  completa un turno (giocatori tolti o turni saltati), vale anche da finale e si passa al round successivo.
+
 ## Premi
 - Pari merito con classifica "olimpica" (1, 1, 3): chi è a pari posto riceve lo stesso premio.
 - Chi non gioca affatto non prende premi; in Riflessi nemmeno chi anticipa.
@@ -92,7 +101,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 
 ## Richiami dal telefono
 - Il telefono suona quando si può davvero giocare il proprio turno (non mentre la TV mostra ancora altro) e quando si viene sfidati a duello.
-- Nessun suono per i minigiochi di fine round. I browser permettono i suoni solo dopo il primo tocco sulla pagina.
+- Nessun suono per i minigiochi. I browser permettono i suoni solo dopo il primo tocco sulla pagina.
 
 ## Drago, tiro alla fune, porte trappola, patata bollente, gara di tap in pixel
 - Le regole non sono cambiate. Prima della classifica c'è una breve scena finale: in quei secondi i tocchi non contano più.

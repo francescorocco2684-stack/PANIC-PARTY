@@ -2,7 +2,8 @@
 
 Gioco da salotto per 2-10 persone: un PC Windows fa da server e mostra il tabellone in Chrome (sulla TV con il
 Chromecast), ognuno gioca dal browser del telefono sulla Wi-Fi di casa. Situazione al 27 dicembre 2026: il gioco è
-completo e giocabile, con 21 minigiochi, 9 duelli, 2 mappe e 8 ambientazioni.
+completo e giocabile, con 21 minigiochi, 9 duelli, 2 mappe e 8 ambientazioni. Da 5 giocatori il minigioco arriva
+anche a metà round.
 
 ## Cosa leggere
 

@@ -1,6 +1,6 @@
 # Party Panic
 
-Gioco da tavolo a turni con 21 minigiochi, da 2 a 10 persone. Un PC fa da server e mostra il
+Gioco da tavolo a turni con 21 minigiochi, da 2 a 10 persone (un minigioco a fine round e, da 5 in su, anche a metà). Un PC fa da server e mostra il
 tabellone (sulla TV tramite Chromecast); ognuno gioca dal browser del proprio telefono, senza
 installare nulla. Funziona in rete locale, anche senza internet.
 

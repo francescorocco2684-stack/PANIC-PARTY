@@ -52,6 +52,8 @@ class Game:
         self.pending_discard = []
         self.round = 1
         self.index = 0
+        self.mid_done = False       # il minigioco di metà round c'è già stato
+        self.played = False         # dall'ultimo minigioco qualcuno ha finito un turno
         self.phase = "turn"         # turn | minigame | discard | over
         self.step = "action"        # action | choice | duel | dueling | plant | cannon | gate | discard
         self.turn_id = 0            # cambia a ogni nuovo turno
@@ -89,8 +91,14 @@ class Game:
     def _begin_turn(self):
         while self.phase == "turn":
             if self.index >= len(self.order):
-                self.phase = "minigame"
-                self.emit("minigame")
+                if self.mid_done and not self.played:     # mai due minigiochi di fila
+                    self._next_round()
+                else:
+                    self._to_minigame()
+                return
+            if self._halfway():
+                self.mid_done = True
+                self._to_minigame()
                 return
             self._reset_turn()
             self.turn_id += 1
@@ -119,12 +127,31 @@ class Game:
             self.emit("turn", pid=player.id)
             return
 
+    def _halfway(self):
+        """Metà round: dopo ceil(n/2) turni (quelli saltati contano), se poi c'è ancora chi può giocare."""
+        n = len(self.order)
+        return (not self.mid_done and self.played and n >= config.MID_MINIGAME_MIN and self.index >= (n + 1) // 2
+                and any(not (self.players[p].frozen or self.players[p].skip) for p in self.order[self.index:]))
+
+    def _to_minigame(self):
+        self.phase, self.played = "minigame", False
+        self.emit("minigame")
+
+    def _after_minigame(self):
+        """Dopo quello di metà il round riprende; altrimenti si passa al successivo."""
+        if self.index < len(self.order):
+            self.phase = "turn"
+            self._begin_turn()
+        else:
+            self._next_round()
+
     def _end_turn(self):
         if self.phase != "turn":
             return
         player = self.players[self.current]
         if self.backward and player.curse:
             player.curse -= 1
+        self.played = True
         self.index += 1
         self._begin_turn()
 
@@ -616,7 +643,7 @@ class Game:
         if self.pending_discard:
             self.phase = "discard"
         else:
-            self._next_round()
+            self._after_minigame()
         return prizes
 
     def discard(self, pid, index):
@@ -629,7 +656,7 @@ class Game:
         inventory.pop(index)
         self.pending_discard.remove(pid)
         if not self.pending_discard:
-            self._end_turn() if during_turn else self._next_round()
+            self._end_turn() if during_turn else self._after_minigame()
 
     def _next_round(self):
         if self.mode == "rounds" and self.round >= self.target:
@@ -638,6 +665,7 @@ class Game:
             return
         self.round += 1
         self.index = 0
+        self.mid_done = False
         self.phase = "turn"
         self.emit("round", n=self.round)
         if self.round % config.LAVA_EVERY == 0 and "crater" in self.board.types.values():
@@ -716,4 +744,4 @@ class Game:
         elif self.phase == "discard" and pid in self.pending_discard:
             self.pending_discard.remove(pid)
             if not self.pending_discard:
-                self._next_round()
+                self._after_minigame()

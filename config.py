@@ -31,6 +31,7 @@ START_COIN_CHOICES = (0, 5, 10, 15, 20)
 CHEST_COST_CHOICES = (10, 15, 20, 25, 30)
 TURN_TIMEOUT_CHOICES = (15, 30, 45, 60)
 ITEM_BEFORE_DICE = True      # l'oggetto si usa prima del dado
+MID_MINIGAME_MIN = 5         # da quanti giocatori c'è un minigioco anche a metà round
 CHEST_CHOICES = (1, 2)       # quanti forzieri insieme sul tabellone
 CHESTS = {"large": 2}        # quanti se ne propongono scegliendo la mappa; altrimenti 1
 CHEST_ON_PASS = True         # il forziere si apre anche solo passandoci

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 import config
+from game.players import ANIMALS, COLORS
 from minigames.duels import DUELS
 from server.room import Conn, Room
 from tools.bot_inputs import mg_inputs
@@ -185,6 +186,26 @@ def test_every_roll_is_written_in_the_server_window(capsys):
     line = capsys.readouterr().out.strip().splitlines()[-1]
     who = room.players[b.pid]
     assert line.startswith(f"Dado: {who.name} ({who.animal}) [") and line.endswith("bonus 5 oggetto rocket")
+
+
+def test_after_the_halfway_minigame_the_round_goes_on():
+    room, clock = make_room()
+    conns = [join(room, f"G{i}", animal, color) for i, (animal, color) in enumerate(list(zip(ANIMALS, COLORS))[:5])]
+    room.receive(conns[0], {"t": "start"})
+    match, game = room.match, room.match.game
+    order = list(game.order)
+    for pid in order[:3]:
+        assert game.current == pid
+        match.skip_turn(pid)
+    advance(clock, match, lambda: match.phase == "prelobby")
+    match.skip()
+    advance(clock, match, lambda: match.phase == "minigame")
+    match.skip()
+    advance(clock, match, lambda: match.phase == "results", limit=20)
+    match.skip()
+    advance(clock, match, lambda: match.phase == "turn")
+    assert (game.current, game.round) == (order[3], 1)
+    assert match.deadline > clock.t
 
 
 def test_plant_offers_are_private_and_theme_reaches_the_screens():

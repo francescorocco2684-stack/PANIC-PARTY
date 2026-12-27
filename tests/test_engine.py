@@ -644,7 +644,7 @@ def test_tornado_never_to_first_and_rare_items():
 def test_full_inventory_asks_to_discard():
     game = make()
     give(game, 1, "potion", "ice", "bomb")
-    game.phase = "minigame"
+    game.index, game.phase = len(game.order), "minigame"      # fine del round
     game.award([[1]])
     assert game.phase == "discard" and len(game.players[1].inventory) == 4
     with pytest.raises(GameError):
@@ -658,7 +658,7 @@ def test_full_inventory_asks_to_discard():
 def test_auto_discard_drops_the_new_item():
     game = make()
     give(game, 1, "potion", "ice", "bomb")
-    game.phase = "minigame"
+    game.index, game.phase = len(game.order), "minigame"      # fine del round
     game.award([[1]])
     game.auto()
     assert game.players[1].inventory == ["potion", "ice", "bomb"] and game.phase == "turn"
@@ -1027,3 +1027,121 @@ def test_chest_on_a_revolving_door():
         assert (3 in game.chests) == (not opened)
         kinds = [e["k"] for e in game.drain()]
         assert "door" in kinds and (not opened or kinds.index("trophy") < kinds.index("door"))
+
+
+def turns_between_minigames(n, rounds=2):
+    """Chi ha giocato, in ordine, con "M" a ogni minigioco."""
+    game = Game(list(range(1, n + 1)), target=rounds, rng=random.Random(1))
+    log = []
+    while game.phase != "over":
+        if game.phase == "minigame":
+            log.append(("M", game.round))
+            game.award([])
+        else:
+            log.append(game.current)
+            game.skip_turn(game.current)
+    return log
+
+
+@pytest.mark.parametrize("n, half", [(2, 0), (4, 0), (5, 3), (6, 3), (7, 4), (8, 4), (9, 5), (10, 5)])
+def test_minigame_also_halfway_from_five_players(n, half):
+    order = list(range(1, n + 1))
+    one = lambda r: order[:half] + [("M", r)] + order[half:] + [("M", r)] if half else order + [("M", r)]
+    assert turns_between_minigames(n) == one(1) + one(2)         # il round avanza solo dopo quello finale
+
+
+def halfway(n=5, **kw):
+    game = Game(list(range(1, n + 1)), rng=random.Random(1), **kw)
+    while game.phase == "turn":
+        game.skip_turn(game.current)
+    assert game.round == 1 and game.index == (n + 1) // 2
+    return game
+
+
+def test_skipped_turns_count_towards_halfway():
+    game = Game([1, 2, 3, 4, 5], rng=random.Random(1))
+    game.players[2].frozen = game.players[3].skip = True
+    game.skip_turn(1)
+    assert game.phase == "minigame" and game.index == 3
+
+
+def test_no_halfway_minigame_if_nobody_could_play_after_it():
+    game = Game([1, 2, 3, 4, 5], rng=random.Random(1))
+    game.players[4].frozen = game.players[5].frozen = True
+    for pid in (1, 2, 3):
+        game.skip_turn(pid)
+    assert game.phase == "minigame" and game.index == 5
+
+
+def test_discard_after_the_halfway_minigame_resumes_the_round():
+    game = halfway()
+    game.players[1].inventory = ["trap", "potion", "shield"]
+    game.award([[1]])
+    assert game.phase == "discard"
+    game.auto()
+    assert (game.phase, game.current, game.round) == ("turn", 4, 1)
+
+
+def test_game_ends_only_after_the_final_minigame():
+    game = halfway(target=1)
+    game.award([])
+    assert (game.phase, game.current) == ("turn", 4)
+    game.skip_turn(4)
+    game.skip_turn(5)
+    assert game.phase == "minigame"
+    game.award([])
+    assert game.phase == "over"
+
+
+def test_removing_before_halfway_drops_below_five():
+    game = Game([1, 2, 3, 4, 5], rng=random.Random(1))
+    game.remove_player(5)
+    for pid in (1, 2, 3, 4):
+        assert game.current == pid
+        game.skip_turn(pid)
+    assert game.phase == "minigame" and game.index == 4
+
+
+@pytest.mark.parametrize("gone, current", [(1, 4), (5, 4)])
+def test_removing_during_the_halfway_minigame_resumes(gone, current):
+    game = halfway()
+    game.remove_player(gone)
+    game.award([])
+    assert (game.phase, game.current, game.round) == ("turn", current, 1)
+
+
+def test_removing_everyone_left_during_the_halfway_minigame_starts_the_next_round():
+    game = halfway()
+    game.remove_player(4)
+    game.remove_player(5)
+    game.award([])
+    assert (game.phase, game.current, game.round) == ("turn", 1, 2)          # non subito un altro minigioco
+
+
+def test_removing_after_halfway_never_repeats_it():
+    game = halfway(6)
+    game.award([])
+    game.remove_player(1)
+    game.remove_player(2)
+    for pid in (4, 5, 6):
+        assert game.current == pid
+        game.skip_turn(pid)
+    assert game.phase == "minigame" and game.index == 4
+    game.award([])
+    assert game.round == 2
+
+
+def test_removing_the_only_players_left_after_halfway_does_not_repeat_the_minigame():
+    game = halfway()
+    game.award([])
+    game.remove_player(4)           # tocca a 5
+    assert game.current == 5
+    game.remove_player(5)           # nessuno ha giocato dal minigioco di metà: non se ne fa subito un altro
+    assert (game.phase, game.current, game.round) == ("turn", 1, 2)
+
+
+def test_the_halfway_minigame_does_not_use_up_lava_and_gate():
+    game = halfway()
+    game.lava, game.lava_left, game.gate, game.gate_left = {7}, 3, [1, 2], 3
+    game.award([])
+    assert (game.lava_left, game.gate_left) == (2, 2)          # solo il turno che comincia
