@@ -114,8 +114,9 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 
 ## Duelli senza pari
 
-- In parità si va a oltranza in tutti e nove i duelli (rigori, supplementari brevi, gol d'oro con la porta che si allarga, racchette che si accorciano). Il pari resta solo se nessuno gioca o se uno è scollegato.
-- Scollegato alla schermata "Pronto": si aspetta fino a 60 secondi, l'host può saltare. Durante il gioco: 20 secondi. Prima bastavano 6 secondi e il duello si annullava.
+- In parità si va a oltranza in tutti e nove i duelli (rigori, supplementari brevi, gol d'oro con la porta che si allarga, racchette che si accorciano). Il pari resta solo se nessuno dei due gioca.
+- Scollegarsi non dà il pari. Alla schermata "Pronto" chi è scollegato vale come pronto (le puntate hanno il loro tempo); in gioco semplicemente non fa mosse e, se rientra, riprende. Il risultato lo decide il gioco e il vincitore ruba le monete. Ai rigori chi manca tira a caso, quindi può anche vincere. Se ha giocato uno solo e il gioco finirebbe pari, vince lui.
 - Il telefono riapre da solo una linea muta (niente risposta per 9 secondi, o subito al ritorno in primo piano).
 - In alto a destra sul tabellone, e sul telefono ai bivi, si legge quanti passi restano.
+- **Regola base: chi esce dalla pagina resta in partita, passivo, e il gioco va avanti.** Niente si blocca, si annulla o toglie il giocatore; solo "Togli" dell'host lo rimuove. In TV e sui telefoni è "in pausa" (in lobby resta com'è). Se in un minigioco non è collegato nessuno, non si chiude in anticipo: decidono i tempi.
 - Se si scollega chi è di turno si aspettano 15 secondi (prima 4), poi il gioco muove per lui; mai oltre il tempo normale del turno.

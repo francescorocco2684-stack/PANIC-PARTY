@@ -36,7 +36,7 @@ class DrawGuess(Minigame):
         while self.queue:
             drawer = self.queue.pop(0)
             self.turn += 1
-            if drawer in self.connected:
+            if drawer in (self.connected or self.pids):
                 break
         else:
             self.done = True
@@ -57,7 +57,7 @@ class DrawGuess(Minigame):
 
     def _guessers(self):
         return [p for p in self.pids if p != self.drawer
-                and (p in self.connected or p in self.guessed)]
+                and (p in (self.connected or self.pids) or p in self.guessed)]
 
     def _begin(self, word, now):
         self.word = word
@@ -132,7 +132,7 @@ class DrawGuess(Minigame):
         if self.done:
             return
         if self.stage == "choose":
-            if now >= self.until or self.drawer not in self.connected:
+            if now >= self.until or self.drawer not in (self.connected or self.pids):
                 self._begin(self.rng.choice(self.options), now)
         elif self.stage == "draw":
             waiting = [p for p in self._guessers() if p not in self.guessed]

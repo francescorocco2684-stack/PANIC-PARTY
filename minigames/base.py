@@ -97,7 +97,8 @@ class Minigame:
         self.done = True
 
     def set_connected(self, pid, connected, now):
-        (self.connected.add if connected else self.connected.discard)(pid)
+        if pid in self.pids:        # chi guarda non c'entra: nei duelli ci sono solo in due
+            (self.connected.add if connected else self.connected.discard)(pid)
 
     def remove_player(self, pid, now):
         if pid in self.pids:
@@ -109,4 +110,5 @@ class Minigame:
 
     def waiting_for(self, pids):
         """Quelli fra `pids` da cui ha senso aspettare una risposta."""
-        return [p for p in pids if p in self.connected]
+        # se non c'è nessuno si aspettano tutti: decidono i tempi e non si chiude niente in anticipo
+        return [p for p in pids if p in (self.connected or self.pids)]

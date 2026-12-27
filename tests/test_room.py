@@ -1,11 +1,13 @@
 import json
 import random
+from types import SimpleNamespace
 
 import pytest
 
 import config
 from minigames.duels import DUELS
 from server.room import Conn, Room
+from tools.bot_inputs import mg_inputs
 
 
 class Clock:
@@ -155,22 +157,22 @@ def test_every_duel_waits_for_both_ready_and_always_ends(game_id):
     assert match.game.step != "dueling"
 
 
-def test_duel_starts_by_itself_and_is_a_draw_when_someone_leaves():
+def test_duel_starts_by_itself_and_goes_on_when_someone_leaves():
     room, clock, match, a, b = start_duel("duel_pong")
     clock.t += config.DUEL_READY_TIMEOUT
     match.tick()
     clock.t += config.COUNTDOWN
     match.tick()
     assert match.duel_stage == "play"
-    coins = [p.coins for p in match.game.players.values()]
     room.drop_conn(b)
-    match.tick()
-    clock.t += config.DUEL_OFFLINE + 0.1
-    match.tick()
-    assert match.duel_stage == "done" and match.view(a)["duel"]["left"]
-    clock.t += config.DUEL_REVEAL
-    match.tick()
-    assert match.duel is None and [p.coins for p in match.game.players.values()] == coins
+    for _ in range(200):                    # molto più dei vecchi 20 secondi
+        clock.t += 0.2
+        match.tick()
+        if not match.duel or match.duel_stage != "play":
+            break
+        match.duel.on_input(a.pid, {"a": "move", "y": match.duel.ball_y(match.duel.hit_at)}, clock.t)
+    run_duel(match, clock)
+    assert match.duel is None
 
 
 def test_plant_offers_are_private_and_theme_reaches_the_screens():
@@ -456,22 +458,85 @@ def test_who_has_no_coins_cannot_bet_and_who_leaves_loses_nothing():
     end_duel(match, clock, a.pid)
 
 
-def test_duel_waits_for_a_phone_that_drops_at_the_ready_screen():
-    room, clock, match, a, b = start_duel("duel_magic")
-    room.receive(a, {"t": "ready"})
-    token = room.players[b.pid].token
-    gone = b.pid
-    room.drop_conn(b)
-    for _ in range(40):                    # molto più dei vecchi 6 secondi
-        clock.t += 1
-        match.tick()
-    assert match.duel_stage == "ready" and match.view(a)["duel"]["away"] == [gone] and not match.duel_countdown
+def reconnect(room, token):
     again = Conn(local=False)
     room.add_conn(again)
     room.receive(again, {"t": "hello", "role": "phone", "token": token})
-    room.receive(again, {"t": "ready"})
+    return again
+
+
+def test_a_spectator_leaving_and_returning_does_not_touch_the_duel():
+    room, clock, match, a, b, c, d = duel_with_spectators()
+    token = room.players[c.pid].token
+    room.drop_conn(c)
+    reconnect(room, token)
+    assert match.duel.connected == {a.pid, b.pid}
+
+
+def test_who_is_away_at_the_ready_screen_counts_as_ready():
+    room, clock, match, a, b = start_duel("duel_magic")
+    token = room.players[b.pid].token
+    room.drop_conn(b)
+    room.receive(a, {"t": "ready"})
+    match.tick()
+    assert match.duel_countdown == clock.t + config.COUNTDOWN
+    again = reconnect(room, token)                  # è tornato prima del via: gioca normalmente
+    clock.t += config.COUNTDOWN
+    match.tick()
+    assert match.duel_stage == "play" and match.view(again)["duel"]["data"]["bar"]
+
+
+def test_host_skip_starts_the_duel_even_with_someone_away():
+    room, clock, match, a, b = start_duel("duel_magic")
+    room.drop_conn(b)
+    match.skip()
+    clock.t += config.COUNTDOWN
+    match.tick()
+    assert match.duel_stage == "play"
+
+
+def play_duel(match, clock, players, monkeypatch, step=0.05):
+    """I bot giocano il duello fino alla fine; ritorna la vista della schermata con il vincitore."""
+    monkeypatch.setattr("time.monotonic", lambda: clock.t)          # i bot contano il tempo del test
+    bots = {c.pid: SimpleNamespace(pid=c.pid, memory={}, rng=random.Random(c.pid), speed=1.0) for c in players}
+    for _ in range(int(400 / step)):
+        if match.duel_stage == "done":
+            return match.view(players[0])["duel"]
+        clock.t += step
+        for conn in players:
+            state = match.duel.phone_state(conn.pid)
+            for data in mg_inputs(match.duel.id, json.loads(json.dumps(state)), bots[conn.pid]):
+                match.duel.on_input(conn.pid, data, clock.t)
+        match.tick()
+    raise AssertionError("il duello non finisce")
+
+
+@pytest.mark.parametrize("game_id", list(DUELS))
+@pytest.mark.parametrize("away", ["sfidante", "sfidato"])
+@pytest.mark.parametrize("when", ["ready", "play"])
+def test_a_duel_with_someone_away_ends_without_a_draw(game_id, away, when, monkeypatch):
+    room, clock, match, a, b = start_duel(game_id)
+    gone, here = (a, b) if away == "sfidante" else (b, a)
+    if when == "ready":
+        room.drop_conn(gone)
+    room.receive(here, {"t": "ready"})
+    if when == "play":
+        room.receive(gone, {"t": "ready"})
     clock.t += config.COUNTDOWN
     match.tick()
     clock.t += config.COUNTDOWN
     match.tick()
-    assert match.duel_stage == "play" and match.view(a)["duel"]["away"] == []
+    assert match.duel_stage == "play"
+    if when == "play":
+        room.drop_conn(gone)
+    assert play_duel(match, clock, [here], monkeypatch)["winner"] in match.duel.pids
+
+
+@pytest.mark.parametrize("game_id", list(DUELS))
+def test_a_duel_with_nobody_there_is_a_draw(game_id):
+    room, clock, match, a, b = start_duel(game_id)
+    room.drop_conn(a)
+    room.drop_conn(b)
+    coins = [p.coins for p in match.game.players.values()]
+    run_duel(match, clock)
+    assert [p.coins for p in match.game.players.values()] == coins

@@ -15,17 +15,17 @@ export function duelScreen(api) {
       if (d.stage === 'ready') {
         stage = 'ready';
         const ready = d.ready.includes(s.you), foe = players.get(d.pids.find(p => p !== s.you));
-        changed([d.ready, !!d.countdown, d.away], () => fill(box, h('p', { class: 'muted' }, `Duello contro ${foe?.name || ''}`), h('h1', null, d.name),
+        changed([d.ready, !!d.countdown, foe?.connected], () => fill(box, h('p', { class: 'muted' }, `Duello contro ${foe?.name || ''}`), h('h1', null, d.name),
           h('div', { class: 'card' }, h('p', null, d.summary)),
           h('div', { class: 'grow' }, h('button', { class: 'big goready ' + (ready ? 'good' : 'accent'), disabled: ready, onclick: () => api.send({ t: 'ready' }) }, ready ? 'Pronto!' : 'Pronto'),
-            h('p', null, d.away.length ? `Aspettiamo che ${foe?.name || 'l\'altro'} si ricolleghi…` : d.countdown ? 'Si parte!' : d.ready.length === 2 ? 'Gli altri stanno puntando…' : ready ? 'Aspettiamo l\'altro…' : 'Il vincitore ruba 5 monete allo sconfitto.'))));
+            h('p', null, d.countdown ? 'Si parte!' : ready && (d.ready.length === 2 || !foe?.connected) ? 'Gli altri stanno puntando…' : ready ? 'Aspettiamo l\'altro…' : 'Il vincitore ruba 5 monete allo sconfitto.'))));
         return;
       }
       if (d.stage === 'done') {
         if (stage === 'done') return;
         stage = 'done'; inner?.destroy?.(); inner = null; api.vibrate([80, 60, 80]);
         fill(box, h('div', { class: 'grow' }, h('div', { class: 'huge' }, d.winner === null ? 'Pari!' : d.winner === s.you ? 'Hai vinto!' : 'Hai perso'),
-          h('p', null, d.left ? 'Qualcuno si è scollegato.' : d.winner === null ? 'Nessuno ha giocato, nessuno ruba niente.' : d.winner === s.you ? 'Rubi 5 monete all\'altro.' : 'L\'altro ti ruba 5 monete.')));
+          h('p', null, d.winner === null ? 'Nessuno ha giocato, nessuno ruba niente.' : d.winner === s.you ? 'Rubi 5 monete all\'altro.' : 'L\'altro ti ruba 5 monete.')));
         return;
       }
       if (d.extra && !extra) api.toast('Parità: si va a oltranza!');

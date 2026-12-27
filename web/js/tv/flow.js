@@ -36,7 +36,7 @@ export function prelobby(root, api) {
         title.textContent = s.mg.name;
         fill(rules, ...s.mg.rules.map(r => h('li', null, r)));
         fill(ready, ...s.players.map(p => h('div', { class: 'r' + (s.ready.includes(p.id) ? ' ok' : ' no') },
-          avatar(p.animal, p.color, 90), h('span', null, p.name), h('small', null, s.ready.includes(p.id) ? 'pronto' : p.connected ? 'aspettiamo' : 'scollegato'))));
+          avatar(p.animal, p.color, 90), h('span', null, p.name), h('small', null, s.ready.includes(p.id) ? 'pronto' : p.connected ? 'aspettiamo' : 'in pausa'))));
       });
     },
     destroy() { cancelAnimationFrame(stop); },

@@ -823,3 +823,17 @@ def test_tug_goes_on_when_the_taps_are_even():
     game.on_input(1, {"a": "tap"}, now + 1)
     finish(game, now + 1)
     assert game.winner == 1
+
+
+@pytest.mark.parametrize("game_id", list(REGISTRY))
+def test_everyone_leaving_and_coming_back_does_not_cut_the_game_short(game_id):
+    game = make(game_id, 4)
+    for pid in range(1, 5):
+        game.set_connected(pid, False, 100.0)
+    for i in range(1, 41):                  # due secondi con tutti i telefoni fuori
+        game.tick(100.0 + i * 0.05)
+    assert not game.done
+    for pid in range(1, 5):
+        game.set_connected(pid, True, 102.0)
+    finish(game, 102.0)
+    assert sorted(flat(game.ranking())) == [1, 2, 3, 4]

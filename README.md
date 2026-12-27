@@ -56,7 +56,7 @@ casella speciale, la sua musica e la sua schermata Game Over.
 
 Durante la partita l'host ha il pulsante **Comandi** (TV **sul PC**) o l'ingranaggio (telefono): volumi, salto del turno,
 espulsione e ritorno alla schermata iniziale per una nuova partita, sempre con conferma. Sul telefono di tutti la **i** apre la legenda delle caselle. Chi perde la connessione o
-ricarica la pagina rientra da solo con lo stesso personaggio. Chi arriva a partita iniziata aspetta la successiva.
+ricarica la pagina resta in partita, in pausa, e il gioco va avanti; rientra da solo con lo stesso personaggio. Chi arriva a partita iniziata aspetta la successiva.
 
 ## Sensori del telefono (HTTPS)
 

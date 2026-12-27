@@ -29,7 +29,7 @@ completo e giocabile, con 21 minigiochi, 9 duelli, 2 mappe e 8 ambientazioni.
   mai nello stato mandato alla TV.
 - Il gioco funziona in HTTP semplice e senza internet: niente CDN, niente giroscopio, sempre un'alternativa a tocco.
 - Un duello non finisce pari se si è giocato: in parità si va a oltranza.
-- Un telefono scollegato non blocca la partita e rientra da solo con lo stato intatto.
+- **Regola base:** chi esce dalla pagina resta in partita, passivo, e il gioco va avanti (mai un pari o un annullamento per questo); rientra da solo con lo stato intatto. Solo "Togli" dell'host rimuove qualcuno.
 - Tutto deve starci con 10 giocatori e nomi di 12 lettere. In TV l'angolo in basso a destra resta libero per i comandi.
 - Le scommesse si fanno solo sui telefoni di chi guarda; la TV mostra solo il duello.
 - Il nome è **Party Panic** (`GAME_NAME` in `config.py`); numeri e tempi stanno in `config.py`.

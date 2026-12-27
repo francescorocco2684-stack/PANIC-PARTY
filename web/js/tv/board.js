@@ -441,7 +441,7 @@ export default function boardScreen(root, api) {
       class: 'prow' + (turn?.pid === p.id ? ' turn' : '') + (p.connected ? '' : ' off'),
     }, avatar(p.animal, p.color, 58), h('div', { class: 'info' },
       h('div', { class: 'name' }, p.name),
-      h('div', { class: 'life' }, h('i', null, h('b', { class: p.hp <= data.maxHp / 2 ? 'low' : '', style: `width:${p.hp / data.maxHp * 100}%` })), p.connected ? `${p.hp}/${data.maxHp}` : 'scollegato')),
+      h('div', { class: 'life' }, h('i', null, h('b', { class: p.hp <= data.maxHp / 2 ? 'low' : '', style: `width:${p.hp / data.maxHp * 100}%` })), `${p.hp}/${data.maxHp}${p.connected ? '' : ' · in pausa'}`)),
       h('div', { class: 'num' }, icon('coins', 28), p.coins), h('div', { class: 'num t' }, icon('trophy', 28), p.trophies))));
   }
 

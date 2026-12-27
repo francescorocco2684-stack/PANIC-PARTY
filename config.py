@@ -125,8 +125,6 @@ DISCARD_TIMEOUT = 20
 # --- Duello (casella) --------------------------------------------------------
 DUEL_REVEAL = 3.0
 DUEL_READY_TIMEOUT = 25      # poi si parte anche senza "Pronto"
-DUEL_OFFLINE = 20            # chi resta scollegato di più mentre si gioca: duello pari
-DUEL_OFFLINE_READY = 60      # alla schermata "Pronto" si aspetta più a lungo
 DUEL_LIMIT = 270             # sicurezza: a oltranza si finisce sempre prima
 
 PONG_GOALS = 3
