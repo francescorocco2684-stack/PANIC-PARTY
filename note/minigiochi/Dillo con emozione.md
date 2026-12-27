@@ -2,7 +2,7 @@
 
 Tutti recitano la stessa frase con un'emozione segreta; gli altri la scelgono fra sei.
 
-- Stato: nel gioco sul ramo di lavoro, non ancora provato dal vivo. Vedi [[Stato]]
+- Stato: nella versione principale, non ancora provato dal vivo. Vedi [[Stato]]
 - Da 3 giocatori
 - Codice: `minigames/emotion.py`, `web/js/mg/emotion.js`
 - Durata massima circa: 3 minuti in 5, 6 in 10

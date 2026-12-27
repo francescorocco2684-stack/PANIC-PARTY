@@ -5,13 +5,15 @@ Aggiornato al 27 dicembre 2026. Vedi anche [[Richieste]] e [[Metodo]].
 ## Nella versione principale
 
 Chi si scollega resta in partita, minigioco a metà round, durata da 1 a 30 round o da 1 a 15 trofei, labirinto più
-pronto, schermi sempre accesi, registro dei tiri di dado, modalità "Solo minigiochi".
-
-## Sul ramo `claude/giocatori-passivi-meta-round`, da verificare e portare nella principale
+pronto, schermi sempre accesi, registro dei tiri di dado, modalità "Solo minigiochi". Inoltre:
 
 - I cinque minigiochi approvati: [[Il mimo]], [[Dillo con emozione]], [[Parola proibita]], [[Chi sono]], [[Fuga a ostacoli]].
 - "Solo minigiochi": pulsanti "Tutti" e "Nessuno", opzione "Uno per tipo", segnati quelli che vogliono più persone.
 - I compagni finti giocano anche i cinque nuovi.
+
+## Da decidere
+
+- [[Chi sono]] è lungo: proposta di fare meno giri, per restare sotto i 15 minuti. In attesa di risposta.
 
 ## Dopo
 
