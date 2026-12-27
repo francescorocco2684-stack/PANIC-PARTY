@@ -12,10 +12,10 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - HP iniziali uguali agli HP massimi.
 
 ## Duello (casella)
-- Sette giochi per due, estratti a caso (Pong, Scherma, Memoria a turni, Tiro alla fune, Western,
-  Mini air hockey, Sequenza di colori); non fanno
+- Nove giochi per due, estratti a caso (Pong, Scherma, Memoria a turni, Tiro alla fune, Western,
+  Mini air hockey, Sequenza di colori, Rigori, Duello di magia); non fanno
   parte dei minigiochi normali. Il Fantasma non si può sfidare.
-- Si parte quando entrambi premono "Pronto", o dopo 25 secondi. Se qualcuno resta scollegato 6 secondi è pari.
+- Si parte quando entrambi premono "Pronto", o dopo 25 secondi. Per parità e scollegamenti vedi "Duelli senza pari".
 - Pong: ai 3 punti o dopo 60 secondi (si finisce lo scambio in corso). Il campo si vede sui telefoni; la pallina viaggia
   come "ultimo rimbalzo", così ogni schermo la muove da sé.
 - Western (scena in pixel, `web/js/western.js`; ha preso il posto anche del vecchio duello Riflessi): parole finte prima di "FUOCO!"; chi spara prima regala il punto; si vince a 2. Conta il momento in cui il
@@ -82,7 +82,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - La torre: conta l'istante in cui il dito ha toccato (al massimo 0,6 s prima), non quando arriva il messaggio.
 - Numero solitario da 3 giocatori in su, foto di gruppo da 4. Un numero o un voto scelto non si cambia.
 - Foto: a pari voti sono tutti al centro. Le domande stanno in `minigames/data/photo_it.py`: scherzose, mai cattive.
-- Scherma: chi non sceglie prende la stoccata; se non sceglie nessuno è pari. Si vince a 3.
+- Scherma: chi non sceglie prende la stoccata; se non sceglie nessuno la stoccata è nulla. Si vince a 3.
 - Rivincita: a 0 HP si perde metà delle monete; con 26 tocchi in 5 secondi se ne recupera metà (cioè se ne perde un quarto).
   Alla partenza si torna comunque. Con meno di 2 monete perse non si gioca. Se cadono in più, giocano insieme. Il resto
   della partita aspetta, e quello che è successo dopo si vede alla fine.
@@ -103,7 +103,7 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Impostore: da 3 giocatori. Nessuno sa di avere la parola diversa; non si può scrivere la propria parola. 2 punti a chi lo trova, 3 all'impostore se non è il più votato da solo.
 - Stella: l'istante in cui la strega si gira arriva in anticipo ai telefoni, che la girano tutti insieme; mezzo secondo di tolleranza.
 - Intruso: il ballo si vede solo in TV, uguale per tutti; sul telefono ci sono le facce ferme.
-- Rigori: chi non sceglie va a caso; dopo 6 tiri a testa in parità il duello è pari.
+- Rigori: chi non sceglie va a caso; dopo 3 tiri a testa in parità si va a oltranza.
 - Magia: la barra è solo sul telefono. Ha preso il posto del braccio di ferro, scartato per le braccia.
 - Scommesse: solo sul telefono di chi guarda e ha almeno una moneta; 1 o 2 monete, finché il duello non parte. Con gli sfidanti già pronti si aspetta fino a 8 secondi, o meno se hanno puntato tutti. Pari = puntata restituita. La TV mostra solo il duello.
 

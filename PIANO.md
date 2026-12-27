@@ -1,5 +1,7 @@
 # Party Panic: piano di costruzione
 
+> **Documento storico.** È il piano iniziale, superato in più punti: per le regole in vigore vale `DECISIONI.md`, per iniziare `CLAUDE.md`.
+
 Gioco da tavolo a turni con minigiochi, ispirato a Pummel Party. Un PC fa da server e mostra
 il tabellone in Chrome (trasmesso alla TV via Chromecast); ognuno gioca dal browser del telefono,
 senza installare nulla. Tutto gira in rete locale. Interfaccia in italiano. Da 2 a 10 giocatori.
