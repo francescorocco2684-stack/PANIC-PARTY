@@ -23,9 +23,6 @@
 - [[Tiro alla fune]]
 - [[Trova l'intruso]]
 - [[Un, due, tre, stella]]
-
-## In arrivo
-
 - [[Il mimo]]
 - [[Dillo con emozione]]
 - [[Parola proibita]]
