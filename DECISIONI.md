@@ -74,7 +74,9 @@ Scelte fatte dove `PIANO.md` non diceva nulla, o dove due indicazioni si scontra
 - Disegna e indovina: dura quanto i turni di disegno (fino a circa 6 minuti con 10 giocatori).
   Con risposta "quasi giusta" l'avviso va solo a chi l'ha scritta, non in TV.
 - Labirinto (prima "Pallina inclinabile"): i bit delle pareti, il labirinto e la fisica sono calcolati dal server; il telefono manda solo
-  la direzione del joystick. L'inclinazione è stata tolta perché richiede HTTPS: non conta più fra i giochi di
+  la direzione del joystick. Per non sembrare in ritardo, il telefono anticipa il movimento della propria pallina (al
+  massimo 0,2 secondi) con la stessa fisica del server (`web/js/mg/ball.js`): posizione e arrivo li decide il server.
+  La pallina è più pronta e scivola meno di una casella. L'inclinazione è stata tolta perché richiede HTTPS: non conta più fra i giochi di
   movimento. Il labirinto è 14x18 (prima 7x9, troppo
   facile): il percorso medio è oltre 3 volte più lungo e mai sotto le 90 caselle, quindi il tempo massimo passa da 60 a 120 secondi.
 - Scuoti la bottiglia: c'è un tetto alla velocità di riempimento, per non premiare chi manda messaggi finti.

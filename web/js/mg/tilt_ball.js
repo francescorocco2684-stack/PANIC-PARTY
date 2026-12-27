@@ -1,5 +1,6 @@
 import { h, set, fill, keyed } from '../dom.js';
 import { INK, drawIcon, timerBar, chip, label, box, finger, drawAnimal } from './kit.js';
+import { roll, glide } from './ball.js';
 
 // lato del joystick: più piccolo sui telefoni bassi, così non copre il labirinto
 // (dvh conta anche la barra del browser; chi non lo conosce usa vh)
@@ -69,7 +70,8 @@ export default {
     const canvas = h('canvas', { width: 980, height: 1260, class: 'fit', style: ['vh', 'dvh'].map(u => `max-height:min(62${u}, calc(100${u} - 120px - ${SIDE}))`).join(';') });
     const knob = h('div', { style: 'position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#ffc93c;box-shadow:0 5px 0 #c28a10;pointer-events:none' });
     const stick = h('div', { class: 'stick', style: `position:relative;width:${SIDE};height:${SIDE};border-radius:50%;background:#35208a;touch-action:none;flex:none` }, knob);
-    let touch = null, raf = 0, d = null, me = null, shown = null, lastSent = 0, sentZero = false;
+    let touch = null, raf = 0, d = null, me = null, shown = null, sent = '0,0', at = 0, before = 0, drawn = '';
+    const back = h('canvas', { width: 980, height: 1260 });      // il labirinto si disegna una volta sola
     root.append(bar.el, head, canvas, h('div', { class: 'grow' }, stick));
     const c = canvas.getContext('2d');
 
@@ -81,8 +83,14 @@ export default {
       touch = [x, y];
       knob.style.transform = `translate(${x * r.width * .3}px, ${y * r.width * .3}px)`;
     }
-    const release = () => { touch = null; knob.style.transform = ''; };
-    stick.addEventListener('pointerdown', e => { e.preventDefault(); stick.setPointerCapture?.(e.pointerId); move(e); });
+    // subito al tocco e al rilascio, poi solo se la leva cambia (e ogni tanto, se la linea è caduta)
+    function flush() {
+      const s = (touch || [0, 0]).map(q => +q.toFixed(2)), now = performance.now();
+      if (!d || d.done || String(s) === sent && (!touch || now - at < 500)) return;
+      sent = String(s); at = now; api.send({ a: 'tilt', x: s[0], y: s[1] });
+    }
+    const release = () => { touch = null; knob.style.transform = ''; flush(); };
+    stick.addEventListener('pointerdown', e => { e.preventDefault(); stick.setPointerCapture?.(e.pointerId); move(e); flush(); });
     stick.addEventListener('pointermove', e => { if (touch) move(e); });
     stick.addEventListener('pointerup', release);
     stick.addEventListener('pointercancel', release);
@@ -90,16 +98,17 @@ export default {
     const frame = now => {
       raf = requestAnimationFrame(frame);
       if (!d) return;
-      const [x, y] = touch || [0, 0];
-      if (now - lastSent > 60 && !d.done && (x || y || !sentZero)) {
-        lastSent = now; sentZero = !x && !y;
-        api.send({ a: 'tilt', x: +x.toFixed(2), y: +y.toFixed(2) });
-      }
-      shown = shown ? [shown[0] + (d.x - shown[0]) * .4, shown[1] + (d.y - shown[1]) * .4] : [d.x, d.y];
+      if (now - at > 40) flush();
+      const dt = Math.min(.1, Math.max(0, (now - before) / 1000)); before = now;
+      const ahead = d.done ? 0 : Math.max(0, Math.min(.2, (api.now() - d.at) / 1000));
+      const aim = ahead ? roll(d, [d.x, d.y, d.vx, d.vy], touch || [0, 0], ahead) : [d.x, d.y];
+      shown = shown ? glide(d, shown, aim, 1 - Math.exp(-dt * 25)) : [aim[0], aim[1]];
       const k = Math.min(952 / d.cols, 1224 / d.rows);
+      if (drawn !== String(d.maze)) { drawn = String(d.maze); const b = back.getContext('2d'); b.clearRect(0, 0, 980, 1260); drawMaze(b, d.cols, d.rows, d.maze, 14, 18, k); }
       c.clearRect(0, 0, 980, 1260);
-      drawMaze(c, d.cols, d.rows, d.maze, 14, 18, k);
+      c.drawImage(back, 0, 0);
       if (me) drawAnimal(c, me.animal, 14 + shown[0] * k, 18 + shown[1] * k, d.r * 2 * k * 1.3, me.color);
+      canvas.dataset.ball = shown.map(q => q.toFixed(3)).join(' ');        // per le prove
     };
     raf = requestAnimationFrame(frame);
     return {

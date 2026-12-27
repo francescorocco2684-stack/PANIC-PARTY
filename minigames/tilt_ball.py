@@ -107,6 +107,9 @@ class TiltBall(Minigame):
 
     def phone_state(self, pid):
         state = self._state()
-        ball = self.balls.get(pid, [0.5, 0.5])
-        state.update(x=round(ball[0], 2), y=round(ball[1], 2), done=pid in self.finished)
+        x, y, vx, vy = self.balls.get(pid, [0.5, 0.5, 0.0, 0.0])
+        # velocità, istante e costanti: il telefono anticipa il movimento (web/js/mg/ball.js)
+        state.update(x=round(x, 2), y=round(y, 2), vx=round(vx, 2), vy=round(vy, 2), at=ms(self.last),
+                     accel=config.BALL_ACCEL, friction=config.BALL_FRICTION, top=config.BALL_MAX_SPEED,
+                     done=pid in self.finished)
         return state

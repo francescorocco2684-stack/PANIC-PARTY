@@ -1,5 +1,9 @@
 """Ogni minigioco: partite senza rete, classifiche e casi limite."""
+import json
 import random
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -837,3 +841,66 @@ def test_everyone_leaving_and_coming_back_does_not_cut_the_game_short(game_id):
         game.set_connected(pid, True, 102.0)
     finish(game, 102.0)
     assert sorted(flat(game.ranking())) == [1, 2, 3, 4]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="serve Node per provare la copia in JavaScript")
+def test_the_phone_predicts_the_ball_like_the_server():
+    """La stessa strada, urti coi muri compresi, con gli stessi ingressi."""
+    game, rng, now = make("tilt_ball", 2), random.Random(5), 100.0
+    start, steps, path = list(game.balls[1]), [], []
+    for i in range(600):
+        if i % 12 == 0:
+            tilt = (rng.uniform(-1, 1), rng.uniform(-1, 1))
+        game.handle(1, {"a": "tilt", "x": tilt[0], "y": tilt[1]}, now)
+        elapsed = rng.uniform(0.01, 0.07)
+        now, before = now + elapsed, now
+        game.tick(now)
+        steps.append([tilt, now - before])
+        path.append(game.balls[1])
+    data = {**game.phone_state(1), "steps": steps, "start": start}
+    script = ("import { roll } from './web/js/mg/ball.js';"
+              "let s = ''; for await (const c of process.stdin) s += c;"
+              "const d = JSON.parse(s); let b = d.start;"
+              "console.log(JSON.stringify(d.steps.map(([t, e]) => b = roll(d, b, t, e))));")
+    out = subprocess.run(["node", "--input-type=module", "-e", script], input=json.dumps(data), capture_output=True,
+                         text=True, cwd=Path(__file__).parent.parent, check=True).stdout
+    for server, phone in zip(path, json.loads(out), strict=True):
+        assert phone == pytest.approx(server, abs=1e-6)
+    assert len({(int(x), int(y)) for x, y, *_ in path}) > 3          # ha girato davvero fra i muri
+
+
+def crosses(game, a, b):
+    """Il tratto da a a b attraversa un muro?"""
+    def side(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    return any(side(a, b, p) * side(a, b, q) < 0 and side(p, q, a) * side(p, q, b) < 0
+               for x1, y1, x2, y2 in game.maze.segments(int(a[0]), int(a[1]))
+               for p, q in [((x1, y1), (x2, y2))])
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="serve Node per provare la copia in JavaScript")
+def test_the_drawn_ball_never_goes_through_a_wall():
+    """Il telefono in ritardo di 100 ms, con il bot che gira il labirinto."""
+    from tools.bot_inputs import tilt_ball
+    game, rng, memory, now = make("tilt_ball", 2), random.Random(3), {}, 100.0
+    states, frames = [game.phone_state(1)], []
+    for i in range(3600):                               # un minuto a 60 fotogrammi
+        now += 1 / 60
+        for data in tilt_ball(states[max(0, len(states) - 3)], None, memory, rng) if i % 3 == 0 else []:
+            game.handle(1, data, now)
+        if i % 3 == 0:
+            game.tick(now)
+            states.append(game.phone_state(1))
+        seen = states[max(0, len(states) - 3)]
+        frames.append({"state": len(states) - 1 if i < 6 else len(states) - 3, "ahead": min(.2, now - seen["at"] / 1000),
+                       "tilt": game.tilt.get(1, (0, 0))})
+    script = ("import { roll, glide } from './web/js/mg/ball.js';"
+              "let s = ''; for await (const c of process.stdin) s += c;"
+              "const { states, frames } = JSON.parse(s); let shown = [.5, .5];"
+              "console.log(JSON.stringify(frames.map(f => { const d = states[f.state];"
+              "return shown = glide(d, shown, roll(d, [d.x, d.y, d.vx, d.vy], f.tilt, f.ahead), 1 - Math.exp(-25 / 60)); })));")
+    out = subprocess.run(["node", "--input-type=module", "-e", script], input=json.dumps({"states": states, "frames": frames}),
+                         capture_output=True, text=True, cwd=Path(__file__).parent.parent, check=True).stdout
+    path = [(.5, .5)] + json.loads(out)
+    assert not [(a, b) for a, b in zip(path, path[1:]) if crosses(game, a, b)]
+    assert len({(int(x), int(y)) for x, y in path}) > 20

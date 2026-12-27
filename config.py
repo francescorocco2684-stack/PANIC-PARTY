@@ -203,8 +203,8 @@ BALL_DURATION = 120
 BALL_COLS = 14
 BALL_ROWS = 18
 BALL_MIN_PATH = 90           # caselle fino all'uscita: evita i labirinti facili per caso
-BALL_ACCEL = 14.0            # caselle/s^2 a joystick tutto spostato
-BALL_FRICTION = 2.5
+BALL_ACCEL = 32.0            # caselle/s^2 a joystick tutto spostato: pronta, scivola meno di una casella
+BALL_FRICTION = 6.0
 BALL_MAX_SPEED = 5.0
 BALL_RADIUS = 0.28
 
