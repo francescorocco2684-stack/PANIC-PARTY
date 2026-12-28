@@ -4,7 +4,8 @@ import time
 import config
 from minigames.data.characters_it import CHARACTERS
 from minigames.data.forbidden_it import CARDS
-from minigames.data.mime_it import CATEGORIES
+from minigames.data.mime import CATEGORIES
+from msg import version
 
 
 def mg_inputs(game_id, data, bot):
@@ -374,7 +375,8 @@ def escape(data, bot, memory, rng):
     return [{"a": a, "t": data["begin"] + rel * 1000} for a in moves]
 
 
-CATEGORY_WORDS = {c[0]: c[3] for c in CATEGORIES}
+# la categoria arriva nella lingua del bot: si riconosce in tutte
+CATEGORY_WORDS = {version(c[0], lang): c[3] for c in CATEGORIES for lang in config.LANGS}
 HANDLERS.update(mime=mime, emotion=emotion, forbidden=forbidden,
                 who_am_i=who_am_i, escape=escape)
 

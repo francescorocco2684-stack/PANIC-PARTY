@@ -1,5 +1,6 @@
 // Partita intera in Chromium: una TV 1920x1080 e alcuni telefoni emulati.
 //   node tools/browser_check.js [--out cartella] [--speed 3] [--minigames a,b] [--phones 3]
+//   [--lang de]  (tutti in quella lingua)   [--langs it,de,fr] (una per telefono, a giro)   [--tv en]
 // Salva uno screenshot per ogni schermata nuova, e fallisce su errori in console
 // o richieste verso l'esterno. PYTHON indica l'interprete da usare.
 const { chromium, devices } = require('playwright');
@@ -29,7 +30,7 @@ function watch(page, who) {
 const state = page => page.evaluate(() => window.partyState || null).catch(() => null);
 const visible = async (page, sel) => (await page.locator(sel).count()) > 0 && page.locator(sel).first().isVisible();
 async function tap(page, sel) {
-  const el = page.locator(sel).first();
+  const el = page.locator(translated(page, sel)).first();
   try { if (await el.count() && await el.isVisible() && await el.isEnabled()) { await el.click({ timeout: 500, force: true }); return true; } } catch { /* sparito nel frattempo */ }
   return false;
 }
@@ -87,18 +88,23 @@ async function drive(page, index, s, memory) {
   } else if (s.phase === 'end') await shot(page, 'phone-end');
 }
 
-// --lang de: prova tutto in quella lingua (telefoni e TV); i pulsanti si cercano con la scritta tradotta
+// Lingue: ogni pagina ha la sua; nei selettori i pulsanti si scrivono in italiano e tap() li traduce.
+const langs = (args.langs || args.lang || 'it').split(',');
+const tvLang = args.tv || args.lang || 'it';
 let word = it => it;
-const has = (it, before = '') => `${before}button:has-text(${JSON.stringify(word(it))})`;
-async function useLanguage(lang) {
+const translated = (page, sel) => sel.replace(/has-text\("((?:[^"\\]|\\.)*)"\)/g, (_, it) => `has-text(${JSON.stringify(word(JSON.parse(`"${it}"`), page.lang))})`);
+const has = (it, before = '') => `${before}button:has-text(${JSON.stringify(it)})`;
+async function useLanguages() {
   const { TEXTS, FRASI, LANGS } = await import('../web/js/i18n.js').then(async m => ({ ...m, ...(await import('../web/js/frasi.js')) }));
-  const i = LANGS.indexOf(lang);
-  word = it => FRASI[it]?.[i - 1] || Object.values(TEXTS).find(v => v[0] === it)?.[i] || it;
+  word = (it, lang) => FRASI[it]?.[LANGS.indexOf(lang) - 1] || Object.values(TEXTS).find(v => v[0] === it)?.[LANGS.indexOf(lang)] || it;
 }
-const speak = page => args.lang && page.addInitScript(lang => { localStorage.setItem('party-lingue-prova', '1'); localStorage.setItem('party-lang', lang); }, args.lang);
+const speak = (page, lang) => {
+  page.lang = lang;
+  if (args.langs || args.lang || args.tv) return page.addInitScript(l => { localStorage.setItem('party-lingue-prova', '1'); localStorage.setItem('party-lang', l); }, lang);
+};
 
 (async () => {
-  if (args.lang) await useLanguage(args.lang);
+  await useLanguages();
   const server = spawn(process.env.PYTHON || 'python3', ['run.py', '--no-browser', '--ip', '127.0.0.1', '--port', String(port), '--speed', String(speed),
     ...(args.minigames ? ['--minigames', args.minigames] : [])], { cwd: path.join(__dirname, '..') });
   let log = '';
@@ -110,20 +116,21 @@ const speak = page => args.lang && page.addInitScript(lang => { localStorage.set
     const url = `http://127.0.0.1:${port}/`;
     const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     watch(tv, 'tv');
-    await speak(tv);
+    await speak(tv, tvLang);
     await tv.goto(url + 'tv');
     const phones = [];
     for (let i = 0; i < count; i++) {
       const device = devices[['iPhone 13', 'Pixel 7', 'iPhone SE'][i % 3]];
-      const context = await browser.newContext({ ...device, locale: args.lang || 'it-IT' });
+      const lang = langs[i % langs.length];
+      const context = await browser.newContext({ ...device, locale: lang });
       const page = await context.newPage();
       watch(page, 'tel' + i);
-      await speak(page);
+      await speak(page, lang);
       await page.goto(url);
       await page.waitForSelector('input');
       if (i === 0) await shot(page, 'phone-join');
       await page.fill('input', NAMES[i]);
-      await page.click(has('Entra in partita'));
+      await page.click(translated(page, has('Entra in partita')));
       await page.waitForTimeout(300);
       phones.push(page);
     }
@@ -135,9 +142,11 @@ const speak = page => args.lang && page.addInitScript(lang => { localStorage.set
     await phones[0].locator('.settings').evaluate(el => { el.scrollTop = el.scrollHeight; });
     await shot(phones[0], 'phone-settings-bottom');
     await tap(phones[0], has('Fatto', '.sheet '));
-    await tap(tv, 'button:has-text("Impostazioni")');       // la TV parte in italiano
+    tv.lang = 'it';
+    await tap(tv, has('Impostazioni'));       // la TV parte in italiano
+    tv.lang = tvLang;
     await shot(tv, 'tv-settings');
-    if (args.lang) await tap(tv, `button[data-tv-lang="${args.lang}"]`);
+    if (tvLang !== 'it') await tap(tv, `button[data-tv-lang="${tvLang}"]`);
     const mode = args.mode || 'trophies';
     if (mode === 'solo') {
       await tap(tv, 'button[data-kind="solo"]');
