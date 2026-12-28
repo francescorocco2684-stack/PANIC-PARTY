@@ -27,9 +27,9 @@ principale solo dopo la tappa 4.
    quello che resta fisso.
    Visto e non toccato, c'era già in italiano: sui telefoni bassi i punti dell'impostore si sovrappongono alle due
    parole; in TV i nomi di 12 lettere toccano i punteggi dell'intruso e si toccano fra loro sotto le porte.
-4. Contenuti dei giochi e risposte accettate.
-5. Casi difficili (Bugiardo e L'impostore solo se i telefoni hanno la stessa lingua; per Parola proibita, Chi sono? e Dillo con
-   emozione basta un avviso) e controllo pagina per pagina.
+4. **Fatta**: contenuti in cinque lingue (`minigames/data/`), risposte accettate, Bugiardo e L'impostore solo a lingua
+   unica, avviso nei giochi a voce. Aspetta il controllo; `READY` si accende dopo.
+5. Resta: controllo pagina per pagina con persone vere.
 
 Da provare su telefoni veri: tastiere tedesca e francese. Traduzioni non rilette da madrelingua.
 

@@ -80,7 +80,7 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 - **Bilanciamento e tempi**: tutto in `config.py`.
 - **Lingue**: le scritte stanno in `web/js/i18n.js`, una voce con tutte e cinque le lingue (le controlla
   `tests/test_i18n.py`). Le altre scritte usano `T('frase italiana')`, tradotta in `web/js/frasi.js`; il server manda le frasi
-  composte come modello e valori (`msg.py`). Mancano scene in pixel e contenuti, e il pulsante è nascosto (`READY`).
+  composte come modello e valori (`msg.py`). È tutto tradotto; il pulsante resta nascosto finché non si accende `READY`.
   `node tools/scritte_fisse.mjs` elenca le scritte ancora fisse.
 - **Tabellone**: si sceglie in Impostazioni → Mappa. Ogni file in `maps/` (caselle con `id`, posizione, `type`,
   `next`; `special` elenca le caselle che diventano quella dell'ambientazione, `extra` la seconda, che per ora ha solo il castello) compare da solo nel menu; `MAP` in
@@ -91,7 +91,8 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
   alberi, tendoni e lucine in `web/js/scenery.js`; carattere Fredoka (licenza libera OFL) in `web/fonts/`.
 - **Nuovo minigioco**: una classe che estende `minigames/base.py`, registrata in `minigames/__init__.py`,
   e la grafica in `web/js/mg/<id>.js` (`demo`, `tv`, `phone`). Il motore non va toccato.
-- **Domande, parole, stime, cose da mimare, frasi ed emozioni, parole proibite, personaggi**: in `minigames/data/`.
+- **Domande, parole, stime, cose da mimare, frasi ed emozioni, parole proibite, personaggi**: in `minigames/data/`. L'italiano sta in `*_it.py`; il file con lo stesso nome senza `_it` ha le
+  altre quattro lingue, voce per voce: chi aggiunge o cambia una voce italiana aggiorna anche quello (i test lo dicono).
 
 ## Struttura
 

@@ -16,8 +16,11 @@ const app = document.getElementById('app');
 // la riga del pulsante è tutta sua: non copre i comandi di nessuna schermata
 function relabel() {
   net.send({ t: 'lang', l: getLang() });      // il server manda i contenuti nella lingua nuova
+  if (last) keeping(last);
+}
+function keeping(s) {
   const written = [...app.querySelectorAll('input')].map(i => i.value);      // ridisegnando non si perde quello che si sta scrivendo
-  if (last) show(last);
+  show(s);
   app.querySelectorAll('input').forEach((i, k) => { i.value ||= written[k] || ''; });
 }
 const newLangButton = () => langButton(relabel).el;
@@ -114,7 +117,7 @@ const fx = createEffects({ later, speed: () => net.speed(), vibrate: api.vibrate
 const net = connect({
   role: 'phone',
   onStatus: ok => { status.textContent = T('Connessione persa, riprovo…'); status.classList.toggle('hidden', ok); },
-  onState: s => { window.partyState = s; show(s); },
+  onState: s => { window.partyState = s; last && s.lang !== last.lang ? keeping(s) : show(s); },
   onMessage: msg => {
     if (msg.t === 'static') { data = msg; if (last) show(last); }
     else if (msg.t === 'events') for (const e of msg.list) {

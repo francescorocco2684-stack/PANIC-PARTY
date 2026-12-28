@@ -156,6 +156,12 @@ larga si rimpicciolisce e va a capo, mai tagliata. Nel western la parola vera è
 FOGO!, FEU !, FEUER!) e le trappole le somigliano in ogni lingua; la strega dice la parola delle regole (STELLA!, STOP!,
 ESTÁTUA!, SOLEIL !, STOPP!). Il server manda sempre l'italiano: traduce la scena.
 
+Contenuti dei giochi: stessa voce nella stessa posizione in tutte le lingue, adattata dove serve; a ogni telefono e alla
+TV arriva solo la sua. Le risposte scritte valgono in qualsiasi lingua, ma una parola che nella lingua di chi scrive è
+un'altra parola del gioco è sbagliata. Bugiardo e L'impostore escono solo se i telefoni hanno tutti la stessa lingua (i
+compagni finti non contano), e restano in quella fino alla fine, anche in TV. Parola proibita, Chi sono? e Dillo con
+emozione avvisano soltanto. In Chi sono? i personaggi famosi quasi solo in Italia escono se giocano tutti in italiano.
+
 ## Avvio
 
 - Due icone sul Desktop: "Party Panic" (`avvia.bat`) e "Party Panic con 3 bot" (`avvia-con-bot.bat`). Aperto da lì il gioco non dipende da altri programmi: aperto dall'app Claude si era chiuso con un aggiornamento dell'app.
