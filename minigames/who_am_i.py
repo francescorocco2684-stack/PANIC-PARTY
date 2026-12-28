@@ -1,6 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
-from minigames.data.characters import CHARACTERS
+from minigames.data.characters import CHARACTERS, ONLY_IT
 from minigames.text import clean, close, matches, normalize
 from msg import Msg
 
@@ -31,7 +31,9 @@ class WhoAmI(Minigame):
     warn_lang = True
 
     def start(self, now):
-        self.cast = dict(zip(self.pids, self.rng.sample(CHARACTERS, len(self.pids))))
+        foreign = any(self.lang_of(p) != "it" for p in self.pids)
+        pool = [c for c in CHARACTERS if not (foreign and c[0] in ONLY_IT)]
+        self.cast = dict(zip(self.pids, self.rng.sample(pool, len(self.pids))))
         self.order = list(self.pids)
         self.rng.shuffle(self.order)
         self.rounds = next((r for limit, r in config.WHO_ROUNDS if len(self.pids) <= limit), config.WHO_ROUNDS[-1][1])
