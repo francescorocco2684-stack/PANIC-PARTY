@@ -4,7 +4,7 @@ import { icon } from '../icons.js';
 import { hills, lights, plantOf } from '../scenery.js';
 import { settingsPanel, summary } from '../settings.js';
 import { confirmSheet } from '../commands.js';
-import { tr, errorText } from '../i18n.js';
+import { tr, T, errorText } from '../i18n.js';
 
 export default function lobby(root, api) {
   let state, animal = null, color = null, editing = false, failed = null;
@@ -46,7 +46,7 @@ export default function lobby(root, api) {
     if (!color || usedC.has(color)) color = state.colors.find(c => !usedC.has(c));
     fill(face, avatar(animal, color, 128));
     fill(animals, ...state.animals.map(a => h('button', {
-      class: 'pick' + (a === animal ? ' on' : ''), disabled: usedA.has(a), 'aria-label': ANIMAL_NAMES[a],
+      class: 'pick' + (a === animal ? ' on' : ''), disabled: usedA.has(a), 'aria-label': T(ANIMAL_NAMES[a]),
       onclick: () => { animal = a; drawChoices(); },
     }, avatar(a, null, 50))));
     fill(colors, ...state.colors.map((c, i) => h('button', {

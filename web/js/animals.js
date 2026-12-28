@@ -1,5 +1,5 @@
 // Gli animaletti disegnati a mano su Canvas: testa rotonda con il colore del giocatore come sfondo.
-export const ANIMAL_NAMES = {
+export const ANIMAL_NAMES = {      // si mostrano con T(); le traduzioni sono in frasi.js
   gatto: 'Gatto', cane: 'Cane', coniglio: 'Coniglio', volpe: 'Volpe', panda: 'Panda',
   rana: 'Rana', pinguino: 'Pinguino', leone: 'Leone', koala: 'Koala', maiale: 'Maiale',
 };

@@ -189,7 +189,7 @@ export const SCENES = {
     c.fillStyle = '#3b1f0d'; c.beginPath(); c.roundRect(x - 118 * u, y - 190 * u, 236 * u, 380 * u, 26 * u); c.fill();
     c.save(); c.translate(x, y); c.scale(Math.max(.04, Math.abs(wide)), 1); c.fillStyle = wide > 0 ? '#c07a3c' : '#a5622c'; c.beginPath(); c.roundRect(-100 * u, -174 * u, 200 * u, 348 * u, 16 * u); c.fill(); c.strokeStyle = '#7a441c'; c.lineWidth = 7 * u; for (const yy of [-150, 14]) { c.beginPath(); c.roundRect(-76 * u, yy * u, 152 * u, 136 * u, 10 * u); c.stroke(); } disc(c, 80 * u * Math.sign(wide || 1), 4 * u, 11 * u, '#ffc93c'); c.restore();
     c.fillStyle = '#e7d3a3'; c.fillRect(x - 5 * u, y - 190 * u, 10 * u, 380 * u);
-    const p = pop(clamp((t - dur * .5) / .3)); if (p) { turned(c, x, y, 0, p * u, () => { if (e.back) c.scale(-1, 1); path(c, '#14082e', [-86, -30], [10, -30], [10, -68], [96, 0], [10, 68], [10, 30], [-86, 30]); path(c, e.back ? '#ff8a7d' : '#7be8a8', [-74, -19], [21, -19], [21, -44], [78, 0], [21, 44], [21, 19], [-74, 19]); }); label(c, e.back ? 'Torni indietro!' : 'Vai avanti!', x, H * .78, W, '#fff', .11); }
+    const p = pop(clamp((t - dur * .5) / .3)); if (p) { turned(c, x, y, 0, p * u, () => { if (e.back) c.scale(-1, 1); path(c, '#14082e', [-86, -30], [10, -30], [10, -68], [96, 0], [10, 68], [10, 30], [-86, 30]); path(c, e.back ? '#ff8a7d' : '#7be8a8', [-74, -19], [21, -19], [21, -44], [78, 0], [21, 44], [21, 19], [-74, 19]); }); label(c, e.back ? T('Torni indietro!') : T('Vai avanti!'), x, H * .78, W, '#fff', .11); }
   } },
   gate: gateScene(N('Strada chiusa!'), N('Fino al tuo prossimo turno'), '#7be8a8'),
   barred: gateScene(N('Non si passa!'), N('Prendi l\'altra strada'), '#ff8a7d'),

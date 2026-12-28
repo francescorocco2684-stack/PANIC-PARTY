@@ -705,4 +705,11 @@ export const FRASI = {
   'So chi sono!': ['I know who I am!', 'Já sei quem sou!', 'Je sais qui je suis !', 'Ich weiß, wer ich bin!'],
   'Controlla e riscrivi': ['Check and retype', 'Confira e reescreva', 'Vérifie et réécris', 'Prüfen und neu tippen'],
   'Colore {0}': ['Colour {0}', 'Cor {0}', 'Couleur {0}', 'Farbe {0}'],
+  'Torni indietro!': ['Back you go!', 'Você volta!', 'Tu recules !', 'Zurück mit dir!'],
+  'Vai avanti!': ['Forward you go!', 'Você avança!', 'Tu avances !', 'Vorwärts!'],
+  'Cane': ['Dog', 'Cachorro', 'Chien', 'Hund'],
+  'Coniglio': ['Rabbit', 'Coelho', 'Lapin', 'Hase'],
+  'Leone': ['Lion', 'Leão', 'Lion', 'Löwe'],
+  'Koala': ['Koala', 'Coala', 'Koala', 'Koala'],
+  'Maiale': ['Pig', 'Porco', 'Cochon', 'Schwein'],
 };

@@ -18,11 +18,11 @@ Anteprima approvata. Pulsante e lingua della TV restano nascosti fino alla tappa
 principale solo dopo la tappa 4.
 
 1. **Fatta**: pulsante A/文, lingua di ogni telefono e della TV, nome, sala d'attesa e impostazioni.
-2. **A metà**: tutte le altre scritte. Fatte: preparazione, premi, classifiche, fine partita, comandi (la frase
-   italiana è la chiave, in `web/js/frasi.js`). Mancano: tabellone e turni, dentro i minigiochi e i duelli, e le frasi
-   del server (regole, punteggi, eventi, errori). Servono anche gli ordinali per lingua (in francese
-   «1re place», non «1e»), non solo i plurali.
-3. Scene in pixel.
+2. **Fatta**: tutte le altre scritte, comprese le frasi del server (arrivano come modello e valori, `msg.py`).
+   La frase italiana è la chiave, in `web/js/frasi.js`. Cambiando lingua a metà gioco restano testo scritto e disegno.
+3. Scene in pixel: le scritte in `western.js`, `fencing.js`, `pixelgames.js`, `newgames.js`, `dragon.js` e le parole che
+   finiscono dentro (scherma, western, esempio dell'impostore). Il carattere in pixel ha solo A-Z: servono gli accenti.
+   `node tools/scritte_fisse.mjs` elenca quello che resta fisso.
 4. Contenuti dei giochi e risposte accettate.
 5. Casi difficili (Bugiardo e L'impostore solo se i telefoni hanno la stessa lingua; per Parola proibita, Chi sono? e Dillo con
    emozione basta un avviso) e controllo pagina per pagina.
