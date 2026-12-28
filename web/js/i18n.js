@@ -21,7 +21,7 @@ export const TEXTS = {
   removeAsk: ['Togliere {0}?', 'Remove {0}?', 'Tirar {0}?', 'Retirer {0} ?', '{0} entfernen?'],
   removeDetail: ['Può rientrare inquadrando di nuovo il codice.', 'They can rejoin by scanning the code again.', 'Dá para voltar escaneando o código de novo.', 'On peut revenir en scannant à nouveau le code.', 'Zum Zurückkommen einfach den Code nochmal scannen.'],
   removeYes: ['Sì, togli', 'Yes, remove', 'Sim, tirar', 'Oui, retirer', 'Ja, entfernen'],
-  waitHost: ['In attesa che l’host avvii la partita…', 'Waiting for the host to start…', 'Esperando o anfitrião começar…', 'En attente que l’hôte lance la partie…', 'Warte, bis der Host das Spiel startet …'],
+  waitHost: ["In attesa che l'host avvii la partita…", 'Waiting for the host to start…', 'Esperando o anfitrião começar…', 'En attente que l’hôte lance la partie…', 'Warte, bis der Host das Spiel startet …'],
   start: ['Inizia la partita', 'Start the game', 'Começar a partida', 'Lancer la partie', 'Spiel starten'],
   go: ['Inizia!', 'Start!', 'Começar!', 'C’est parti !', 'Los geht’s!'],
   whoPlays: ['Chi gioca?', 'Who’s playing?', 'Quem vai jogar?', 'Qui joue ?', 'Wer spielt mit?'],
@@ -110,10 +110,10 @@ export const TEXTS = {
   'mg.tower': ['La torre', 'The tower', 'A torre', 'La tour', 'Der Turm'],
   'mg.lonely': ['Il numero solitario', 'The lonely number', 'O número solitário', 'Le nombre solitaire', 'Die einsame Zahl'],
   'mg.photo': ['La foto di gruppo', 'The group photo', 'A foto da turma', 'La photo de groupe', 'Das Gruppenfoto'],
-  'mg.orchestra': ['L’orchestra', 'The orchestra', 'A orquestra', 'L’orchestre', 'Das Orchester'],
-  'mg.impostor': ['L’impostore', 'The impostor', 'O impostor', 'L’imposteur', 'Der Hochstapler'],
+  'mg.orchestra': ["L'orchestra", 'The orchestra', 'A orquestra', 'L’orchestre', 'Das Orchester'],
+  'mg.impostor': ["L'impostore", 'The impostor', 'O impostor', 'L’imposteur', 'Der Hochstapler'],
   'mg.statues': ['Un, due, tre, stella!', 'Red light, green light', 'Estátua!', 'Un, deux, trois, soleil !', 'Ochs am Berg'],
-  'mg.intruder': ['Trova l’intruso', 'Odd one out', 'Ache o intruso', 'Trouve l’intrus', 'Finde den Eindringling'],
+  'mg.intruder': ["Trova l'intruso", 'Odd one out', 'Ache o intruso', 'Trouve l’intrus', 'Finde den Eindringling'],
   'mg.mime': ['Il mimo', 'Charades', 'Mímica', 'Le mime', 'Pantomime'],
   'mg.emotion': ['Dillo con emozione', 'Say it with feeling', 'Diga com emoção', 'Dis-le avec émotion', 'Sag es mit Gefühl'],
   'mg.forbidden': ['Parola proibita', 'Forbidden words', 'Palavra proibida', 'Mot interdit', 'Verbotene Wörter'],
@@ -157,7 +157,7 @@ export const TEXTS = {
   'label.castle': ['Porta girevole', 'Revolving door', 'Porta giratória', 'Porte tournante', 'Drehtür'],
   'special.castle': ['Ti sbatte avanti o indietro di {0}-{1} caselle.', 'It flings you {0}-{1} spaces forward or back.', 'Ela te joga {0}-{1} casas para a frente ou para trás.', 'Elle te projette de {0} à {1} cases en avant ou en arrière.', 'Sie schleudert dich {0}-{1} Felder vor oder zurück.'],
   'label.gate': ['Cancello', 'Gate', 'Portão', 'Grille', 'Gittertor'],
-  'special.gate': ['Scegli una strada a un bivio e la chiudi: fino al tuo prossimo turno gli altri devono passare dall’altra.', 'Close one path at a fork: until your next turn everyone else must take the other one.', 'Feche um caminho numa bifurcação: até o seu próximo turno os outros têm que ir pelo outro.', 'Ferme un chemin à un embranchement : jusqu’à ton prochain tour, les autres prennent l’autre.', 'Sperre einen Weg an einer Gabelung: Bis zu deinem nächsten Zug müssen alle den anderen nehmen.'],
+  'special.gate': ["Scegli una strada a un bivio e la chiudi: fino al tuo prossimo turno gli altri devono passare dall'altra.", 'Close one path at a fork: until your next turn everyone else must take the other one.', 'Feche um caminho numa bifurcação: até o seu próximo turno os outros têm que ir pelo outro.', 'Ferme un chemin à un embranchement : jusqu’à ton prochain tour, les autres prennent l’autre.', 'Sperre einen Weg an einer Gabelung: Bis zu deinem nächsten Zug müssen alle den anderen nehmen.'],
   'label.glacier': ['Lastra scivolosa', 'Slippery ice', 'Placa escorregadia', 'Plaque glissante', 'Glatteisplatte'],
   'special.glacier': ['Scivoli finché non sbatti contro un giocatore, un bivio, il forziere o una trappola.', 'You slide until you hit a player, a fork, the chest or a trap.', 'Você escorrega até bater num jogador, numa bifurcação, no baú ou numa armadilha.', 'Tu glisses jusqu’à heurter un joueur, un embranchement, le coffre ou un piège.', 'Du rutschst, bis du auf einen Spieler, eine Gabelung, die Truhe oder eine Falle triffst.'],
   'label.volcano': ['Cratere', 'Crater', 'Cratera', 'Cratère', 'Krater'],
@@ -166,11 +166,18 @@ export const TEXTS = {
   'special.space': ['Ti risucchia sulla casella di un altro giocatore.', 'It sucks you onto another player’s space.', 'Ele te suga para a casa de outro jogador.', 'Il t’aspire sur la case d’un autre joueur.', 'Es saugt dich auf das Feld eines anderen Spielers.'],
 };
 
+// Pulsante e scelta della TV restano nascosti finché non è tradotto tutto il gioco (tappa 4).
+// Per provarli prima: localStorage 'party-lingue-prova' = '1'.
+const READY = false;
+export function languagesOn() {
+  if (READY) return true;
+  try { return localStorage.getItem('party-lingue-prova') === '1'; } catch { return false; }
+}
 const known = l => LANGS.includes(l) ? l : null;
 let lang = 'it';
 export const getLang = () => lang;
 export function setLang(value) {
-  if (!known(value)) return;
+  if (!known(value) || !languagesOn()) return;
   lang = value;
   document.documentElement.lang = value === 'pt' ? 'pt-BR' : value;
 }

@@ -42,3 +42,21 @@ def test_every_key_used_and_every_catalog_name_is_there(i18n):
     assert used - set(texts) == set()
     assert settings.apply(settings.defaults(), {"tvLang": "de"})["tvLang"] == "de"
     assert settings.apply(settings.defaults(), {"tvLang": "xx"})["tvLang"] == "it"
+
+
+def test_italian_is_what_the_server_already_says(i18n):
+    """In italiano il gioco resta quello di prima: la colonna italiana ripete le frasi del server."""
+    italian = lambda key, *args: re.sub(r"\{(\d)\}", lambda m: str(args[int(m[1])]), i18n[1][key][0])
+    catalog = settings.catalog()
+    for prefix, rows in (("mg", catalog["minigames"]), ("item", catalog["items"]), ("map", catalog["maps"]), ("theme", catalog["themes"])):
+        for row in rows:
+            assert italian(f"{prefix}.{row['id']}") == row["name"]
+    for theme in catalog["themes"]:
+        for key, part in [(theme["id"], theme)] + ([(theme["extra"]["square"], theme["extra"])] if "extra" in theme else []):
+            assert italian(f"label.{key}") == part["label"]
+            assert italian(f"special.{key}", *part.get("args", [])) == part["special"]
+    for key, number, sentence in (settings.blocked(settings.defaults(), 1), settings.blocked(settings.apply(settings.defaults(), {"minigames": []}), 2)):
+        assert italian(key, number) == sentence
+    room = (WEB.parents[1] / "server" / "room.py").read_text(encoding="utf-8")
+    for sentence, key in re.findall(r'"m": "([^"]+)", "k": "(\w+)"', room):
+        assert italian(key) == sentence

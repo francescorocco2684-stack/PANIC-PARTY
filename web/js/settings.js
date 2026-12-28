@@ -2,7 +2,7 @@
 import { h, fill, keyed, set } from './dom.js';
 import { icon } from './icons.js';
 import { volumeSliders } from './commands.js';
-import { LANGS, LANG_NAMES, tr, trn } from './i18n.js';
+import { LANGS, LANG_NAMES, languagesOn, tr, trn } from './i18n.js';
 import { SQUARES, thumbnail, themed } from './board.js';
 
 const needs = (m, players) => m.min > Math.max(players, 2);      // troppo pochi, adesso, per questo gioco
@@ -64,7 +64,7 @@ export function settingsPanel(send, onClose) {
         group(tr('mode'),
           chip(!solo, tr('board'), () => solo && patch({ mode: 'rounds', target: last.rounds }), { 'data-kind': 'board' }),
           chip(solo, tr('solo'), () => patch({ mode: 'solo', target: last.solo }), { 'data-kind': 'solo' })),
-        group(tr('tvLang'), LANGS.map(l => chip((s.tvLang || 'it') === l, LANG_NAMES[l], () => patch({ tvLang: l }), { 'data-tv-lang': l, lang: l }))),
+        languagesOn() && group(tr('tvLang'), LANGS.map(l => chip((s.tvLang || 'it') === l, LANG_NAMES[l], () => patch({ tvLang: l }), { 'data-tv-lang': l, lang: l }))),
         ...(solo ? [group(tr('howMany'), [...c.solo, 0].map(v => chip(s.target === v, v || tr('eachN', c.minigames.filter(m => s.minigames.includes(m.id) && !(s.noMotion && m.motion) && m.min <= n).length), () => patch({ mode: 'solo', target: v }), { 'data-mode': 'solo', 'data-target': v })))] : board()),
         group(tr('minigames'),
           chip(s.noMotion, (s.noMotion ? '✔ ' : '') + tr('noMotion'), () => patch({ noMotion: !s.noMotion })),

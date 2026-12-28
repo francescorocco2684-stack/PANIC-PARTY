@@ -14,14 +14,16 @@ pronto, schermi sempre accesi, registro dei tiri di dado, modalità "Solo minigi
 
 ## In corso: le lingue (sul ramo, non ancora nella versione principale)
 
-Anteprima approvata. Italiano, inglese, portoghese del Brasile, francese, tedesco. Il pulsante andrà nella versione
+Anteprima approvata. Pulsante e lingua della TV restano nascosti fino alla tappa 4 finita (`READY` in `web/js/i18n.js`). Italiano, inglese, portoghese del Brasile, francese, tedesco. Il pulsante andrà nella versione
 principale solo dopo la tappa 4.
 
 1. **Fatta**: pulsante A/文, lingua di ogni telefono e della TV, nome, sala d'attesa e impostazioni.
-2. Tutte le altre scritte, comprese quelle che manda il server.
+2. Tutte le altre scritte, comprese quelle che manda il server. Servono anche gli ordinali per lingua (in francese
+   «1re place», non «1e»), non solo i plurali.
 3. Scene in pixel.
 4. Contenuti dei giochi e risposte accettate.
-5. Casi difficili (Bugiardo e L'impostore solo se i telefoni hanno la stessa lingua) e controllo pagina per pagina.
+5. Casi difficili (Bugiardo e L'impostore solo se i telefoni hanno la stessa lingua; per Parola proibita, Chi sono? e Dillo con
+   emozione basta un avviso) e controllo pagina per pagina.
 
 Da provare su telefoni veri: tastiere tedesca e francese. Traduzioni non rilette da madrelingua.
 

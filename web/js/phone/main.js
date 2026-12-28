@@ -8,14 +8,14 @@ import { createFrost } from './frost.js';
 import { createEffects } from './fx.js';
 import { commandPanel } from '../commands.js';
 import { prelobby, play, results, table, end } from './flow.js';
-import { initPhoneLang, tr } from '../i18n.js';
+import { initPhoneLang, languagesOn, tr } from '../i18n.js';
 import { langButton } from './lang.js';
 
 initPhoneLang();
 const app = document.getElementById('app');
 // la riga del pulsante è tutta sua: non copre i comandi di nessuna schermata
 const lang = langButton(() => last && show(last));
-document.body.insertBefore(lang.el, app);
+if (languagesOn()) { document.body.classList.add('langs'); document.body.insertBefore(lang.el, app); }
 const status = h('div', { class: 'status hidden' }, 'Connessione persa, riprovo…');
 document.body.append(status);
 
