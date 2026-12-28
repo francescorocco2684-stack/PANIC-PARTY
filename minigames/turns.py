@@ -4,7 +4,7 @@
 """
 import config
 from minigames.base import Minigame, TapLimiter, group_by, ms
-from minigames.text import clean, close, matches
+from minigames.text import clean, judge
 from msg import Msg
 
 
@@ -101,6 +101,7 @@ class Guessing(Turns):
     play_stage = ""         # la fase in cui si può rispondere
     reveal_time = 5.0
     word = ""
+    pool = ()               # tutte le parole del gioco, per i falsi amici
 
     def start(self, now):
         self.limiter = TapLimiter(rate=2, burst=4)
@@ -127,13 +128,14 @@ class Guessing(Turns):
             return
         self.acted.add(pid)
         self.near.discard(pid)
-        if matches(text, self.word):
+        verdict = judge(text, self.word, self.lang_of(pid), self.pool)
+        if verdict == "si":
             points = config.GUESS_POINTS
             self.give(pid, points[min(len(self.guessed), len(points) - 1)])
             self.guessed.append(pid)
             self.acted.add(self.actor)          # farsi capire vuol dire aver giocato
             self.tick(now)
-        elif close(text, self.word):
+        elif verdict == "quasi":
             self.near.add(pid)
         else:
             self.wrong[pid] = self.wrong.get(pid, 0) + 1

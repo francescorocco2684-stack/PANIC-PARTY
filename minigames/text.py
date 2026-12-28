@@ -1,7 +1,13 @@
 """Confronto tollerante fra risposte scritte a mano: accenti, articoli, refusi."""
 import unicodedata
 
-ARTICLES = ("il", "lo", "la", "i", "gli", "le", "un", "uno", "una")
+import config
+from msg import Tr, lang_index
+
+ARTICLES = {"it": ("il", "lo", "la", "i", "gli", "le", "un", "uno", "una"),
+            "en": ("a", "an", "the"), "pt": ("o", "a", "os", "as", "um", "uma", "uns", "umas"),
+            "fr": ("le", "la", "les", "l", "un", "une", "des", "du"),
+            "de": ("der", "die", "das", "den", "dem", "ein", "eine", "einen", "einem", "einer")}
 
 
 def clean(raw, limit):
@@ -12,12 +18,13 @@ def clean(raw, limit):
     return " ".join(text.split())[:limit].strip()
 
 
-def normalize(text):
-    text = unicodedata.normalize("NFD", text.casefold().replace("’", "'"))
+def normalize(text, lang="it"):
+    text = unicodedata.normalize("NFD", text.casefold().replace("’", "'").replace("œ", "oe"))
     text = "".join(c for c in text if not unicodedata.combining(c))
-    text = text.replace("l'", "il ").replace("un'", "un ")
+    if lang == "it":
+        text = text.replace("l'", "il ").replace("un'", "un ")
     words = "".join(c if c.isalnum() else " " for c in text).split()
-    if len(words) > 1 and words[0] in ARTICLES:
+    if len(words) > 1 and words[0] in ARTICLES[lang]:
         words = words[1:]
     return "".join(words)
 
@@ -40,8 +47,8 @@ def tolerance(word):
     return 0 if len(word) < 5 else 1 if len(word) < 9 else 2
 
 
-def matches(guess, answer):
-    g, a = normalize(guess), normalize(answer)
+def matches(guess, answer, lang="it"):
+    g, a = normalize(guess, lang), normalize(answer, lang)
     if not g:
         return False
     if g == a:
@@ -51,6 +58,23 @@ def matches(guess, answer):
     return distance(g, a) <= tolerance(a)
 
 
-def close(guess, answer):
-    g, a = normalize(guess), normalize(answer)
-    return bool(g) and not matches(guess, answer) and distance(g, a) <= tolerance(a) + 1
+def close(guess, answer, lang="it"):
+    g, a = normalize(guess, lang), normalize(answer, lang)
+    return bool(g) and not matches(guess, answer, lang) and distance(g, a) <= tolerance(a) + 1
+
+
+def judge(text, answer, lang, pool):
+    """'si', 'quasi' o 'no' per la parola `answer` (una `Tr`) scritta da chi gioca in `lang`.
+
+    Vale in qualsiasi lingua, ma se nella lingua di chi scrive è un'altra parola del gioco (`pool`)
+    è sbagliata: i falsi amici non passano.
+    """
+    i = lang_index(lang)
+    versions = answer.values if isinstance(answer, Tr) else (answer,)
+    mine = versions[i] if i < len(versions) else answer
+    if matches(text, mine, lang):
+        return "si"
+    others = {normalize(w.values[i] if isinstance(w, Tr) else w, lang) for w in pool}
+    if normalize(text, lang) not in others and any(matches(text, v, l) for v, l in zip(versions, config.LANGS)):
+        return "si"
+    return "quasi" if close(text, mine, lang) else "no"

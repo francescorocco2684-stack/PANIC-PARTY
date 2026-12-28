@@ -884,4 +884,5 @@ export const FRASI = {
   'GUARDATE IL TELEFONO!': ['LOOK AT YOUR PHONES!', 'OLHEM O CELULAR!', 'REGARDEZ VOS TÉLÉPHONES !', 'SCHAUT AUFS HANDY!'],
   'VINCONO INSIEME!': ['THEY WIN TOGETHER!', 'VENCEM JUNTOS!', 'VICTOIRE ENSEMBLE !', 'GEMEINSAM GEWONNEN!'],
   'VINCE {0} E {1}!': ['{0} AND {1} WIN!', '{0} E {1} VENCEM!', '{0} ET {1} GAGNENT !', '{0} UND {1} GEWINNEN!'],
+  'Attenzione: non avete tutti la stessa lingua.': ['Heads up: you don’t all use the same language.', 'Atenção: vocês não estão todos no mesmo idioma.', 'Attention : vous n’avez pas tous la même langue.', 'Achtung: Ihr habt nicht alle dieselbe Sprache.'],
 };

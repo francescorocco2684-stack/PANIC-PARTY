@@ -1,6 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
-from minigames.data.quiz_it import QUESTIONS
+from minigames.data.quiz import QUESTIONS
 from msg import Msg
 
 

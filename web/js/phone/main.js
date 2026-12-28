@@ -8,13 +8,14 @@ import { createFrost } from './frost.js';
 import { createEffects } from './fx.js';
 import { commandPanel } from '../commands.js';
 import { prelobby, play, results, table, end } from './flow.js';
-import { initPhoneLang, languagesOn, errorText, say, T } from '../i18n.js';
+import { initPhoneLang, languagesOn, errorText, say, T, getLang } from '../i18n.js';
 import { langButton } from './lang.js';
 
 initPhoneLang();
 const app = document.getElementById('app');
 // la riga del pulsante è tutta sua: non copre i comandi di nessuna schermata
 function relabel() {
+  net.send({ t: 'lang', l: getLang() });      // il server manda i contenuti nella lingua nuova
   const written = [...app.querySelectorAll('input')].map(i => i.value);      // ridisegnando non si perde quello che si sta scrivendo
   if (last) show(last);
   app.querySelectorAll('input').forEach((i, k) => { i.value ||= written[k] || ''; });

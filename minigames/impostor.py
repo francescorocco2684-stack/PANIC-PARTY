@@ -1,8 +1,8 @@
 import config
 from minigames.base import Minigame, group_by, ms
-from minigames.data.impostor_it import PAIRS
+from minigames.data.impostor import PAIRS
 from minigames.text import clean, normalize
-from msg import Msg
+from msg import Msg, pick
 
 
 class Impostor(Minigame):
@@ -14,6 +14,7 @@ class Impostor(Minigame):
              "Poi votate chi ha la parola diversa: 2 punti a chi lo trova.",
              "Se l'impostore non viene preso, prende 3 punti.")
     min_players = 3
+    one_lang = True
     used = set()
 
     def start(self, now):
@@ -21,9 +22,10 @@ class Impostor(Minigame):
         if not fresh:
             Impostor.used.clear()
             fresh = list(range(len(PAIRS)))
-        pick = self.rng.choice(fresh)
-        Impostor.used.add(pick)
-        self.words = list(PAIRS[pick])
+        chosen = self.rng.choice(fresh)
+        Impostor.used.add(chosen)
+        self.lang = self.lang_of(self.pids[0])        # la lingua di partenza, fino alla fine
+        self.words = pick(PAIRS[chosen], self.lang)
         self.rng.shuffle(self.words)
         self.odd = self.rng.choice(self.pids)
         self.points = {p: 0 for p in self.pids}
@@ -41,9 +43,9 @@ class Impostor(Minigame):
         action = data.get("a")
         if action == "clue" and self.stage == "write" and pid not in self.clues:
             text = clean(data.get("text"), config.IMPOSTOR_CLUE).replace("’", "'")
-            if not normalize(text):
+            if not normalize(text, self.lang):
                 return
-            if normalize(self._word(pid)) in normalize(text):
+            if normalize(self._word(pid), self.lang) in normalize(text, self.lang):
                 self.rejected[pid] = self.rejected.get(pid, 0) + 1
                 return
             self.clues[pid] = text

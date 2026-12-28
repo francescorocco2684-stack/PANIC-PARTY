@@ -1,5 +1,5 @@
 import config
-from minigames.data.emotions_it import FAMILIES, PHRASES
+from minigames.data.emotions import FAMILIES, PHRASES
 from minigames.turns import Turns
 
 
@@ -11,6 +11,7 @@ class Emotion(Turns):
              "Solo chi recita vede l'emozione segreta: la si capisce da voce e faccia.",
              "Gli altri scelgono fra sei emozioni: una sola scelta, non si cambia.",
              "Più persone ti capiscono, più punti prendi.")
+    warn_lang = True
     turn_max = config.EMOTION_TIME + config.EMOTION_REVEAL
 
     def start(self, now):

@@ -9,6 +9,7 @@ import secrets
 import unicodedata
 
 import config
+from msg import pick
 from game.players import ANIMALS, COLORS
 from server import settings as match_settings
 from server.match import Match
@@ -22,6 +23,7 @@ class Conn:
         self.local = local          # collegata dal PC stesso
         self.role = None            # "tv" | "phone"
         self.pid = None
+        self.lang = "it"
         self.outbox = []
         self.last_view = None
         self.tokens = float(config.MSG_BURST)
@@ -40,6 +42,7 @@ class Player:
         self.animal = animal
         self.color = color
         self.conns = 0
+        self.lang = "it"            # la lingua del suo telefono
         self.bot = False            # compagno finto: nei giochi a turni non lo si aspetta a lungo
 
     @property
@@ -81,6 +84,7 @@ class Room:
     def _attach(self, conn, player):
         conn.pid = player.id
         player.conns += 1
+        player.lang = conn.lang
         conn.send({"t": "welcome", "pid": player.id, "token": player.token})
         if player.conns == 1 and self.match:
             self.match.set_connected(player.id, True)
@@ -129,6 +133,8 @@ class Room:
             self._hello(conn, msg)
         elif conn.role is None:
             return
+        elif kind == "lang" and conn.role == "phone":
+            self._set_lang(conn, msg.get("l"))
         elif kind == "join" and conn.role == "phone":
             self._join(conn, msg)
         elif kind == "settings":
@@ -140,11 +146,19 @@ class Room:
         elif kind in ("act", "ready", "mg", "bet") and self.match and conn.pid in self.players:
             self.match.receive(conn, msg)
 
+    def _set_lang(self, conn, lang):
+        if lang in config.LANGS:
+            conn.lang = lang
+            if conn.pid in self.players:
+                self.players[conn.pid].lang = lang
+
     def _hello(self, conn, msg):
         role = msg.get("role")
         if role not in ("tv", "phone") or conn.role is not None:
             return
         conn.role = role
+        if role == "phone":
+            self._set_lang(conn, msg.get("lang"))
         token = msg.get("token")
         if role == "phone" and isinstance(token, str):
             for p in self.players.values():
@@ -268,7 +282,8 @@ class Room:
                         animals=ANIMALS, colors=COLORS,
                         startBlock=match_settings.blocked(self.settings, len(self.players)))
         view["tvLang"] = self.settings["tvLang"]
-        return view
+        view["lang"] = self.settings["tvLang"] if conn.role == "tv" else conn.lang
+        return pick(view, view["lang"])      # a ogni schermo arriva solo la sua lingua
 
 
 def _is_num(value):

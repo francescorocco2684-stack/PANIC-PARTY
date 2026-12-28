@@ -1,8 +1,8 @@
 import config
 from minigames.base import Minigame, group_by, ms
-from minigames.data.liar_it import QUESTIONS
+from minigames.data.liar import QUESTIONS
 from minigames.text import clean, matches, normalize
-from msg import Msg
+from msg import Msg, pick
 
 
 class Liar(Minigame):
@@ -14,6 +14,7 @@ class Liar(Minigame):
              "Poi si vota quella vera.",
              "Punti se indovini e se qualcuno casca nella tua bugia.")
     min_players = 3
+    one_lang = True
 
     used = set()
 
@@ -24,7 +25,8 @@ class Liar(Minigame):
             fresh = list(range(len(QUESTIONS)))
         picks = self.rng.sample(fresh, config.LIAR_ROUNDS)
         Liar.used.update(picks)
-        self.questions = [QUESTIONS[i] for i in picks]
+        self.lang = self.lang_of(self.pids[0])        # la lingua di partenza, fino alla fine
+        self.questions = pick([QUESTIONS[i] for i in picks], self.lang)
         self.points = {p: 0 for p in self.pids}
         self.index = -1
         self._next(now)
@@ -43,9 +45,9 @@ class Liar(Minigame):
         truth = self.questions[self.index][1]
         if action == "lie" and self.stage == "write" and pid not in self.lies:
             text = clean(data.get("text"), 40)
-            if not normalize(text):
+            if not normalize(text, self.lang):
                 return
-            if matches(text, truth):
+            if matches(text, truth, self.lang):
                 self.rejected[pid] = self.rejected.get(pid, 0) + 1
                 return
             self.acted.add(pid)
@@ -64,7 +66,7 @@ class Liar(Minigame):
     def _open_vote(self, now):
         merged = {}
         for pid, text in self.lies.items():
-            entry = merged.setdefault(normalize(text), {"text": text, "by": [], "true": False})
+            entry = merged.setdefault(normalize(text, self.lang), {"text": text, "by": [], "true": False})
             entry["by"].append(pid)
         truth = self.questions[self.index][1]
         self.options = [*merged.values(), {"text": truth, "by": [], "true": True}]

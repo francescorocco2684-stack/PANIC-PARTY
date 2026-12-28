@@ -44,17 +44,27 @@ class Bag:
         self.turn = 0
         self.left = []
 
-    def draw(self, players):
-        if self.order:
-            self.turn += 1
-            return self.registry[self.order[(self.turn - 1) % len(self.order)]]
-        if not any(c.min_players <= players for c in self.registry.values()):
+    def fits(self, i, players, mixed):
+        """Se si può fare: abbastanza persone e, per certi giochi, tutte nella stessa lingua."""
+        c = REGISTRY[i]
+        return c.min_players <= players and not (mixed and c.one_lang)
+
+    def widen(self, players, mixed):
+        if not any(self.fits(i, players, mixed) for i in self.registry):
             self.registry = dict(REGISTRY)    # sono rimasti troppo pochi per quelli scelti
-        eligible = [i for i in self.left
-                    if i in self.registry and self.registry[i].min_players <= players]
+
+    def draw(self, players, mixed=False):
+        if self.order:
+            for _ in self.order:
+                self.turn += 1
+                choice = self.order[(self.turn - 1) % len(self.order)]
+                if not (mixed and REGISTRY[choice].one_lang):
+                    return self.registry[choice]
+        self.widen(players, mixed)
+        eligible = [i for i in self.left if i in self.registry and self.fits(i, players, mixed)]
         if not eligible:
-            self.left = [i for i, c in self.registry.items() if c.min_players <= players]
-            eligible = self.left
+            eligible = [i for i in self.registry if self.fits(i, players, mixed)]
+            self.left = eligible + [i for i in self.left if i not in eligible]
         choice = self.rng.choice(eligible)
         self.left.remove(choice)
         return self.registry[choice]

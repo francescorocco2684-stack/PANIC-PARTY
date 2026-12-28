@@ -40,6 +40,9 @@ class Minigame:
     rules = ()            # righe mostrate in TV
     min_players = 2
     motion = False        # si inclina o si scuote il telefono
+    one_lang = False      # si gioca solo se tutti i telefoni hanno la stessa lingua
+    warn_lang = False     # con lingue diverse si avvisa soltanto
+    lang_of = staticmethod(lambda pid: "it")       # la lingua di chi gioca: la mette la partita
     bots = frozenset()      # giocatori finti (tools/compagni.py)
     hard_limit = config.MINIGAME_HARD_LIMIT     # secondi: i giochi a turni se ne danno uno più lungo
 

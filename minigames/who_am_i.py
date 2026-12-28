@@ -1,22 +1,22 @@
 import config
 from minigames.base import Minigame, group_by, ms
-from minigames.data.characters_it import CHARACTERS
+from minigames.data.characters import CHARACTERS
 from minigames.text import clean, close, matches, normalize
 from msg import Msg
 
-EVERY_NAME = {normalize(n) for c in CHARACTERS for n in c}
+EVERY_NAME = tuple({n for c in CHARACTERS for n in c})
 
 
-def judge(text, names):
+def judge(text, names, lang="it"):
     """'si', 'quasi' (si riscrive senza perdere il tentativo) oppure 'no'."""
-    mine = {normalize(n) for n in names}
-    if normalize(text) in mine:
+    said = normalize(text, lang)
+    if said in {normalize(n, lang) for n in names}:
         return "si"
-    if normalize(text) in EVERY_NAME:           # un altro personaggio, scritto giusto: è sbagliato
+    if said in {normalize(n, lang) for n in EVERY_NAME}:    # un altro personaggio, scritto giusto: è sbagliato
         return "no"
-    if any(matches(text, n) for n in names):
+    if any(matches(text, n, lang) for n in names):
         return "si"
-    return "quasi" if any(close(text, n) for n in names) else "no"
+    return "quasi" if any(close(text, n, lang) for n in names) else "no"
 
 
 class WhoAmI(Minigame):
@@ -28,6 +28,7 @@ class WhoAmI(Minigame):
              "Quando hai capito premi «So chi sono!»: hai un solo tentativo.",
              "Vince chi indovina in meno giri. Chi sbaglia finisce in fondo.")
     min_players = 3
+    warn_lang = True
 
     def start(self, now):
         self.cast = dict(zip(self.pids, self.rng.sample(CHARACTERS, len(self.pids))))
@@ -69,7 +70,7 @@ class WhoAmI(Minigame):
             if not text:
                 return
             self.acted.add(pid)
-            verdict = judge(text, self.cast[pid])
+            verdict = judge(text, self.cast[pid], self.lang_of(pid))
             if verdict == "quasi":
                 self.near = True
                 return

@@ -1,8 +1,8 @@
 import config
 from minigames.base import Minigame, TapLimiter, group_by, ms
-from minigames.data.words_it import WORDS
-from minigames.text import clean, close, matches
-from msg import Msg
+from minigames.data.words import WORDS
+from minigames.text import clean, judge
+from msg import ByLang, Msg
 
 COLORS = 8
 WIDTHS = 3
@@ -93,13 +93,14 @@ class DrawGuess(Minigame):
             if not text or not self.limiter.allow(pid, now):
                 return
             self.acted.add(pid)
-            if matches(text, self.word):
+            verdict = judge(text, self.word, self.lang_of(pid), WORDS)
+            if verdict == "si":
                 left = max(0.0, self.until - now) / self.draw_time
                 self.guessed[pid] = 50 + round(50 * min(1.0, left))
                 self.points[pid] += self.guessed[pid]
                 self.near.pop(pid, None)
                 self._say(pid, None)
-            elif close(text, self.word):
+            elif verdict == "quasi":
                 self.near[pid] = text               # non va in TV: aiuterebbe gli altri
             else:
                 self.near.pop(pid, None)
@@ -176,7 +177,9 @@ class DrawGuess(Minigame):
         state["feed"] = self.feed
         state["points"] = self.points
         state["pids"] = self.pids
-        state["shape"] = [len(w) for w in self.word.split()] if self.word else []
+        # i trattini delle lettere nella lingua di chi guarda
+        versions = getattr(self.word, "values", (self.word,) * len(config.LANGS))
+        state["shape"] = ByLang([[len(w) for w in v.split()] for v in versions]) if self.word else []
         state["drawerPoints"] = self.drawer_points if self.stage == "reveal" else None
         return state
 

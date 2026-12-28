@@ -70,11 +70,22 @@ class SoloMatch(Match):
                 else:
                     self._enter_prelobby()
 
+    def _enter_prelobby(self):
+        if self.each and not self.bag.order:            # quanti ne restano, con le persone e le lingue di adesso
+            players, mixed = len(self.game.players), self.mixed()
+            if self.game.played:
+                self.game.count = self.game.played + len(self._left())
+            else:
+                self.bag.widen(players, mixed)
+                self.game.count = sum(self.bag.fits(i, players, mixed) for i in self.bag.registry)
+        super()._enter_prelobby()
+
     def _left(self):
         """Con «Uno per tipo»: quelli non ancora usciti che si possono ancora fare."""
         if self.bag.order:                  # ordine fisso delle prove
             return self.bag.order
-        return [i for i in self.bag.left if self.bag.registry[i].min_players <= len(self.game.players)]
+        players, mixed = len(self.game.players), self.mixed()
+        return [i for i in self.bag.left if i in self.bag.registry and self.bag.fits(i, players, mixed)]
 
     def skip(self):
         """"Vai avanti" dell'host."""

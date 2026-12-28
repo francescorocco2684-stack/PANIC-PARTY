@@ -184,6 +184,10 @@ export function languagesOn() {
   try { return localStorage.getItem('party-lingue-prova') === '1'; } catch { return false; }
 }
 const known = l => LANGS.includes(l) ? l : null;
+// la lingua dei contenuti arrivati dal server: quando cambia, le schermate si rifanno (keyed, in dom.js)
+let content = 'it';
+export const getContentLang = () => content;
+export const setContentLang = value => { content = value || 'it'; };
 let lang = 'it';
 export const getLang = () => lang;
 export function setLang(value) {

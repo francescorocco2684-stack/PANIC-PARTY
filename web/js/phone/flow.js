@@ -19,6 +19,7 @@ export function prelobby(root, api) {
       changed([s.mg, s.ready, s.players, s.countdown > 0], () => {
         const me = s.players.find(p => p.id === s.you);
         fill(el, header(s, api.data(), api) || '', h('h1', null, trn('mg.' + s.mg.id, s.mg.name)), h('div', { class: 'card' }, h('p', null, say(s.mg.summary))),
+          s.mg.mixed ? h('p', { class: 'muted' }, T('Attenzione: non avete tutti la stessa lingua.')) : null,
           h('div', { class: 'grow' }, !me ? h('p', null, T('Stai guardando.')) : h('button', {
             class: 'big goready ' + (ready ? 'good' : 'accent'), disabled: ready,
             onclick: () => api.send({ t: 'ready' }),

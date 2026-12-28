@@ -1,4 +1,6 @@
 // Connessione WebSocket con riconnessione automatica e orologio del server.
+import { getLang, setContentLang } from './i18n.js';
+
 export function connect({ role, onState, onMessage, onStatus }) {
   let ws = null, retry = 0, speed = 1, offset = null, best = Infinity, timer = null, heard = 0, wait = null;
   const store = {
@@ -18,7 +20,7 @@ export function connect({ role, onState, onMessage, onStatus }) {
     ws.onopen = () => {
       if (mine !== ws) return mine.close();
       heard = performance.now(); retry = 0; best = Infinity;
-      send({ t: 'hello', role, token: role === 'phone' ? store.get() : null });
+      send({ t: 'hello', role, token: role === 'phone' ? store.get() : null, lang: getLang() });
       ping(); setTimeout(ping, 500); setTimeout(ping, 1500);
       clearInterval(timer); timer = setInterval(() => { best += 2; if (!document.hidden && performance.now() - heard > 9000) again(); else ping(); }, 2000);
       onStatus?.(true);
@@ -33,7 +35,7 @@ export function connect({ role, onState, onMessage, onStatus }) {
         if (rtt <= best) { best = rtt; offset = msg.s + (rtt / 2) * speed - now * speed; }
       } else if (msg.t === 'welcome') store.set(msg.token);
       else if (msg.t === 'kicked') { store.set(null); onMessage?.(msg); }
-      else if (msg.t === 'state') onState(msg);
+      else if (msg.t === 'state') { setContentLang(msg.lang); onState(msg); }
       else onMessage?.(msg);
     };
     ws.onclose = () => {

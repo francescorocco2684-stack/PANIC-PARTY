@@ -1,5 +1,5 @@
 import config
-from minigames.data.mime_it import CATEGORIES
+from minigames.data.mime import CATEGORIES
 from minigames.turns import Guessing
 
 
@@ -12,6 +12,7 @@ class Mime(Guessing):
              "Gli altri scrivono la risposta: prima indovini, più punti prendi.",
              "Chi mima guadagna in proporzione a quanti indovinano.")
     play_stage = "mime"
+    pool = tuple(w for c in CATEGORIES for w in c[3])
     reveal_time = config.MIME_REVEAL
 
     def start(self, now):

@@ -37,7 +37,7 @@ export function prelobby(root, api) {
       changed([s.mg, s.ready, s.players], () => {
         which.textContent = s.solo ? T('Minigioco {0} di {1}', s.solo.k, s.solo.n) : '';
         which.hidden = !s.solo;
-        hint.textContent = T('Premi “Pronto” sul telefono');
+        hint.textContent = T('Premi “Pronto” sul telefono') + (s.mg.mixed ? ' · ' + T('Attenzione: non avete tutti la stessa lingua.') : '');
         title.textContent = trn('mg.' + s.mg.id, s.mg.name);
         fill(rules, ...s.mg.rules.map(r => h('li', null, say(r))));
         fill(ready, ...s.players.map(p => h('div', { class: 'r' + (s.ready.includes(p.id) ? ' ok' : ' no') },

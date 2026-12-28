@@ -1,4 +1,4 @@
-import { getLang } from './i18n.js';
+import { getLang, getContentLang } from './i18n.js';
 // Piccoli aiuti per il DOM. I testi passano sempre da textContent, mai da innerHTML.
 export function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -26,7 +26,7 @@ export function set(el, text) { if (el.textContent !== String(text)) el.textCont
 export function keyed() {
   let last;
   return (value, fn) => {
-    const key = JSON.stringify([getLang(), value]);
+    const key = JSON.stringify([getLang(), getContentLang(), value]);
     if (key !== last) { last = key; fn(); }
   };
 }

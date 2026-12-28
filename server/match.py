@@ -427,11 +427,19 @@ class Match:
 
     def _enter_prelobby(self):
         self.phase = "prelobby"
-        self.mg_class = self.bag.draw(len(self.game.players))
+        self.mg_class = self.bag.draw(len(self.game.players), self.mixed())
         self.mg = None
         self.ready = set()
         self.countdown = 0.0
         self.ready_deadline = self.now() + config.READY_TIMEOUT
+
+    def mixed(self):
+        """Se i telefoni di chi gioca non hanno tutti la stessa lingua (i compagni finti non contano)."""
+        people = (self.room.players[p] for p in self.game.players)
+        return len({p.lang for p in people if p.connected and not p.bot}) > 1
+
+    def lang_of(self, pid):
+        return self.room.players[pid].lang if pid in self.room.players else "it"
 
     def _check_ready(self):
         waiting = [p for p in self.game.players if self.connected(p)]
@@ -443,6 +451,7 @@ class Match:
         self.phase = "minigame"
         self.mg = self.mg_class(list(self.game.players), self.rng)
         self.mg.bots = {p for p in self.game.players if self.room.players[p].bot}
+        self.mg.lang_of = self.lang_of
         for pid in self.game.players:
             if not self.connected(pid):
                 self.mg.set_connected(pid, False, now)
@@ -499,7 +508,10 @@ class Match:
             elif now >= self.deadline:
                 self._auto_turn()
         elif self.phase == "prelobby":
-            if self.countdown:
+            if self.mg_class.one_lang and self.mixed():       # qualcuno ha cambiato lingua: si fa un altro gioco
+                self.bag.left.append(self.mg_class.id)
+                self._enter_prelobby()
+            elif self.countdown:
                 if now >= self.countdown:
                     self._start_minigame()
             elif now >= self.ready_deadline:
@@ -530,7 +542,8 @@ class Match:
         if self.phase == "prelobby":
             cls = self.mg_class
             view["mg"] = {"id": cls.id, "name": cls.name, "summary": wire(cls.summary),
-                          "rules": [wire(r) for r in cls.rules], "motion": cls.motion}
+                          "rules": [wire(r) for r in cls.rules], "motion": cls.motion,
+                          "mixed": cls.warn_lang and self.mixed()}
             view["ready"] = sorted(self.ready)
             view["countdown"] = ms(self.countdown) if self.countdown else 0
         else:

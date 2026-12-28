@@ -1,5 +1,5 @@
 import config
-from minigames.data.forbidden_it import CARDS
+from minigames.data.forbidden import CARDS
 from minigames.turns import Guessing
 from msg import Msg
 
@@ -13,6 +13,8 @@ class Forbidden(Guessing):
              "Gli altri scrivono la risposta: prima indovini, più punti prendi.",
              Msg("Ogni infrazione toglie {0} punti a chi spiega.", config.FORBIDDEN_FOUL))
     play_stage = "talk"
+    warn_lang = True
+    pool = tuple(c[0] for c in CARDS)
     reveal_time = config.FORBIDDEN_REVEAL
     turn_max = config.FORBIDDEN_TIME + config.FORBIDDEN_REVEAL
     referee = None
