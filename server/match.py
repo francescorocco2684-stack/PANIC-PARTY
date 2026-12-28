@@ -12,6 +12,7 @@ from minigames import Bag
 from minigames.base import TapLimiter, ms
 from minigames.duels import DUELS
 from server.settings import active_minigames
+from msg import wire
 
 # pause (in secondi) che il server concede alle animazioni della TV
 NOTABLE = {"item", "trap", "trophy", "teleport", "event", "frozen",
@@ -76,9 +77,11 @@ class Match:
     # ----------------------------------------------------------------- uscite
     def send_static(self, conn):
         if conn.role:
-            conn.send({"t": "static", "board": self.game.board.to_dict(), "items": ITEMS,
+            items = {k: {**v, "desc": wire(v["desc"])} for k, v in ITEMS.items()}
+            squares = [{**s, "desc": wire(s["desc"])} for s in legend(self.settings["theme"])]
+            conn.send({"t": "static", "board": self.game.board.to_dict(), "items": items,
                        "maxHp": self.game.max_hp, "theme": self.settings["theme"],
-                       "legend": legend(self.settings["theme"]), "slideTime": config.SLIDE_TIME,
+                       "legend": squares, "slideTime": config.SLIDE_TIME,
                        "gameOverTime": config.GAME_OVER_TIME,
                        "stepTime": config.STEP_TIME, "bombTime": config.BOMB_TIME,
                        "dieTime": DICE_TIME})
@@ -100,7 +103,7 @@ class Match:
         for conn in self.room.conns:
             if not conn.role:
                 continue
-            mine = [e for e in events if e["k"] == "private" and e["to"] == conn.pid
+            mine = [dict(e, text=wire(e["text"])) if "text" in e else e for e in events if e["k"] == "private" and e["to"] == conn.pid
                     and conn.role == "phone"]
             if public or mine:
                 conn.send({"t": "events", "list": public + mine})
@@ -410,8 +413,8 @@ class Match:
 
     def _duel_view(self, conn):
         duel, stage = self.duel, self.duel_stage
-        view = {"n": self.duel_count, "id": duel.id, "name": duel.name, "summary": duel.summary,
-                "rules": duel.rules, "stage": stage, "pids": duel.pids, "ready": sorted(self.duel_ready),
+        view = {"n": self.duel_count, "id": duel.id, "name": duel.name, "summary": wire(duel.summary),
+                "rules": [wire(r) for r in duel.rules], "stage": stage, "pids": duel.pids, "ready": sorted(self.duel_ready),
                 "countdown": ms(self.duel_countdown) if self.duel_countdown and stage == "ready" else 0,
                 "deadline": ms(self.duel_until) if stage == "ready" else 0, "extra": duel.extra}
         if stage == "done":
@@ -526,8 +529,8 @@ class Match:
         """Pre-lobby e minigioco: `mine` dice se è il telefono di un giocatore."""
         if self.phase == "prelobby":
             cls = self.mg_class
-            view["mg"] = {"id": cls.id, "name": cls.name, "summary": cls.summary,
-                          "rules": cls.rules, "motion": cls.motion}
+            view["mg"] = {"id": cls.id, "name": cls.name, "summary": wire(cls.summary),
+                          "rules": [wire(r) for r in cls.rules], "motion": cls.motion}
             view["ready"] = sorted(self.ready)
             view["countdown"] = ms(self.countdown) if self.countdown else 0
         else:
@@ -574,6 +577,7 @@ class Match:
         elif self.phase == "results":
             rows = [dict(r) for r in self.results["rows"]]
             for row in rows:
+                row["score"] = wire(row["score"])
                 if row["pid"] != conn.pid or conn.role == "tv":
                     row["item"] = bool(row["item"])     # l'oggetto resta segreto
             view["results"] = {"name": self.results["name"], "rows": rows,

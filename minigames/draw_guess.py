@@ -2,6 +2,7 @@ import config
 from minigames.base import Minigame, TapLimiter, group_by, ms
 from minigames.data.words_it import WORDS
 from minigames.text import clean, close, matches
+from msg import Msg
 
 COLORS = 8
 WIDTHS = 3
@@ -162,7 +163,7 @@ class DrawGuess(Minigame):
         return group_by(self.pids, lambda p: self.points[p])
 
     def score_text(self, pid):
-        return f"{self.points.get(pid, 0)} punti"
+        return Msg("{0} punti", self.points.get(pid, 0))
 
     def _state(self):
         return {"stage": self.stage, "drawer": self.drawer, "turn": self.turn,

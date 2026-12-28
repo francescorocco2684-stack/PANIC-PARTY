@@ -4,9 +4,9 @@ import { avatar } from '../animals.js';
 import { icon } from '../icons.js';
 import { minigame } from '../mg/index.js';
 import { sfx } from './sound.js';
-import { T, trn, getLang } from '../i18n.js';
+import { T, say, trn, getLang } from '../i18n.js';
 
-const title = name => name.startsWith('Duello') ? name : T('Duello: {0}', name);
+const title = name => name.startsWith('Duello') ? say(name) : T('Duello: {0}', say(name));
 export function duelStage(root, api) {
   const box = h('div', { class: 'layer duelstage hidden', 'data-theme': 'mg' });
   root.append(box);
@@ -17,7 +17,7 @@ export function duelStage(root, api) {
     const call = h('h2'), versus = h('div', { class: 'versus' }), demo = h('canvas', { width: 900, height: 420, class: 'demo' });
     const count = h('div', { class: 'count hidden' }), ctx = demo.getContext('2d'), start = performance.now();
     fill(box, h('div', { class: 'layer center' }, h('h1', { class: 'title' }, title(d.name)),
-      h('div', { style: 'display:flex;gap:30px;align-items:stretch' }, h('div', { class: 'panel', style: 'width:820px;display:flex;align-items:center' }, h('ul', { class: 'rules' }, d.rules.map(r => h('li', null, r)))), demo),
+      h('div', { style: 'display:flex;gap:30px;align-items:stretch' }, h('div', { class: 'panel', style: 'width:820px;display:flex;align-items:center' }, h('ul', { class: 'rules' }, d.rules.map(r => h('li', null, say(r))))), demo),
       versus, call), count);
     drawTop = () => changed([d.ready, d.pids.map(id => players.get(id)?.connected)], () => fill(versus, d.pids.map((id, i) => {
       const p = players.get(id), ok = d.ready.includes(id);

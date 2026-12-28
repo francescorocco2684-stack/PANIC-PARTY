@@ -79,3 +79,31 @@ def test_every_italian_sentence_has_its_translations():
             first = re.sub(r"[=!]==\s*'[^']*'", "", first)      # i confronti non sono frasi
             used |= {m.replace("\\'", "'") for m in re.findall(r"(?:^|[?:]\s*)'((?:[^'\\]|\\.)*)'", first)}
     assert used - set(frasi) == set()
+
+
+def server_sentences():
+    """Le frasi che il server manda alle pagine: nomi e regole dei giochi, oggetti, caselle, punteggi, errori."""
+    from game.items import ITEMS
+    from game.themes import THEMES, legend
+    from minigames import REGISTRY
+    from minigames.duels import DUELS
+    out = set()
+    for cls in [*REGISTRY.values(), *(DUELS.values() if isinstance(DUELS, dict) else DUELS)]:
+        out |= {getattr(x, "template", x) for x in (cls.name, cls.summary, *cls.rules)}
+    out |= {getattr(v["desc"], "template", v["desc"]) for v in ITEMS.values()}
+    out |= {getattr(row[k], "template", row[k]) for theme in THEMES for row in legend(theme) for k in ("name", "desc")}
+    root = WEB.parents[1]
+    for f in [*(root / "game").glob("*.py"), *(root / "minigames").glob("*.py")]:
+        code = f.read_text(encoding="utf-8")
+        out |= set(re.findall(r'(?:Msg|GameError)\("((?:[^"\\]|\\.)*)"', code))
+        for body in re.findall(r"def score_text\(self, pid\):\n((?:        .*\n)+)", code):
+            out |= set(re.findall(r'"((?:[^"\\\n]|\\.)*)"', body))
+    return {s for s in out - {"", "out", "o", "i"} if not re.search(r"\{[a-z]", s)}       # «out» è una chiave, non una frase
+
+
+def test_every_server_sentence_has_its_translations(i18n):
+    node = shutil.which("node")
+    script = f"const m = await import({json.dumps((WEB / 'frasi.js').as_uri())}); console.log(JSON.stringify(Object.keys(m.FRASI)))"
+    known = set(json.loads(subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout))
+    known |= {values[0] for values in i18n[1].values()}
+    assert server_sentences() - known == set()

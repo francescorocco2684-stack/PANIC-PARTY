@@ -1,6 +1,7 @@
 import config
 from minigames.base import Minigame, group_by, ms
 from minigames.data.photo_it import QUESTIONS
+from msg import Msg
 
 
 class Photo(Minigame):
@@ -61,7 +62,7 @@ class Photo(Minigame):
 
     def score_text(self, pid):
         n = self.points[pid]
-        return f"{n} punt{'o' if n == 1 else 'i'}"
+        return Msg("{0} punto" if n == 1 else "{0} punti", n)
 
     def tv_state(self):
         show = self.stage == "show"

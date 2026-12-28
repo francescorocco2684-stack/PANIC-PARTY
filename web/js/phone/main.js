@@ -8,7 +8,7 @@ import { createFrost } from './frost.js';
 import { createEffects } from './fx.js';
 import { commandPanel } from '../commands.js';
 import { prelobby, play, results, table, end } from './flow.js';
-import { initPhoneLang, languagesOn, errorText, T } from '../i18n.js';
+import { initPhoneLang, languagesOn, errorText, say, T } from '../i18n.js';
 import { langButton } from './lang.js';
 
 initPhoneLang();
@@ -114,7 +114,7 @@ const net = connect({
     else if (msg.t === 'events') for (const e of msg.list) {
       const extra = scene(e);
       if (extra) fx.show(extra[0], { ...e, ...extra[1] });
-      if (e.k === 'private') e.fx ? later(e.at, () => api.toast(e.text, 4000)) : api.toast(e.text, 4000);
+      if (e.k === 'private') e.fx ? later(e.at, () => api.toast(say(e.text), 4000)) : api.toast(say(e.text), 4000);
       else if (extra) continue;
       else if (e.pid === last?.you && e.k === 'blocked') fx.parry(e);
       else if (e.pid === last?.you && e.k === 'death') later(e.at, () => gameOver(e));

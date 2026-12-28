@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 
 class Statues(Minigame):
@@ -71,7 +72,7 @@ class Statues(Minigame):
         return group_by(self.pids, lambda p: round(self.pos[p], 4))
 
     def score_text(self, pid):
-        return "arrivato" if self.pos[pid] >= 1 else f"{int(self.pos[pid] * 100)}% di strada"
+        return "arrivato" if self.pos[pid] >= 1 else Msg("{0}% di strada", int(self.pos[pid] * 100))
 
     def tv_state(self):
         # `until` arriva prima del tempo: ogni telefono gira la strega nell'istante esatto, senza aspettare la rete

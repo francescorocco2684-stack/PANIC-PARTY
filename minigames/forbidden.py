@@ -1,6 +1,7 @@
 import config
 from minigames.data.forbidden_it import CARDS
 from minigames.turns import Guessing
+from msg import Msg
 
 
 class Forbidden(Guessing):
@@ -10,7 +11,7 @@ class Forbidden(Guessing):
     rules = ("A turno si spiega a voce una parola, senza dire le quattro vietate né la parola o sue parti.",
              "Il giocatore successivo fa da arbitro: se scappa una parola vietata, la segna.",
              "Gli altri scrivono la risposta: prima indovini, più punti prendi.",
-             f"Ogni infrazione toglie {config.FORBIDDEN_FOUL} punti a chi spiega.")
+             Msg("Ogni infrazione toglie {0} punti a chi spiega.", config.FORBIDDEN_FOUL))
     play_stage = "talk"
     reveal_time = config.FORBIDDEN_REVEAL
     turn_max = config.FORBIDDEN_TIME + config.FORBIDDEN_REVEAL

@@ -2,6 +2,7 @@ import config
 from minigames.base import Minigame, group_by, ms
 from minigames.data.liar_it import QUESTIONS
 from minigames.text import clean, matches, normalize
+from msg import Msg
 
 
 class Liar(Minigame):
@@ -102,7 +103,7 @@ class Liar(Minigame):
         return group_by(self.pids, lambda p: self.points[p])
 
     def score_text(self, pid):
-        return f"{self.points[pid]} punti"
+        return Msg("{0} punti", self.points[pid])
 
     def _state(self):
         return {"stage": self.stage, "q": self.index, "total": len(self.questions),

@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, TapLimiter, group_by, ms
+from msg import Msg
 
 
 class TapRace(Minigame):
@@ -8,7 +9,7 @@ class TapRace(Minigame):
     summary = "Tocca il pulsante più veloce che puoi: il tuo animaletto corre!"
     rules = ("Tocca il pulsante sul telefono a raffica.",
              "Ogni tocco è un passo del tuo animaletto.",
-             f"Vince chi arriva primo a {config.TAP_GOAL} passi, o chi è più avanti allo scadere.")
+             Msg("Vince chi arriva primo a {0} passi, o chi è più avanti allo scadere.", config.TAP_GOAL))
 
     def start(self, now):
         self.end = now + config.TAP_DURATION
@@ -39,7 +40,7 @@ class TapRace(Minigame):
         return group_by(self.pids, lambda p: (-self.finished.get(p, float("inf")), self.taps[p]))
 
     def score_text(self, pid):
-        return f"{self.taps.get(pid, 0)} tocchi"
+        return Msg("{0} tocchi", self.taps.get(pid, 0))
 
     def _shared(self):
         return {"deadline": 0 if self.until else ms(self.end), "length": ms(config.TAP_DURATION), "goal": config.TAP_GOAL,

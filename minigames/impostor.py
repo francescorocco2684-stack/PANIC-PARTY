@@ -2,6 +2,7 @@ import config
 from minigames.base import Minigame, group_by, ms
 from minigames.data.impostor_it import PAIRS
 from minigames.text import clean, normalize
+from msg import Msg
 
 
 class Impostor(Minigame):
@@ -91,7 +92,7 @@ class Impostor(Minigame):
         return group_by(self.pids, lambda p: self.points[p])
 
     def score_text(self, pid):
-        return f"{self.points[pid]} punti"
+        return Msg("{0} punti", self.points[pid])
 
     def tv_state(self):
         write, show = self.stage == "write", self.stage == "show"

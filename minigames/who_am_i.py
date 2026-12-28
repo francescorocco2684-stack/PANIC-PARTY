@@ -2,6 +2,7 @@ import config
 from minigames.base import Minigame, group_by, ms
 from minigames.data.characters_it import CHARACTERS
 from minigames.text import clean, close, matches, normalize
+from msg import Msg
 
 EVERY_NAME = {normalize(n) for c in CHARACTERS for n in c}
 
@@ -109,7 +110,7 @@ class WhoAmI(Minigame):
 
     def score_text(self, pid):
         if pid in self.found:
-            return f"indovinato al giro {self.found[pid]}"
+            return Msg("indovinato al giro {0}", self.found[pid])
         return "ha sbagliato" if pid in self.wrong else "non ha tentato"
 
     def _state(self):

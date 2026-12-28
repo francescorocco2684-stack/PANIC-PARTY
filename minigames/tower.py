@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 
 def sway(count, age):
@@ -15,7 +16,7 @@ class Tower(Minigame):
     summary = "Tocca per far cadere il piano sulla torre: quello che sporge si taglia."
     rules = ("Il piano nuovo scorre avanti e indietro: tocca il telefono per farlo cadere.",
              "Quello che sporge si taglia. Se lo manchi del tutto, la tua torre finisce lì.",
-             f"Vince la torre più alta dopo {config.TOWER_TIME} secondi.")
+             Msg("Vince la torre più alta dopo {0} secondi.", config.TOWER_TIME))
 
     def start(self, now):
         self.begin = now + config.TOWER_INTRO
@@ -65,7 +66,7 @@ class Tower(Minigame):
 
     def score_text(self, pid):
         n = self.floors(pid)
-        return f"{n} pian{'o' if n == 1 else 'i'}"
+        return Msg("{0} piano" if n == 1 else "{0} piani", n)
 
     def _state(self, pids):
         return {"pids": self.pids, "begin": ms(self.begin), "deadline": 0 if self.until else ms(self.end), "over": bool(self.until),

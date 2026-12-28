@@ -9,12 +9,12 @@ import { duelScreen } from './duel.js';
 import { betScreen } from './bets.js';
 import { ring } from './ring.js';
 import { revengePhone } from '../revenge.js';
-import { T, trn } from '../i18n.js';
+import { T, say, trn } from '../i18n.js';
 
 // la legenda: cosa fa ogni casella di questo tabellone
 function legend(data) {
   const el = h('div', { class: 'overlay', onclick: e => { if (e.target === el) el.remove(); } }, h('div', { class: 'sheet scroll legend' }, h('h1', null, T('Le caselle')),
-    data.legend.map(s => { const [face, edge] = SQUARES[s.type] || SQUARES.empty; return h('div', { class: 'square' }, h('i', { style: `background:${face};box-shadow:0 4px 0 ${edge}` }, s.type === 'empty' ? null : icon('sq_' + s.type, 34)), h('div', null, h('b', null, s.name), h('p', null, s.desc))); }),
+    data.legend.map(s => { const [face, edge] = SQUARES[s.type] || SQUARES.empty; return h('div', { class: 'square' }, h('i', { style: `background:${face};box-shadow:0 4px 0 ${edge}` }, s.type === 'empty' ? null : icon('sq_' + s.type, 34)), h('div', null, h('b', null, say(s.name)), h('p', null, say(s.desc)))); }),
     h('button', { class: 'good big', onclick: () => el.remove() }, T('Ho capito'))));
   document.body.append(el);
 }
@@ -72,7 +72,7 @@ export default function game(root, api) {
   function itemSheet(id, usable) {
     const data = api.data(), info = data.items[id];
     const me = state.players.find(p => p.id === state.you);
-    const head = [h('div', { class: 'bigicon' }, icon(id, 92)), h('h1', null, trn('item.' + id, info.name)), h('p', null, info.desc)];
+    const head = [h('div', { class: 'bigicon' }, icon(id, 92)), h('h1', null, trn('item.' + id, info.name)), h('p', null, say(info.desc))];
     if (!usable) return sheet(head);
     const use = extra => act({ a: 'use', item: id, ...extra });
     if (info.target === 'player') {
@@ -151,7 +151,7 @@ export default function game(root, api) {
       body.append(h('h1', null, T('Chi sfidi?')), h('p', null, T('Il vincitore ruba 5 monete allo sconfitto.')), playerButtons(state, data, turn.choices, target => act({ a: 'duel', target })));
     } else if (mine && turn.step === 'plant') {
       body.append(h('h1', null, T('La pianta magica')), h('p', null, T('Raccogli un oggetto: gli altri non vedono quale.')), h('div', { class: 'list' }, (turn.offers || []).map(id => h('button', { class: 'person', 'data-item': id, onclick: () => act({ a: 'plant', item: id }) },
-        icon(id, 54), h('span', { style: 'flex:1' }, h('b', null, trn('item.' + id, data.items[id].name)), h('p', { style: 'text-align:left;font-weight:500;font-size:15px' }, data.items[id].desc))))));
+        icon(id, 54), h('span', { style: 'flex:1' }, h('b', null, trn('item.' + id, data.items[id].name)), h('p', { style: 'text-align:left;font-weight:500;font-size:15px' }, say(data.items[id].desc)))))));
     } else if (mine && turn.step === 'cannon') {
       body.append(h('div', { style: 'text-align:center' }, icon('sq_cannon', 84)), h('h1', null, T('A chi spari?')), h('p', null, T('Il colpo toglie 8 HP e 3 monete. Lo scudo lo para.')), playerButtons(state, data, turn.choices, target => act({ a: 'cannon', target })));
     } else if (mine && turn.step === 'gate') {

@@ -5,7 +5,7 @@ import { icon } from '../icons.js';
 import { hills, lights, plantOf } from '../scenery.js';
 import { sfx } from './sound.js';
 import { minigame } from '../mg/index.js';
-import { T, ord, points, trn } from '../i18n.js';
+import { T, ord, points, say, trn } from '../i18n.js';
 
 export function prelobby(root, api) {
   let state, stop = 0, module = null, id = null, counted = 0, heard = 0;
@@ -39,7 +39,7 @@ export function prelobby(root, api) {
         which.hidden = !s.solo;
         hint.textContent = T('Premi “Pronto” sul telefono');
         title.textContent = trn('mg.' + s.mg.id, s.mg.name);
-        fill(rules, ...s.mg.rules.map(r => h('li', null, r)));
+        fill(rules, ...s.mg.rules.map(r => h('li', null, say(r))));
         fill(ready, ...s.players.map(p => h('div', { class: 'r' + (s.ready.includes(p.id) ? ' ok' : ' no') },
           avatar(p.animal, p.color, 90), h('span', null, p.name), h('small', null, T(s.ready.includes(p.id) ? 'pronto' : p.connected ? 'aspettiamo' : 'in pausa')))));
       });
@@ -88,18 +88,18 @@ export function results(root, api) {
     update(s) {
       const byId = new Map(s.players.map(p => [p.id, p]));
       changed([s.results.rows, s.results.discarding, s.players], () => {
-        if (s.solo) return fill(box, h('h2', null, T('Minigioco {0} di {1}', s.solo.k, s.solo.n)), h('h1', { class: 'title' }, T('{0}: punti', s.results.name)),
+        if (s.solo) return fill(box, h('h2', null, T('Minigioco {0} di {1}', s.solo.k, s.solo.n)), h('h1', { class: 'title' }, T('{0}: punti', say(s.results.name))),
           h('div', { class: 'ranking' }, s.results.rows.map(r => {
             const p = byId.get(r.pid);
             return p && h('div', { class: 'rank' + (r.rank === 1 ? ' win' : '') }, h('span', { class: 'pl' }, r.rank ? ord(r.rank) : '–'),
-              avatar(p.animal, p.color, 56), h('span', { class: 'nm' }, p.name), h('span', { class: 'sc' }, p.connected ? r.score : T('in pausa')), h('span', { class: 'ct' }, `+${r.points}`));
+              avatar(p.animal, p.color, 56), h('span', { class: 'nm' }, p.name), h('span', { class: 'sc' }, p.connected ? say(r.score) : T('in pausa')), h('span', { class: 'ct' }, `+${r.points}`));
           })));
-        fill(box, h('h1', { class: 'title' }, s.results.name), h('h2', null, T('Classifica e premi')),
+        fill(box, h('h1', { class: 'title' }, say(s.results.name)), h('h2', null, T('Classifica e premi')),
           h('div', { class: 'ranking' }, s.results.rows.map(r => {
             const p = byId.get(r.pid);
             if (!p) return null;
             return h('div', { class: 'rank' + (r.coins ? ' win' : '') }, h('span', { class: 'pl' }, r.rank ? ord(r.rank) : '–'),
-              avatar(p.animal, p.color, 70), h('span', { class: 'nm' }, p.name), h('span', { class: 'sc' }, r.score),
+              avatar(p.animal, p.color, 70), h('span', { class: 'nm' }, p.name), h('span', { class: 'sc' }, say(r.score)),
               r.coins ? h('span', { class: 'ct' }, `+${r.coins}`, icon('coins', 40), icon('sq_item', 38)) : null);
           })),
           s.results.discarding.length ? h('h2', null, T('Qualcuno sta scegliendo cosa scartare…')) : null);

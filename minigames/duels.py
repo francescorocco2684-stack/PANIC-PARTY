@@ -9,6 +9,7 @@ import config
 from minigames.base import Minigame, ms
 from minigames.memory import Memory
 from minigames.tug_of_war import TugOfWar
+from msg import Msg
 
 
 class DuelGame(Minigame):
@@ -32,7 +33,7 @@ class Pong(DuelGame):
     summary = "Trascina il dito per muovere la racchetta e non far passare la pallina."
     rules = ("Guardate il campo sul VOSTRO telefono: la TV può essere in ritardo.",
              "Trascinate il dito a destra e a sinistra per muovere la racchetta.",
-             f"Vince chi arriva prima a {config.PONG_GOALS} punti.")
+             Msg("Vince chi arriva prima a {0} punti.", config.PONG_GOALS))
 
     def start(self, now):
         self.end = now + config.PONG_TIME
@@ -126,7 +127,7 @@ class Fencing(DuelGame):
     summary = "Scegli in segreto: l'attacco alto batte il basso, il basso batte la parata, la parata batte l'alto."
     rules = ("Scegliete in segreto la mossa sul telefono: attacco alto, attacco basso o parata.",
              "L'alto batte il basso, il basso batte la parata, la parata batte l'alto.",
-             f"Vince chi arriva a {config.FENCING_WINS} stoccate. Chi non sceglie prende la stoccata.")
+             Msg("Vince chi arriva a {0} stoccate. Chi non sceglie prende la stoccata.", config.FENCING_WINS))
     MOVES = ("high", "parry", "low")
     WINS, ROUNDS, TIME, REVEAL = config.FENCING_WINS, config.FENCING_ROUNDS, config.FENCING_TIME, config.FENCING_REVEAL
 
@@ -246,7 +247,7 @@ class TugDuel(TugOfWar):
     name = "Tiro alla fune"
     summary = "Uno contro uno: tocca a raffica per tirare la fune dalla tua parte."
     rules = ("Toccate il pulsante a raffica per tirare la fune.",
-             f"Vince chi stacca l'altro di {config.DUEL_TUG_DIFF} tocchi,",
+             Msg("Vince chi stacca l'altro di {0} tocchi,", config.DUEL_TUG_DIFF),
              "oppure chi è avanti quando finisce il tempo.")
     duration = config.DUEL_TUG_TIME
     win_diff = config.DUEL_TUG_DIFF
@@ -298,7 +299,7 @@ class Western(DuelGame):
     summary = "Spara solo quando leggi “FUOCO!”. Attenzione alle parole finte."
     rules = ("Guardate il VOSTRO telefono: cadono dei cartelli con una parola.",
              "Toccate lo schermo appena leggete “FUOCO!”. Le altre sono trappole.",
-             f"Chi spara prima del tempo regala il punto. Vince chi arriva a {config.WESTERN_WINS}.")
+             Msg("Chi spara prima del tempo regala il punto. Vince chi arriva a {0}.", config.WESTERN_WINS))
 
     def start(self, now):
         self.score = {p: 0 for p in self.pids}
@@ -377,7 +378,7 @@ class AirHockey(DuelGame):
     summary = "Trascina la manopola nella tua metà e tira il disco nella porta dell'altro."
     rules = ("Guardate il campo sul VOSTRO telefono: la TV può essere in ritardo.",
              "Trascinate la manopola e colpite il disco: più veloce il colpo, più forte il tiro.",
-             f"Vince chi segna {config.HOCKEY_GOALS} gol. In parità decide il gol d'oro.")
+             Msg("Vince chi segna {0} gol. In parità decide il gol d'oro.", config.HOCKEY_GOALS))
 
     def start(self, now):
         self.end = now + config.HOCKEY_TIME
@@ -500,7 +501,7 @@ class Penalty(DuelGame):
     summary = "Scegli in segreto sinistra, centro o destra: uno tira, l'altro para."
     rules = ("Uno tira e l'altro para, poi vi scambiate.",
              "Scegliete in segreto sul telefono: sinistra, centro o destra.",
-             f"{config.PENALTY_SHOTS} tiri a testa, poi a oltranza.")
+             Msg("{0} tiri a testa, poi a oltranza.", config.PENALTY_SHOTS))
 
     def start(self, now):
         self.marks = {p: [] for p in self.pids}      # 1 gol, 0 parato

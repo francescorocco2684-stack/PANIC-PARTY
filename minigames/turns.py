@@ -5,6 +5,7 @@
 import config
 from minigames.base import Minigame, TapLimiter, group_by, ms
 from minigames.text import clean, close, matches
+from msg import Msg
 
 
 class Turns(Minigame):
@@ -78,7 +79,7 @@ class Turns(Minigame):
         return group_by(self.pids, lambda p: self.points[p])
 
     def score_text(self, pid):
-        return f"{self.points.get(pid, 0)} punti"
+        return Msg("{0} punti", self.points.get(pid, 0))
 
     def _state(self):
         return {"stage": self.stage, "actor": self.actor, "turn": self.turn, "turns": self.turns,

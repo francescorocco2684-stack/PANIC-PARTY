@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 COLORS = 4
 
@@ -81,7 +82,7 @@ class Memory(Minigame):
 
     def score_text(self, pid):
         longest = self.cleared[pid] + config.MEMORY_START - 1 if self.cleared[pid] else 0
-        return f"sequenza di {longest}" if longest else "nessuna sequenza"
+        return Msg("sequenza di {0}", longest) if longest else "nessuna sequenza"
 
     def _state(self):
         state = {"stage": self.stage, "round": self.round, "length": len(self.sequence),

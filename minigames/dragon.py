@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, TapLimiter, group_by, ms
+from msg import Msg
 
 
 class Dragon(Minigame):
@@ -8,7 +9,7 @@ class Dragon(Minigame):
     summary = "Colpite il drago, ma fermatevi quando alza lo scudo!"
     rules = ("Toccate a raffica per colpire il drago.",
              "Quando alza lo scudo FERMATEVI (lo vedete sul telefono).",
-             f"Colpire lo scudo costa un cuore: ne avete {config.DRAGON_HP}.",
+             Msg("Colpire lo scudo costa un cuore: ne avete {0}.", config.DRAGON_HP),
              "Vince chi fa più danni.")
 
     def start(self, now):
@@ -59,7 +60,7 @@ class Dragon(Minigame):
         return group_by(self.pids, lambda p: (self.damage[p], self.hp[p]))
 
     def score_text(self, pid):
-        return f"{self.damage[pid]} danni"
+        return Msg("{0} danni", self.damage[pid])
 
     def tv_state(self):
         return {"deadline": 0 if self.until else ms(self.end), "length": ms(config.DRAGON_DURATION), "shield": self.shield_up, "pids": self.pids,

@@ -1,6 +1,7 @@
 import config
 from minigames.base import Minigame, group_by, ms
 from minigames.maze import Maze
+from msg import Msg
 
 
 def _unit(value):
@@ -91,8 +92,8 @@ class TiltBall(Minigame):
 
     def score_text(self, pid):
         if pid in self.finished:
-            return f"uscito in {self.finished[pid]:.1f} s"
-        return f"a {self._left(pid)} caselle"
+            return Msg("uscito in {0} s", f"{self.finished[pid]:.1f}")
+        return Msg("a {0} caselle", self._left(pid))
 
     def _state(self):
         return {"deadline": ms(self.end), "cols": self.maze.cols, "rows": self.maze.rows,

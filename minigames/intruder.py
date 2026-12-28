@@ -1,6 +1,7 @@
 import config
 from game.players import ANIMALS, COLORS
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 
 class Intruder(Minigame):
@@ -61,7 +62,7 @@ class Intruder(Minigame):
 
     def score_text(self, pid):
         n = self.points[pid]
-        return f"{n} punt{'o' if n == 1 else 'i'}"
+        return Msg("{0} punto" if n == 1 else "{0} punti", n)
 
     def _common(self):
         show = self.stage == "show"

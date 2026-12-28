@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 MISS_MS = 2000
 
@@ -11,7 +12,7 @@ class Reflex(Minigame):
     rules = ("Guarda il TUO telefono, non la TV.",
              "Quando diventa verde, tocca subito.",
              "Chi tocca prima del verde è eliminato.",
-             f"{config.REFLEX_ROUNDS} manche: conta il tempo medio.")
+             Msg("{0} manche: conta il tempo medio.", config.REFLEX_ROUNDS))
 
     def start(self, now):
         self.round = 0

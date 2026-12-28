@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 
 class TrapDoors(Minigame):
@@ -71,7 +72,7 @@ class TrapDoors(Minigame):
     def score_text(self, pid):
         if pid not in self.fallen:
             return "sopravvissuto"
-        return f"caduto alla porta {self.fallen[pid]}"
+        return Msg("caduto alla porta {0}", self.fallen[pid])
 
     def tv_state(self):
         reveal = self.stage == "reveal"

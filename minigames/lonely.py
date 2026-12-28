@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 
 class Lonely(Minigame):
@@ -8,7 +9,7 @@ class Lonely(Minigame):
     summary = "Scegli in segreto un numero da 1 a 10: vince il più alto che nessun altro ha scelto."
     rules = ("Scegliete in segreto un numero da 1 a 10.",
              "I numeri scelti da più persone sono eliminati: vince il più alto rimasto da solo.",
-             f"{config.LONELY_ROUNDS} manche: 3 punti al primo, 2 al secondo, 1 al terzo.")
+             Msg("{0} manche: 3 punti al primo, 2 al secondo, 1 al terzo.", config.LONELY_ROUNDS))
     min_players = 3
 
     def start(self, now):
@@ -56,7 +57,7 @@ class Lonely(Minigame):
 
     def score_text(self, pid):
         n = self.points[pid]
-        return f"{n} punt{'o' if n == 1 else 'i'}"
+        return Msg("{0} punto" if n == 1 else "{0} punti", n)
 
     def tv_state(self):
         show = self.stage == "show"

@@ -5,6 +5,7 @@ subito sul telefono quello che il server deciderà.
 """
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 LOW, HANG, TALL = "low", "hang", "tall"            # si salta, si passa con la capriola, si scansa
 
@@ -125,7 +126,7 @@ class Escape(Minigame):
         p = self.runners.get(pid)
         if not p:
             return ""
-        return "mai preso" if p["out"] is None else f"{round(p['out'])} secondi"
+        return "mai preso" if p["out"] is None else Msg("{0} secondi", round(p["out"]))
 
     def _state(self):
         # solo le righe vicine: il resto del percorso non serve ancora

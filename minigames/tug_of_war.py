@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, TapLimiter, group_by, ms
+from msg import Msg
 
 
 class TugOfWar(Minigame):
@@ -57,7 +58,7 @@ class TugOfWar(Minigame):
         winner = self._winner()
         result = "pareggio" if winner is None else \
             "vince" if self.team[pid] == winner else "perde"
-        return f"{result}, {self.taps[pid]} tocchi"
+        return Msg("{0}, {1} tocchi", Msg(result), self.taps[pid])
 
     def _shared(self):
         return {"deadline": 0 if self.until else ms(self.end), "length": ms(self.duration), "pull": round(self.pull(), 2),

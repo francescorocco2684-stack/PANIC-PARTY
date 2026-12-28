@@ -1,13 +1,14 @@
 import config
 from minigames.base import Minigame, group_by, ms
 from minigames.data.quiz_it import QUESTIONS
+from msg import Msg
 
 
 class Quiz(Minigame):
     id = "quiz"
     name = "Quiz lampo"
     summary = "Domande a risposta multipla: conta essere giusti e veloci."
-    rules = (f"{config.QUIZ_QUESTIONS} domande con quattro risposte.",
+    rules = (Msg("{0} domande con quattro risposte.", config.QUIZ_QUESTIONS),
              "Rispondi dal telefono: hai una sola possibilità.",
              "Risposta giusta: 100 punti, più un premio per la velocità.")
 
@@ -70,7 +71,7 @@ class Quiz(Minigame):
         return group_by(self.pids, lambda p: self.points[p])
 
     def score_text(self, pid):
-        return f"{self.points[pid]} punti ({self.correct[pid]} giuste)"
+        return Msg("{0} punti ({1} giuste)", self.points[pid], self.correct[pid])
 
     def _state(self):
         text, options, right = self.questions[self.index]

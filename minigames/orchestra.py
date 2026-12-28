@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 # Inno alla gioia (Beethoven): nota e durata in battiti
 FREQ = {"c": 262, "d": 294, "e": 330, "f": 349, "g": 392}
@@ -68,7 +69,7 @@ class Orchestra(Minigame):
 
     def score_text(self, pid):
         n = self._points(pid)
-        return f"{n} punt{'o' if n == 1 else 'i'}"
+        return Msg("{0} punto" if n == 1 else "{0} punti", n)
 
     def _common(self):
         over = bool(self.until)

@@ -2,6 +2,7 @@ import math
 
 import config
 from minigames.base import Minigame, group_by, ms
+from msg import Msg
 
 STEP = 1 / 60
 
@@ -114,7 +115,7 @@ class Sumo(Minigame):
         return group_by(self.pids, lambda p: self.out.get(p, math.inf))
 
     def score_text(self, pid):
-        return f"in acqua dopo {max(1, round(self.out[pid] - self.begin))} s" if pid in self.out else "ancora sul ghiaccio"
+        return Msg("in acqua dopo {0} s", max(1, round(self.out[pid] - self.begin))) if pid in self.out else "ancora sul ghiaccio"
 
     def tv_state(self):
         return {"pids": self.pids, "begin": ms(self.begin), "deadline": 0 if self.until else ms(self.begin + config.SUMO_TIME),

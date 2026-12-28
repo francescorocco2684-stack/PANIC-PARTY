@@ -8,6 +8,7 @@ from minigames import Bag
 from minigames.base import ms
 from server.match import Match
 from server.settings import active_minigames, eligible
+from msg import wire
 
 
 class SoloMatch(Match):
@@ -131,7 +132,7 @@ class SoloMatch(Match):
         if self.phase in ("prelobby", "minigame"):
             self._mg_view(view, conn, conn.role == "phone" and conn.pid in game.players)
         elif self.phase == "results":
-            view["results"] = self.results
+            view["results"] = {**self.results, "rows": [{**r, "score": wire(r["score"])} for r in self.results["rows"]]}
         else:
             view["standings"] = game.standings()
             if self.phase == "end":

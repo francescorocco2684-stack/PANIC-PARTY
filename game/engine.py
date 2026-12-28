@@ -10,6 +10,7 @@ import config
 from game.board import Board
 from game.items import ITEMS
 from game.prizes import draw_item, placements, prize_places
+from msg import Msg
 
 
 class GameError(Exception):
@@ -293,8 +294,8 @@ class Game:
         item = victim.inventory.pop(self.rng.randrange(len(victim.inventory)))
         thief.inventory.append(item)      # c'è sempre posto: il Ladro è appena uscito
         name = ITEMS[item]["name"]
-        self.emit("private", to=thief.id, text=f"Hai rubato: {name}", fx="loot", item=item)
-        self.emit("private", to=victim.id, text=f"Ti hanno rubato: {name}", fx="robbed", item=item)
+        self.emit("private", to=thief.id, text=Msg("Hai rubato: {0}", Msg(name)), fx="loot", item=item)
+        self.emit("private", to=victim.id, text=Msg("Ti hanno rubato: {0}", Msg(name)), fx="robbed", item=item)
 
     def _tornado(self, user):
         moving = [p for p in self.players.values()
@@ -553,7 +554,7 @@ class Game:
     def _give(self, player, item):
         player.inventory.append(item)
         self.emit("found", pid=player.id)
-        self.emit("private", to=player.id, text=f"Hai trovato: {ITEMS[item]['name']}")
+        self.emit("private", to=player.id, text=Msg("Hai trovato: {0}", Msg(ITEMS[item]['name'])))
         if len(player.inventory) > config.INVENTORY_MAX:
             self.step = "discard"
             self.pending_discard = [player.id]

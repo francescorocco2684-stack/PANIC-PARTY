@@ -7,7 +7,7 @@ import { timerBar } from '../mg/kit.js';
 import { header, discardPanel } from './game.js';
 import { confirmSheet } from '../commands.js';
 import { sensorBar } from '../sensors.js';
-import { T, ord, points, trn } from '../i18n.js';
+import { T, ord, points, say, trn } from '../i18n.js';
 
 export function prelobby(root, api) {
   const changed = keyed();
@@ -18,7 +18,7 @@ export function prelobby(root, api) {
       const ready = s.ready.includes(s.you);
       changed([s.mg, s.ready, s.players, s.countdown > 0], () => {
         const me = s.players.find(p => p.id === s.you);
-        fill(el, header(s, api.data(), api) || '', h('h1', null, trn('mg.' + s.mg.id, s.mg.name)), h('div', { class: 'card' }, h('p', null, s.mg.summary)),
+        fill(el, header(s, api.data(), api) || '', h('h1', null, trn('mg.' + s.mg.id, s.mg.name)), h('div', { class: 'card' }, h('p', null, say(s.mg.summary))),
           h('div', { class: 'grow' }, !me ? h('p', null, T('Stai guardando.')) : h('button', {
             class: 'big goready ' + (ready ? 'good' : 'accent'), disabled: ready,
             onclick: () => api.send({ t: 'ready' }),
@@ -74,12 +74,12 @@ export function results(root, api) {
         fill(el, header(s, data, api) || '');
         if (!row) return el.append(h('h2', null, T('Guarda la classifica in TV')));
         if (s.solo) return el.append(h('div', { class: 'grow' }, h('div', { class: 'huge' }, row.rank ? T('{0} posto', ord(row.rank)) : T('Saltato')), h('h1', null, points(row.points, '+{0} punti')),
-          h('p', { class: 'muted' }, row.rank ? row.score : T('Chi non partecipa prende 0.'))),
+          h('p', { class: 'muted' }, row.rank ? say(row.score) : T('Chi non partecipa prende 0.'))),
           s.host ? h('button', { class: 'small host', onclick: () => api.send({ t: 'host', a: 'skip' }) }, T('Continua')) : '');
         if (s.me?.mustDiscard) { bar.set(r.deadline); return el.append(bar.el, ...discardPanel(data, s.me.inventory, api.send)); }
         const item = row.item && data.items[row.item];
-        el.append(h('div', { class: 'grow' }, h('div', { class: 'huge' }, row.rank ? T('{0} posto', ord(row.rank)) : T('Niente classifica')), h('p', { class: 'muted' }, row.score),
-          row.coins ? h('div', { class: 'card' }, h('h1', null, `+${row.coins} `, icon('coins', 38)), item ? [h('div', { style: 'text-align:center;margin:10px 0 4px' }, icon(row.item, 84)), h('h2', null, item.name), h('p', null, item.desc)] : null)
+        el.append(h('div', { class: 'grow' }, h('div', { class: 'huge' }, row.rank ? T('{0} posto', ord(row.rank)) : T('Niente classifica')), h('p', { class: 'muted' }, say(row.score)),
+          row.coins ? h('div', { class: 'card' }, h('h1', null, `+${row.coins} `, icon('coins', 38)), item ? [h('div', { style: 'text-align:center;margin:10px 0 4px' }, icon(row.item, 84)), h('h2', null, say(item.name)), h('p', null, say(item.desc))] : null)
             : h('p', null, T('Nessun premio stavolta.'))),
           s.host ? h('button', { class: 'small host', onclick: () => api.send({ t: 'host', a: 'skip' }) }, T('Continua')) : '');
       });

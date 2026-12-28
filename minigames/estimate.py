@@ -1,13 +1,14 @@
 import config
 from minigames.base import Minigame, group_by, ms
 from minigames.data.estimates_it import QUESTIONS
+from msg import Msg
 
 
 class Estimate(Minigame):
     id = "estimate"
     name = "A occhio e croce"
     summary = "Quanto è alta la Torre Eiffel? Vince chi si avvicina di più."
-    rules = (f"Ci sono {config.ESTIMATE_QUESTIONS} domande, una alla volta: la risposta è un numero.",
+    rules = (Msg("Ci sono {0} domande, una alla volta: la risposta è un numero.", config.ESTIMATE_QUESTIONS),
              "Scrivete la vostra stima sul telefono.",
              "Non serve indovinare: vince chi ci va più vicino.")
 
@@ -62,7 +63,7 @@ class Estimate(Minigame):
         return group_by(self.pids, lambda p: -round(self.error[p], 4))
 
     def score_text(self, pid):
-        return f"scarto medio {round(100 * self.error[pid] / max(1, self.index + 1))}%"
+        return Msg("scarto medio {0}%", round(100 * self.error[pid] / max(1, self.index + 1)))
 
     def _state(self):
         icon, text, answer, unit = self.questions[self.index]

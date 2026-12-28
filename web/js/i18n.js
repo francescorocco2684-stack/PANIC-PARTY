@@ -195,10 +195,14 @@ export function saveLang(value) {
 }
 const put = (text, values) => text.replace(/\{(\d)\}/g, (_, i) => values[i]);
 export const tr = (key, ...values) => put(TEXTS[key]?.[LANGS.indexOf(lang)] ?? key, values);
-export const T = (italian, ...values) => put(FRASI[italian]?.[LANGS.indexOf(lang) - 1] ?? italian, values);
+// i nomi (giochi, oggetti) stanno in TEXTS: si ritrovano anche dalla scritta italiana
+const byItalian = Object.fromEntries(Object.values(TEXTS).map(v => [v[0], v]));
+export const T = (italian, ...values) => put(lang === 'it' ? italian : FRASI[italian]?.[LANGS.indexOf(lang) - 1] ?? byItalian[italian]?.[LANGS.indexOf(lang)] ?? italian, values);
+// una frase arrivata dal server: la stringa italiana, o [modello, valori]
+export const say = v => Array.isArray(v) ? T(v[0], ...v[1].map(a => Array.isArray(a) ? say(a) : a)) : v ? T(v) : v;
 // segna una frase da tradurre dove è scritta; la traduce poi T
 export const N = italian => italian;
-export const errorText = msg => msg.k ? tr(msg.k, msg.n).replace(/\.?$/, '.') : msg.m;
+export const errorText = msg => msg.k ? tr(msg.k, msg.n).replace(/\.?$/, '.') : T(msg.m);
 // 1° · 1st · 1º · 1re · 1.
 export function ord(n) {
   if (lang === 'en') return n + (n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');

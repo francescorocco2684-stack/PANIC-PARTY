@@ -1,7 +1,7 @@
 // Il duello sul telefono dei due sfidanti: regole, "Pronto", gioco, esito.
 import { h, clear, fill, keyed } from '../dom.js';
 import { minigame } from '../mg/index.js';
-import { T } from '../i18n.js';
+import { T, say } from '../i18n.js';
 
 export function duelScreen(api) {
   const box = h('div', { class: 'screen' }), el = h('div', { class: 'duelstage', 'data-theme': 'mg' }, box);
@@ -16,8 +16,8 @@ export function duelScreen(api) {
       if (d.stage === 'ready') {
         stage = 'ready';
         const ready = d.ready.includes(s.you), foe = players.get(d.pids.find(p => p !== s.you));
-        changed([d.ready, !!d.countdown, foe?.connected], () => fill(box, h('p', { class: 'muted' }, T('Duello contro {0}', foe?.name || '')), h('h1', null, d.name),
-          h('div', { class: 'card' }, h('p', null, d.summary)),
+        changed([d.ready, !!d.countdown, foe?.connected], () => fill(box, h('p', { class: 'muted' }, T('Duello contro {0}', foe?.name || '')), h('h1', null, say(d.name)),
+          h('div', { class: 'card' }, h('p', null, say(d.summary))),
           h('div', { class: 'grow' }, h('button', { class: 'big goready ' + (ready ? 'good' : 'accent'), disabled: ready, onclick: () => api.send({ t: 'ready' }) }, T(ready ? 'Pronto!' : 'Pronto')),
             h('p', null, T(d.countdown ? 'Si parte!' : ready && (d.ready.length === 2 || !foe?.connected) ? 'Gli altri stanno puntando…' : ready ? 'Aspettiamo l\'altro…' : 'Il vincitore ruba 5 monete allo sconfitto.')))));
         return;

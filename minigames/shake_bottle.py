@@ -1,5 +1,6 @@
 import config
 from minigames.base import Minigame, TapLimiter, group_by, ms
+from msg import Msg
 
 
 class ShakeBottle(Minigame):
@@ -41,8 +42,8 @@ class ShakeBottle(Minigame):
 
     def score_text(self, pid):
         if pid in self.finished:
-            return f"tappo saltato in {self.finished[pid]:.1f} s"
-        return f"pressione {round(100 * self.pressure[pid] / config.BOTTLE_GOAL)}%"
+            return Msg("tappo saltato in {0} s", f"{self.finished[pid]:.1f}")
+        return Msg("pressione {0}%", round(100 * self.pressure[pid] / config.BOTTLE_GOAL))
 
     def tv_state(self):
         return {"deadline": ms(self.end), "goal": config.BOTTLE_GOAL, "pids": self.pids,
