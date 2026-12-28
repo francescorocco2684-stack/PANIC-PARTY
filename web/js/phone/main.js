@@ -14,7 +14,12 @@ import { langButton } from './lang.js';
 initPhoneLang();
 const app = document.getElementById('app');
 // la riga del pulsante è tutta sua: non copre i comandi di nessuna schermata
-const newLangButton = () => langButton(() => last && show(last)).el;
+function relabel() {
+  const written = [...app.querySelectorAll('input')].map(i => i.value);      // ridisegnando non si perde quello che si sta scrivendo
+  if (last) show(last);
+  app.querySelectorAll('input').forEach((i, k) => { i.value ||= written[k] || ''; });
+}
+const newLangButton = () => langButton(relabel).el;
 const langBar = newLangButton();
 if (languagesOn()) { document.body.classList.add('langs'); document.body.insertBefore(langBar, app); }
 const status = h('div', { class: 'status hidden' });

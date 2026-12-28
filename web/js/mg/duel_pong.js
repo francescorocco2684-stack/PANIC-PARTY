@@ -1,3 +1,4 @@
+import { T } from '../i18n.js';
 import { h, set, FONT } from '../dom.js';
 import { drawAnimal, label, box, finger } from './kit.js';
 
@@ -49,7 +50,7 @@ export default {
       if (x > -.1 && x < d.field[0] + .1) { c.fillStyle = '#ffc93c'; c.beginPath(); c.arc(x * k, y * k, r * k, 0, 7); c.fill(); }
       c.restore();
       d.pids.forEach((id, i) => { const p = players.get(id); if (p) { drawAnimal(c, p.animal, i ? W + 330 : 110, H / 2 - 30, 150, p.color); label(c, p.name, i ? W + 330 : 110, H / 2 + 80, 36); } });
-      if (d.stage === 'goal') { const p = players.get(d.scorer); if (p) label(c, `Punto a ${p.name}!`, W / 2 + 220, H / 2, 90, '#ffc93c'); }
+      if (d.stage === 'goal') { const p = players.get(d.scorer); if (p) label(c, T('Punto a {0}!', p.name), W / 2 + 220, H / 2, 90, '#ffc93c'); }
     };
     frame();
     return { update(data, ctx) { d = data; players = ctx.players; }, destroy() { cancelAnimationFrame(raf); } };
@@ -90,13 +91,13 @@ export default {
       bar(foe, plane * W - 13, COLORS[1 - me]); bar(mine ?? d.paddle[you], H - plane * W, COLORS[me]);
       const [x, y] = ballAt(d, api.now());
       c.fillStyle = '#ffc93c'; c.beginPath(); c.arc(y * W, Y(x), r * W, 0, 7); c.fill();
-      if (d.stage === 'goal') label(c, d.scorer === you ? 'Punto!' : 'Punto suo', W / 2, H * .4, 44, d.scorer === you ? '#8df0b8' : '#ffb3ab');
+      if (d.stage === 'goal') label(c, d.scorer === you ? T('Punto!') : T('Punto suo'), W / 2, H * .4, 44, d.scorer === you ? '#8df0b8' : '#ffb3ab');
     };
     frame();
     return {
       update(data, ctx) {
         d = data; you = ctx.you;
-        const other = d.pids.find(p => p !== you), now = `Tu ${d.score[you]} – ${d.score[other]} ${ctx.players.get(other)?.name || ''}`;
+        const other = d.pids.find(p => p !== you), now = T('Tu {0} – {1} {2}', d.score[you], d.score[other], ctx.players.get(other)?.name || '');
         if (score && now !== score) api.vibrate(60);
         score = now; set(head, now);
       },

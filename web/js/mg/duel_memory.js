@@ -1,8 +1,9 @@
+import { N, T } from '../i18n.js';
 import { h, set } from '../dom.js';
 import { COLORS, timerBar } from './kit.js';
 import memory from './memory.js';
 
-const NAMES = ['rosso', 'blu', 'verde', 'giallo'];
+const NAMES = [N('rosso'), N('blu'), N('verde'), N('giallo')];
 // accende per un attimo l'ultimo colore toccato
 function flasher(items, low) {
   let seen = 0, timer = 0;
@@ -22,8 +23,8 @@ export default {
     return {
       update(d, { players }) {
         const name = players.get(d.turn)?.name || '';
-        set(head, d.wrong ? `${players.get(d.wrong)?.name || ''} ha sbagliato!` : d.progress < d.length ? `${name}: ripeti la sequenza` : `${name}: aggiungi un colore`);
-        set(foot, `Sequenza di ${d.length} color${d.length === 1 ? 'e' : 'i'} · ripetuti ${d.progress}`);
+        set(head, d.wrong ? T('{0} ha sbagliato!', players.get(d.wrong)?.name || '') : d.progress < d.length ? T('{0}: ripeti la sequenza', name) : T('{0}: aggiungi un colore', name));
+        set(foot, T(d.length === 1 ? 'Sequenza di {0} colore · ripetuti {1}' : 'Sequenza di {0} colori · ripetuti {1}', d.length, d.progress));
         flash.show(d);
       },
       destroy: () => flash.stop(),
@@ -33,7 +34,7 @@ export default {
     const bar = timerBar(api), head = h('h2'), note = h('p', { class: 'huge' });
     let d = null, mine = false, was = null;
     const buttons = COLORS.map((color, i) => h('button', {
-      'aria-label': NAMES[i], 'data-color': i, style: `background:${color};min-height:130px;border-radius:32px`,
+      'aria-label': T(NAMES[i]), 'data-color': i, style: `background:${color};min-height:130px;border-radius:32px`,
       onpointerdown: e => { e.preventDefault(); if (mine && !d.wrong) { api.vibrate(15); api.send({ a: 'press', c: i }); } },
     }));
     const flash = flasher(buttons, () => mine ? '.75' : '.25');
@@ -43,7 +44,7 @@ export default {
         d = data; mine = d.turn === you;
         bar.set(d.deadline);
         if (mine !== was) { was = mine; if (mine) api.vibrate([60, 40, 60]); setTimeout(flash.refresh, 390); }
-        set(head, d.wrong ? (d.wrong === you ? 'Sbagliato!' : 'Ha sbagliato!') : !mine ? `Tocca a ${players.get(d.turn)?.name || 'l\'altro'}: memorizza` : d.progress < d.length ? 'Ripeti la sequenza' : 'Ora aggiungi un colore');
+        set(head, d.wrong ? (d.wrong === you ? T('Sbagliato!') : T('Ha sbagliato!')) : !mine ? T('Tocca a {0}: memorizza', players.get(d.turn)?.name || T("l'altro")) : d.progress < d.length ? T('Ripeti la sequenza') : T('Ora aggiungi un colore'));
         set(note, d.length ? `${d.progress} / ${d.length}` : '');
         flash.show(d);
       },

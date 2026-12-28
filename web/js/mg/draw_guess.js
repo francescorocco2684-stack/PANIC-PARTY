@@ -1,3 +1,4 @@
+import { T, points } from '../i18n.js';
 import { h, set, fill, keyed } from '../dom.js';
 import { timerBar, chip, label, box, finger, drawAnimal } from './kit.js';
 import { icon } from '../icons.js';
@@ -31,7 +32,7 @@ export default {
     }
     c.stroke();
     finger(c, x + 10, y + 30, true);
-    if (t % 4 > 2.8) label(c, '«il sole!»', 760, 200, 44, '#ffc93c');
+    if (t % 4 > 2.8) label(c, T('«il sole!»'), 760, 200, 44, '#ffc93c');
   },
   tv(root) {
     const head = h('h2');
@@ -58,13 +59,13 @@ export default {
       update(d, { players }) {
         const drawer = players.get(d.drawer);
         const name = drawer?.name || '?';
-        set(head, `Disegno ${d.turn} di ${d.turns} · ` + (d.stage === 'choose' ? `${name} sta scegliendo…` : d.stage === 'draw' ? `${name} sta disegnando` : `Era: ${d.word}`));
+        set(head, T('Disegno {0} di {1}', d.turn, d.turns) + ' · ' + (d.stage === 'choose' ? T('{0} sta scegliendo…', name) : d.stage === 'draw' ? T('{0} sta disegnando', name) : T('Era: {0}', d.word)));
         set(blanks, d.stage === 'reveal' ? d.word.toUpperCase() : d.shape.map(n => '_'.repeat(n)).join('   ') + (d.shape.length ? `  (${d.shape.join(' + ')})` : ''));
-        fill(feed, d.feed.map(f => h('div', { style: f.text === null ? 'color:#8df0b8;font-weight:600' : '' }, `${players.get(f.pid)?.name}: ${f.text === null ? 'ha indovinato!' : f.text}`)),
-          d.stage === 'reveal' && drawer ? h('div', { style: 'font-weight:bold' }, `${name} (disegno): +${d.drawerPoints}`) : null);
+        fill(feed, d.feed.map(f => h('div', { style: f.text === null ? 'color:#8df0b8;font-weight:600' : '' }, `${players.get(f.pid)?.name}: ${f.text === null ? T('ha indovinato!') : f.text}`)),
+          d.stage === 'reveal' && drawer ? h('div', { style: 'font-weight:bold' }, T('{0} (disegno): +{1}', name, d.drawerPoints)) : null);
         fill(chips, d.pids.map(id => {
           const p = players.get(id);
-          return p && chip(p, `${d.points[id]}` + (id === d.drawer ? ' disegna' : ''), d.guessed.includes(id) ? 'done' : '', 44);
+          return p && chip(p, `${d.points[id]}` + (id === d.drawer ? ' ' + T('disegna') : ''), d.guessed.includes(id) ? 'done' : '', 44);
         }));
       },
       destroy() {},
@@ -74,7 +75,7 @@ export default {
     const bar = timerBar(api), head = h('h2'), body = h('div', { class: 'screen' });
     root.append(bar.el, head, body);
     const changed = keyed();
-    let color = 0, width = 1, buffer = [], fresh = true, timer = 0, guess = null;
+    let color = 0, width = 1, buffer = [], fresh = true, timer = 0, guess = null, sheet = null;
 
     function board() {
       const canvas = h('canvas', { width: 600, height: 600, class: 'fit draw', style: 'width:100%;background:#fff;border-radius:22px;aspect-ratio:1;max-height:52vh;width:auto' });
@@ -101,15 +102,13 @@ export default {
       const up = () => { if (down) flush(); down = false; };
       canvas.addEventListener('pointerup', up);
       canvas.addEventListener('pointercancel', up);
-      clearInterval(timer); timer = setInterval(flush, 90);
-      const palette = h('div', { style: 'display:grid;grid-template-columns:repeat(8,1fr);gap:6px;width:100%' });
+            const palette = h('div', { style: 'display:grid;grid-template-columns:repeat(8,1fr);gap:6px;width:100%' });
       const sizes = h('div', { style: 'display:flex;gap:6px;justify-content:center' });
       const tools = () => [fill(palette,
-        COLORS.map((col, i) => h('button', { class: 'swatch round' + (color === i ? ' on' : ''), style: `background:${col};width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:1;padding:0;font-size:10px;color:#0b2f2a`, 'aria-label': i === 7 ? 'Gomma' : 'Colore ' + (i + 1), onclick: () => { flush(); color = i; if (i === 7) width = 2; tools(); } }, i === 7 ? 'gomma' : ''))), fill(sizes,
+        COLORS.map((col, i) => h('button', { class: 'swatch round' + (color === i ? ' on' : ''), style: `background:${col};width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:1;padding:0;font-size:10px;color:#0b2f2a`, 'aria-label': i === 7 ? T('Gomma') : T('Colore {0}', i + 1), onclick: () => { flush(); color = i; if (i === 7) width = 2; tools(); } }, i === 7 ? T('gomma') : ''))), fill(sizes,
         WIDTHS.map((w, i) => h('button', { class: 'small' + (width === i ? ' primary' : ''), onclick: () => { flush(); width = i; tools(); } }, ['•', '●', '⬤'][i])),
-        h('button', { class: 'small danger', onclick: () => { buffer = []; c.clearRect(0, 0, 600, 600); api.send({ a: 'clear' }); } }, 'Cancella'))];
-      tools();
-      return [h('div', { style: 'display:flex;justify-content:center' }, canvas), palette, sizes];
+        h('button', { class: 'small danger', onclick: () => { buffer = []; c.clearRect(0, 0, 600, 600); api.send({ a: 'clear' }); } }, T('Cancella')))];
+      return { els: [h('div', { style: 'display:flex;justify-content:center' }, canvas), palette, sizes], tools, flush };
     }
 
     return {
@@ -118,28 +117,35 @@ export default {
         if (d.deadline) bar.set(d.deadline);
         bar.el.style.visibility = d.deadline ? 'visible' : 'hidden';
         changed([d.turn, d.stage, drawing, d.mine > 0], () => {
-          clearInterval(timer); buffer = []; guess = null;
+          clearInterval(timer); guess = null;
+          if (sheet?.turn !== d.turn) buffer = [];
           const who = players.get(d.drawer)?.name || '?';
           if (d.stage === 'reveal') {
-            set(head, `Era: ${d.word}`);
-            return fill(body, h('div', { class: 'grow' }, h('div', { class: 'huge' }, `${d.points} punti`)));
+            set(head, T('Era: {0}', d.word));
+            return fill(body, h('div', { class: 'grow' }, h('div', { class: 'huge' }, points(d.points, '{0} punti'))));
           }
           if (drawing && d.stage === 'choose') {
-            set(head, 'Cosa vuoi disegnare?');
+            set(head, T('Cosa vuoi disegnare?'));
             api.vibrate([80, 60, 80]);
             return fill(body, h('div', { class: 'grow' }, h('div', { class: 'opts', style: 'width:100%' }, d.options.map((w, i) => h('button', { class: 'primary', onclick: () => api.send({ a: 'choose', i }) }, w)))));
           }
-          if (drawing) { set(head, `Disegna: ${d.word}`); color = 0; width = 1; return fill(body, board()); }
-          if (d.stage === 'choose') { set(head, `Tocca a ${who}`); return fill(body, h('div', { class: 'grow' }, icon('pencil', 130))); }
-          if (d.mine) { set(head, 'Indovinato!'); return fill(body, h('div', { class: 'grow' }, h('div', { class: 'huge' }, `+${d.mine}`))); }
-          set(head, `Cosa disegna ${who}?`);
-          const input = h('input', { maxlength: 30, placeholder: 'Scrivi qui…', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send' });
+          if (drawing) {
+            set(head, T('Disegna: {0}', d.word));
+            // cambiando lingua il foglio resta quello, col suo disegno: si rifanno solo le scritte
+            if (sheet?.turn !== d.turn) { color = 0; width = 1; sheet = { turn: d.turn, ...board() }; }
+            sheet.tools(); clearInterval(timer); timer = setInterval(sheet.flush, 90);
+            return fill(body, sheet.els);
+          }
+          if (d.stage === 'choose') { set(head, T('Tocca a {0}', who)); return fill(body, h('div', { class: 'grow' }, icon('pencil', 130))); }
+          if (d.mine) { set(head, T('Indovinato!')); return fill(body, h('div', { class: 'grow' }, h('div', { class: 'huge' }, `+${d.mine}`))); }
+          set(head, T('Cosa disegna {0}?', who));
+          const input = h('input', { maxlength: 30, placeholder: T('Scrivi qui…'), autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send' });
           const hint = h('p', { class: 'error' });
           const submit = e => { e.preventDefault(); if (input.value.trim()) { api.send({ a: 'guess', text: input.value }); input.value = ''; } };
           guess = hint;
-          fill(body, h('form', { class: 'list', onsubmit: submit }, input, h('button', { class: 'primary big', type: 'submit' }, 'Prova')), hint, h('p', { class: 'muted' }, 'Guarda il disegno sulla TV.'));
+          fill(body, h('form', { class: 'list', onsubmit: submit }, input, h('button', { class: 'primary big', type: 'submit' }, T('Prova'))), hint, h('p', { class: 'muted' }, T('Guarda il disegno sulla TV.')));
         });
-        if (guess) set(guess, d.near ? `«${d.near}»: ci sei quasi!` : '');
+        if (guess) set(guess, d.near ? T('«{0}»: ci sei quasi!', d.near) : '');
       },
       destroy() { clearInterval(timer); bar.stop(); },
     };

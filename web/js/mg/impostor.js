@@ -1,5 +1,6 @@
 // L'impostore: indizi e voti; la scena sta in ../newgames.js.
-import { h } from '../dom.js';
+import { T } from '../i18n.js';
+import { h, set } from '../dom.js';
 import { createImpostor } from '../newgames.js';
 import { pixelStage, pixelDemo, cast, SAMPLE, calmNow } from './pixel.js';
 import { sounds, cl } from './scene.js';
@@ -31,8 +32,8 @@ export default {
   phone(root, api) {
     let d = null, players = null, you = null, timer = 0;
     const view = pixelStage(root, createImpostor, t => { const s = d && scene(d, players, api, t, { me: d.pids.indexOf(you), mine: d.mine ? d.pids.indexOf(d.mine) : null, word: d.word }); if (s) s.players[s.me].clue ||= d.clue || ''; return s; });
-    const input = h('input', { maxlength: 13, placeholder: 'Il tuo indizio', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', 'aria-label': 'Il tuo indizio' }), error = h('p');
-    const form = h('form', { class: 'pixelsay', onsubmit: e => { e.preventDefault(); error.textContent = ''; if (input.value.trim()) { api.send({ a: 'clue', text: input.value }); input.blur(); } } }, input, error, h('button', { class: 'good', type: 'submit' }, 'Invia'));
+    const input = h('input', { maxlength: 13, autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send' }), error = h('p'), send = h('button', { class: 'good', type: 'submit' });
+    const form = h('form', { class: 'pixelsay', onsubmit: e => { e.preventDefault(); error.textContent = ''; if (input.value.trim()) { api.send({ a: 'clue', text: input.value }); input.blur(); } } }, input, error, send);
     view.el.append(form);
     view.el.addEventListener('pointerdown', e => {
       if (e.target.tagName !== 'CANVAS') return;
@@ -41,9 +42,10 @@ export default {
     });
     return {
       update(data, ctx) {
-        if (d && data.rejected > d.rejected) { error.textContent = 'Non puoi scrivere la tua parola!'; api.vibrate(120); }
+        if (d && data.rejected > d.rejected) { error.textContent = T('Non puoi scrivere la tua parola!'); api.vibrate(120); }
         if (d?.stage === 'write' && data.stage === 'vote') api.vibrate(80);
         if (data.stage === 'show' && d?.stage !== 'show') { clearTimeout(timer); timer = setTimeout(() => api.vibrate(data.odd === ctx.you ? [200, 80, 200] : 80), Math.max(0, data.since + TOLD - api.now())); }
+        input.placeholder = T('Il tuo indizio'); input.setAttribute('aria-label', T('Il tuo indizio')); set(send, T('Invia'));
         d = data; players = ctx.players; you = ctx.you; form.hidden = d.stage !== 'write' || d.clue !== null;
       },
       destroy() { clearTimeout(timer); view.destroy(); },

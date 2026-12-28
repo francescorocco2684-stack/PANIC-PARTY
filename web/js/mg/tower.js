@@ -1,4 +1,5 @@
 // La torre: il piano che scorre lo calcola ogni schermo dall'orologio del server (vedi sway in tower.py).
+import { T } from '../i18n.js';
 import { drawAnimal, INK } from './kit.js';
 import { fullScene, sounds, mix, cl, wn, rr, el, txt, btn, banner, YEL } from './scene.js';
 
@@ -39,8 +40,8 @@ export default {
       c.save(); c.beginPath(); c.rect(-v.ox, -v.oy, 960 + v.ox * 2, 462 + v.oy); c.clip(); d.pids.forEach((id, i) => { const p = players.get(id); if (p) draw(c, p, look(d, id, now), left + col * (i + .5), base, u, H, 0); }); c.restore();
       c.fillStyle = '#35208a'; c.fillRect(-v.ox - 1, 462, 962 + v.ox * 2, 80 + v.oy);
       d.pids.forEach((id, i) => { const p = players.get(id), w = d.towers[id], x = left + col * (i + .5), f = w.b.length - 1; if (!p) return; drawAnimal(c, p.animal, x - 22, 489, 34, p.color, d.over && f === d.best ? YEL : '#fff'); txt(c, f, x + 18, 490, 28, w.dead ? '#ffc2bb' : '#fff'); });
-      rr(c, 14 - v.ox, 14 - v.oy, 300, 42, 21, 'rgba(35,20,95,.75)'); txt(c, now < d.begin ? 'Pronti…' : 'Chi costruisce più in alto?', 164 - v.ox, 36 - v.oy, 20);
-      if (d.over) { const win = d.pids.filter(id => d.towers[id].b.length - 1 === d.best); banner(c, 480, 230, 44, win.length === 1 ? `Vince ${players.get(win[0])?.name}!` : 'Vittoria a pari merito!'); }
+      rr(c, 14 - v.ox, 14 - v.oy, 300, 42, 21, 'rgba(35,20,95,.75)'); txt(c, now < d.begin ? T('Pronti…') : T('Chi costruisce più in alto?'), 164 - v.ox, 36 - v.oy, 20);
+      if (d.over) { const win = d.pids.filter(id => d.towers[id].b.length - 1 === d.best); banner(c, 480, 230, 44, win.length === 1 ? T('Vince {0}!', players.get(win[0])?.name) : T('Vittoria a pari merito!')); }
     });
     return {
       update(data, ctx) {
@@ -59,7 +60,7 @@ export default {
       if (held !== null && (heldFor !== n || performance.now() - heldAt > 900)) held = null;
       sky(c, v, 270, 500, n, now / 1000); draw(c, me, look(d, you, now, held), 135, 396, 122, 34, cam);
       rr(c, 85, 14, 100, 52, 26, 'rgba(35,20,95,.8)'); txt(c, n - 1, 135, 41, 34);
-      if (w.dead || d.over) { rr(c, 20, 416, 230, 64, 20, '#35208a'); const top = d.over && n - 1 === d.best; txt(c, top ? 'La più alta!' : w.dead ? 'Mancata! Torre finita' : 'Tempo scaduto', 135, 449, 21, top ? YEL : '#fff'); } else { btn(c, 25, 416, 220, 62, YEL, '#c28a10', 22); txt(c, now < d.begin ? 'Pronti…' : 'Tocca per lasciare', 135, 448, 22, INK); }
+      if (w.dead || d.over) { rr(c, 20, 416, 230, 64, 20, '#35208a'); const top = d.over && n - 1 === d.best; txt(c, top ? T('La più alta!') : w.dead ? T('Mancata! Torre finita') : T('Tempo scaduto'), 135, 449, 21, top ? YEL : '#fff'); } else { btn(c, 25, 416, 220, 62, YEL, '#c28a10', 22); txt(c, now < d.begin ? T('Pronti…') : T('Tocca per lasciare'), 135, 448, 22, INK); }
     });
     view.el.addEventListener('pointerdown', e => {
       e.preventDefault();

@@ -1,3 +1,4 @@
+import { T } from '../i18n.js';
 import { h, set } from '../dom.js';
 import { timerBar, label, drawIcon, finger, drawAnimal } from './kit.js';
 import { sensorBar, watchShake } from '../sensors.js';
@@ -56,7 +57,7 @@ export default {
     };
   },
   phone(root, api) {
-    const bar = timerBar(api), head = h('h2', null, 'Scuoti o sfrega!');
+    const bar = timerBar(api), head = h('h2');
     const canvas = h('canvas', { width: 600, height: 760, class: 'pad', style: 'width:100%;height:100%;min-height:0;flex:1;background:#35208a;object-fit:contain' });
     let pending = 0, travelled = 0, last = null, d = null, raf = 0, color = '#ff7a1a', stop = null, sentAt = 0;
     const sensor = sensorBar(() => { stop?.(); stop = watchShake(force => { pending += force; }); });
@@ -91,7 +92,7 @@ export default {
       update(data, { players, you }) {
         d = data; color = players.get(you)?.color || color;
         bar.set(d.deadline);
-        if (d.pressure >= d.goal) set(head, 'BOTTO!');
+        set(head, d.pressure >= d.goal ? T('BOTTO!') : T('Scuoti o sfrega!'));
       },
       destroy() { cancelAnimationFrame(raf); stop?.(); bar.stop(); },
     };

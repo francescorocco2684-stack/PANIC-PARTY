@@ -1,7 +1,8 @@
+import { N, T } from '../i18n.js';
 import { h, set, fill, keyed } from '../dom.js';
 import { COLORS, timerBar, chip, box, finger } from './kit.js';
 
-const NAMES = ['rosso', 'blu', 'verde', 'giallo'];
+const NAMES = [N('rosso'), N('blu'), N('verde'), N('giallo')];
 
 // quale colore della sequenza è acceso adesso (-1 nessuno)
 function lit(d, now) {
@@ -39,7 +40,7 @@ export default {
     return {
       update(data, { players }) {
         d = data;
-        set(head, d.stage === 'show' ? `Guardate: ${d.length} colori` : d.stage === 'input' ? 'Ripetete la sequenza!' : 'Fatto!');
+        set(head, d.stage === 'show' ? T('Guardate: {0} colori', d.length) : d.stage === 'input' ? T('Ripetete la sequenza!') : T('Fatto!'));
         fill(chips, d.pids.map(id => {
           const p = players.get(id);
           if (!p) return null;
@@ -54,7 +55,7 @@ export default {
     const bar = timerBar(api), head = h('h2');
     let d = null, raf = 0, last = -1, flash = -1, flashUntil = 0;
     const buttons = COLORS.map((color, i) => h('button', {
-      'aria-label': NAMES[i], 'data-color': i, style: `background:${color};min-height:130px;border-radius:32px`,
+      'aria-label': T(NAMES[i]), 'data-color': i, style: `background:${color};min-height:130px;border-radius:32px`,
       onpointerdown: e => {
         e.preventDefault();
         if (d?.stage !== 'input' || d.isOut) return;
@@ -82,7 +83,7 @@ export default {
         d = data;
         if (d.deadline) bar.set(d.deadline);
         bar.el.style.visibility = d.deadline ? 'visible' : 'hidden';
-        set(head, d.isOut ? 'Sbagliato: sei fuori' : d.stage === 'show' ? 'Guarda…' : d.stage === 'input' ? 'Tocca a te!' : 'Ben fatto!');
+        set(head, d.isOut ? T('Sbagliato: sei fuori') : d.stage === 'show' ? T('Guarda…') : d.stage === 'input' ? T('Tocca a te!') : T('Ben fatto!'));
         set(dots, d.isOut ? '' : d.stage === 'input' ? `${d.progress} / ${d.length}` : '');
       },
       destroy() { cancelAnimationFrame(raf); bar.stop(); },

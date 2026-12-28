@@ -1,3 +1,4 @@
+import { T } from '../i18n.js';
 import { h, set, fill, keyed } from '../dom.js';
 import { INK, drawIcon, timerBar, chip, label, box, finger, drawAnimal } from './kit.js';
 import { roll, glide } from './ball.js';
@@ -66,7 +67,7 @@ export default {
     };
   },
   phone(root, api) {
-    const bar = timerBar(api), head = h('p', null, 'Porta la pallina alla bandierina');
+    const bar = timerBar(api), head = h('p');
     const canvas = h('canvas', { width: 980, height: 1260, class: 'fit', style: ['vh', 'dvh'].map(u => `max-height:min(62${u}, calc(100${u} - 120px - ${SIDE}))`).join(';') });
     const knob = h('div', { style: 'position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#ffc93c;box-shadow:0 5px 0 #c28a10;pointer-events:none' });
     const stick = h('div', { class: 'stick', style: `position:relative;width:${SIDE};height:${SIDE};border-radius:50%;background:#35208a;touch-action:none;flex:none` }, knob);
@@ -115,7 +116,7 @@ export default {
       update(data, { players, you }) {
         d = data; me = players.get(you);
         bar.set(d.deadline);
-        if (d.done) set(head, 'Arrivato! Aspetta gli altri.');
+        set(head, d.done ? T('Arrivato! Aspetta gli altri.') : T('Porta la pallina alla bandierina'));
       },
       destroy() { cancelAnimationFrame(raf); bar.stop(); },
     };

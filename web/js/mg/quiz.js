@@ -1,3 +1,4 @@
+import { T, points } from '../i18n.js';
 import { h, set, fill, keyed } from '../dom.js';
 import { INK, timerBar, chip, box, label, finger } from './kit.js';
 
@@ -7,7 +8,7 @@ const MARKS = ['▲', '◆', '●', '■'];
 export default {
   demo(c, t) {
     const k = t % 4;
-    label(c, 'Quanto fa 2 + 2?', 450, 60, 44);
+    label(c, T('Quanto fa 2 + 2?'), 450, 60, 44);
     ['3', '4', '5', '22'].forEach((v, i) => {
       const x = 130 + (i % 2) * 340, y = 120 + Math.floor(i / 2) * 130;
       c.globalAlpha = k > 2.2 && i !== 1 ? .3 : 1;
@@ -21,7 +22,7 @@ export default {
     root.append(head, question, answers, chips);
     return {
       update(d, { players }) {
-        set(head, `Domanda ${d.q + 1} di ${d.total}`);
+        set(head, T('Domanda {0} di {1}', d.q + 1, d.total));
         set(question, d.text);
         const reveal = d.stage === 'reveal';
         fill(answers, d.options.map((text, i) => h('div', { class: 'panel answer' + (reveal ? (i === d.right ? ' right' : ' wrong') : '') },
@@ -54,7 +55,7 @@ export default {
               style: `background:${COLORS[i]};color:#0b2f2a;--edge:rgba(35,20,95,.6);opacity:${dim ? .35 : 1};${d.mine === i ? 'outline:6px solid #fff' : ''}`,
               disabled: reveal || d.mine !== null, onclick: () => api.send({ a: 'answer', q: d.q, c: i }),
             }, `${MARKS[i]} ${text}`);
-          })), h('h2', null, reveal ? (d.mine === d.right ? 'Giusto!' : d.mine === null ? 'Tempo scaduto!' : 'Sbagliato') : `${d.points} punti`));
+          })), h('h2', null, reveal ? (d.mine === d.right ? T('Giusto!') : d.mine === null ? T('Tempo scaduto!') : T('Sbagliato')) : points(d.points, '{0} punti')));
         });
       },
       destroy: () => bar.stop(),

@@ -1,3 +1,4 @@
+import { T } from '../i18n.js';
 import { h, set } from '../dom.js';
 import { drawAnimal, label, finger } from './kit.js';
 
@@ -47,7 +48,7 @@ export default {
       const [x, y] = ahead(d, api.now()); if (d.stage === 'play') puck(c, x * K, y * K, d.field[2] * K);
       c.restore();
       d.pids.forEach((id, i) => { const p = players.get(id); if (p) { drawAnimal(c, p.animal, i ? W + 330 : 110, K / 2 - 30, 150, p.color); label(c, p.name, i ? W + 330 : 110, K / 2 + 80, 36); } });
-      const p = players.get(d.scorer); if (d.stage === 'goal' && p) label(c, `Gol di ${p.name}!`, W / 2 + 220, K / 2, 90, '#d8343f'); else if (d.golden) label(c, 'Gol d\'oro: chi segna vince', W / 2 + 220, K - 50, 44, '#1d4b68');
+      const p = players.get(d.scorer); if (d.stage === 'goal' && p) label(c, T('Gol di {0}!', p.name), W / 2 + 220, K / 2, 90, '#d8343f'); else if (d.golden) label(c, T("Gol d'oro: chi segna vince"), W / 2 + 220, K - 50, 44, '#1d4b68');
     };
     frame();
     return { update(data, ctx) { d = data; players = ctx.players; }, destroy() { cancelAnimationFrame(raf); } };
@@ -82,13 +83,13 @@ export default {
       const own = mine || d.mallet[you]; mallet(c, own[0] * K, own[1] * K, big * K, me);
       const [x, y] = ahead(d, api.now()); if (d.stage === 'play') puck(c, x * K, y * K, r * K);
       c.restore();
-      if (d.stage === 'goal') label(c, d.scorer === you ? 'Gol!' : 'Gol subito', K / 2, K * .6, 48, d.scorer === you ? '#23895a' : '#d8343f'); else if (d.golden) label(c, 'Gol d\'oro!', K / 2, K * .8, 30, '#1d4b68');
+      if (d.stage === 'goal') label(c, d.scorer === you ? T('Gol!') : T('Gol subito'), K / 2, K * .6, 48, d.scorer === you ? '#23895a' : '#d8343f'); else if (d.golden) label(c, T("Gol d'oro!"), K / 2, K * .8, 30, '#1d4b68');
     };
     frame();
     return {
       update(data, ctx) {
         d = data; you = ctx.you;
-        const other = d.pids.find(p => p !== you), now = `Tu ${d.score[you]} – ${d.score[other]} ${ctx.players.get(other)?.name || ''}`;
+        const other = d.pids.find(p => p !== you), now = T('Tu {0} – {1} {2}', d.score[you], d.score[other], ctx.players.get(other)?.name || '');
         if (score && now !== score) api.vibrate(60);
         score = now; set(head, now);
       },

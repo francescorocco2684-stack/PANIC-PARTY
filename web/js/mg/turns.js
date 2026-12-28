@@ -1,4 +1,5 @@
 // Pezzi comuni ai minigiochi a turni: chi c'è, la classifica in TV, la risposta scritta sul telefono.
+import { T } from '../i18n.js';
 import { h, set, fill, keyed } from '../dom.js';
 import { timerBar, chip, drawAnimal, box, label } from './kit.js';
 import { avatar } from '../animals.js';
@@ -10,12 +11,12 @@ export const who = (player, text, size = 110) => h('div', { style: 'display:flex
 
 // modulo per la risposta scritta; `hint(d)` mostra «quasi» o «no»
 export function answerForm(api, question) {
-  const input = h('input', { maxlength: 30, placeholder: 'Scrivi qui…', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', 'aria-label': question });
+  const input = h('input', { maxlength: 30, placeholder: T('Scrivi qui…'), autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', 'aria-label': question });
   const note = h('p', { class: 'error', style: 'min-height:1.4em;text-align:center' });
   const submit = e => { e.preventDefault(); if (input.value.trim()) { api.send({ a: 'guess', text: input.value }); input.value = ''; } };
   return {
-    el: [h('p', { style: 'text-align:center' }, question), h('form', { class: 'list', onsubmit: submit }, input, h('button', { class: 'primary big', type: 'submit' }, 'Invia')), note],
-    hint: d => set(note, d.near ? 'Quasi!' : d.wrong ? 'No, riprova' : ''),
+    el: [h('p', { style: 'text-align:center' }, question), h('form', { class: 'list', onsubmit: submit }, input, h('button', { class: 'primary big', type: 'submit' }, T('Invia'))), note],
+    hint: d => set(note, d.near ? T('Quasi!') : d.wrong ? T('No, riprova') : ''),
   };
 }
 
@@ -36,8 +37,8 @@ export function turnPhone(root, api, key, draw, patch = () => {}) {
 }
 
 // telefono di chi ha indovinato e di chi guarda la soluzione
-export const solved = points => h('div', { class: 'grow' }, h('div', { class: 'huge' }, 'Giusto!'), h('div', { class: 'huge' }, `+${points}`), h('p', { class: 'muted' }, 'Non dire la risposta ad alta voce.'));
-export const answerWas = (d, text) => h('div', { class: 'grow' }, h('p', { class: 'muted' }, 'Era'), h('div', { class: 'huge' }, text), h('div', { class: 'huge' }, `+${d.gain[d.you] || 0}`));
+export const solved = points => h('div', { class: 'grow' }, h('div', { class: 'huge' }, T('Giusto!')), h('div', { class: 'huge' }, `+${points}`), h('p', { class: 'muted' }, T('Non dire la risposta ad alta voce.')));
+export const answerWas = (d, text) => h('div', { class: 'grow' }, h('p', { class: 'muted' }, T('Era')), h('div', { class: 'huge' }, text), h('div', { class: 'huge' }, `+${d.gain[d.you] || 0}`));
 
 // animazione d'esempio nella pre-lobby: chi fa la cosa e un fumetto
 export function demoTurn(c, t, secret, bubbles) {

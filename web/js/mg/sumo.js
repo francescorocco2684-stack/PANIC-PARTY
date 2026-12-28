@@ -1,4 +1,5 @@
 // Sumo sul ghiaccio: il server muove tutti, qui si addolcisce il movimento fra un aggiornamento e l'altro.
+import { T, ord } from '../i18n.js';
 import { drawAnimal } from './kit.js';
 import { fullScene, sounds, cl, wn, rr, el, poly, txt, fit, banner, YEL } from './scene.js';
 
@@ -66,9 +67,9 @@ export default {
       if (!world.d) return;
       const s = world.scene(dt), d = world.d, n = s.P.length, up = s.D.filter(q => !q.out).length, w = n > 6 ? 54 : 142;
       water(c, v, 960, 540, '#1b6a94', '#0d3a5e'); arena(c, s, 480, 252, 380, 196, d.size * 350); kerb(c, s, 480, 252, 380, 196, 11);
-      if (!d.over) { rr(c, 370, 8, 220, 46, 23, 'rgba(13,58,94,.75)'); txt(c, s.t < 0 ? 'Pronti…' : `Restano in ${up}`, 480, 32, 28); }
+      if (!d.over) { rr(c, 370, 8, 220, 46, 23, 'rgba(13,58,94,.75)'); txt(c, s.t < 0 ? T('Pronti…') : T('Restano in {0}', up), 480, 32, 28); }
       s.P.forEach((p, i) => { const x = 480 + (i - (n - 1) / 2) * (w + 8) - w / 2; c.globalAlpha = s.D[i].out ? .35 : 1; rr(c, x, 476, w, 40, 20, '#35208a'); drawAnimal(c, p.animal, x + (n > 6 ? 27 : 21), 496, 30, p.color); if (n <= 6) fit(c, p.name, x + 42, 497, 17, w - 52, '#fff', 600, 'left'); c.globalAlpha = 1; });
-      if (d.over) { const i = d.pids.findIndex(id => !d.out[id]); if (i >= 0) banner(c, 480, s.D[i].y < 0 ? 385 : 130, 46, `Vince ${s.P[i].name}!`); }
+      if (d.over) { const i = d.pids.findIndex(id => !d.out[id]); if (i >= 0) banner(c, 480, s.D[i].y < 0 ? 385 : 130, 46, T('Vince {0}!', s.P[i].name)); }
     });
     return { update: (d, { players }) => world.update(d, players), destroy: view.destroy };
   },
@@ -83,11 +84,11 @@ export default {
       const s = world.scene(dt), i = d.pids.indexOf(you), me = s.P[i];
       water(c, v, 270, 500, '#175a83', '#0f4166'); arena(c, s, 135, 126, 120, 94, d.size * 145, i); kerb(c, s, 135, 126, 120, 94, 5);
       if (!me) return;
-      if (s.D[i].out) { txt(c, 'In acqua!', 135, 330, 36); txt(c, `Arrivi ${1 + d.pids.filter(id => !d.out[id] || d.out[id] > d.out[you]).length}°`, 135, 370, 21, '#bfe6f1'); return; }
-      if (d.over) { txt(c, 'Hai vinto!', 135, 350, 40, YEL); return; }
+      if (s.D[i].out) { txt(c, T('In acqua!'), 135, 330, 36); txt(c, T('Arrivi {0}', ord(1 + d.pids.filter(id => !d.out[id] || d.out[id] > d.out[you]).length)), 135, 370, 21, '#bfe6f1'); return; }
+      if (d.over) { txt(c, T('Hai vinto!'), 135, 350, 40, YEL); return; }
       el(c, 135, 366, 96, 96, '#0b3a5a'); c.lineWidth = 3; c.strokeStyle = '#2b7aa5'; c.stroke();
       const x = 135 + dir[0] * 60, y = 366 + dir[1] * 60; el(c, x, y + 5, 36, 36, '#c28a10'); el(c, x, y, 36, 36, YEL); drawAnimal(c, me.animal, x, y, 42, me.color, null);
-      txt(c, 'Trascina per spingere', 135, 485, 17, '#d3effb', 500);
+      txt(c, T('Trascina per spingere'), 135, 485, 17, '#d3effb', 500);
     });
     const aim = e => { const [x, y] = view.point(e), a = (x - 135) / 70, b = (y - 366) / 70, m = Math.max(1, Math.hypot(a, b)); dir = [a / m, b / m]; };
     view.el.addEventListener('pointerdown', e => { e.preventDefault(); held = true; try { view.el.setPointerCapture(e.pointerId); } catch { /* non serve */ } aim(e); flush(); });
