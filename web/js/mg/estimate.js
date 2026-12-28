@@ -1,9 +1,10 @@
-import { T } from '../i18n.js';
+import { getLang, T } from '../i18n.js';
 import { h, set, fill, keyed } from '../dom.js';
 import { INK, timerBar, chip, label, box, finger, DEMO, drawAnimal } from './kit.js';
 
 // 384400 -> 384.400
-const num = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.');
+// le migliaia come le scrive chi guarda: 1,000 (en), 1 000 (fr), 1.000 (le altre)
+const num = v => String(v).replace(/\B(?=(\d{3})+$)/g, { en: ',', fr: '\u00a0' }[getLang()] || '.');
 
 export default {
   demo(c, t) {

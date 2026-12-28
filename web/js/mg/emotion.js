@@ -4,7 +4,7 @@ import { h, set, fill } from '../dom.js';
 import { chip } from './kit.js';
 import { name, big, gainChips, who, turnPhone, demoTurn } from './turns.js';
 
-const said = (d, size) => big(`«${d.phrase}»`, size);
+const said = (d, size) => big(T('«{0}»', d.phrase), size);
 
 export default {
   demo(c, t) { demoTurn(c, t, T('«È finito il latte»'), [T('Offeso?'), T('Innamorato?'), T('Terrorizzato!')]); },
@@ -25,7 +25,7 @@ export default {
     let count = null;
     return turnPhone(root, api, d => [d.turn, d.stage, d.mine, d.emotion], (d, { players, you }) => {
       count = null;
-      const phrase = h('div', { class: 'card', style: 'font-size:24px;font-weight:700;text-align:center' }, `«${d.phrase}»`);
+      const phrase = h('div', { class: 'card', style: 'font-size:24px;font-weight:700;text-align:center' }, T('«{0}»', d.phrase));
       if (d.stage === 'reveal') return [phrase, h('div', { class: 'grow' }, h('p', { class: 'muted' }, T("L'emozione era")), h('div', { class: 'huge' }, d.emotion), h('div', { class: 'huge' }, `+${d.gain[you] || 0}`))];
       if (d.actor === you) {
         api.vibrate([80, 60, 80]);
