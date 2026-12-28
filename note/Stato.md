@@ -12,10 +12,10 @@ pronto, schermi sempre accesi, registro dei tiri di dado, modalità "Solo minigi
 - I compagni finti giocano anche i cinque nuovi.
 - [[Chi sono]] accorciato: sotto i 15 minuti anche nel caso peggiore.
 
-## In corso: le lingue (sul ramo, non ancora nella versione principale)
+## Le lingue (nella versione principale)
 
-Anteprima approvata. Pulsante e lingua della TV sono visibili a tutti (sul ramo). Italiano, inglese, portoghese del Brasile, francese, tedesco. Il pulsante andrà nella versione
-principale solo dopo la tappa 4.
+Italiano, inglese, portoghese del Brasile, francese, tedesco. Ogni telefono sceglie la sua con il pulsante A/文; quella della TV
+la decide l'host, anche in partita. Nelle scene in pixel il pulsante resta coperto.
 
 1. **Fatta**: pulsante A/文, lingua di ogni telefono e della TV, nome, sala d'attesa e impostazioni.
 2. **Fatta**: tutte le altre scritte, comprese le frasi del server (arrivano come modello e valori, `msg.py`).
