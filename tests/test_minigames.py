@@ -904,3 +904,20 @@ def test_the_drawn_ball_never_goes_through_a_wall():
     path = [(.5, .5)] + json.loads(out)
     assert not [(a, b) for a, b in zip(path, path[1:]) if crosses(game, a, b)]
     assert len({(int(x), int(y)) for x, y in path}) > 20
+
+
+@pytest.mark.parametrize("cls", [*REGISTRY.values(), *DUELS.values()], ids=lambda c: c.id)
+def test_starts_with_someone_already_disconnected(cls):
+    players = [1, 2] if cls.id in DUELS else list(range(1, max(3, cls.min_players) + 1))
+    game = cls(players, random.Random(1))
+    game.set_connected(2, False, 100.0)          # come fa il match: prima di start
+    game.start(100.0)
+    now = 100.0
+    for i in range(100):
+        if i == 50:
+            game.set_connected(2, True, now)
+        now += 0.1
+        game.tick(now)
+        game.tv_state()
+        game.phone_state(1)
+        game.phone_state(2)

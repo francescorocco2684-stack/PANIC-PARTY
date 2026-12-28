@@ -35,7 +35,7 @@ class Statues(Minigame):
 
     def set_connected(self, pid, connected, now):
         super().set_connected(pid, connected, now)
-        if not connected:
+        if not connected and hasattr(self, "hold"):       # il match avvisa anche prima di start
             self.hold.discard(pid)
 
     def _running(self, pid, now):
