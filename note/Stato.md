@@ -10,9 +10,6 @@ pronto, schermi sempre accesi, registro dei tiri di dado, modalità "Solo minigi
 - I cinque minigiochi approvati: [[Il mimo]], [[Dillo con emozione]], [[Parola proibita]], [[Chi sono]], [[Fuga a ostacoli]].
 - "Solo minigiochi": pulsanti "Tutti" e "Nessuno", opzione "Uno per tipo", segnati quelli che vogliono più persone.
 - I compagni finti giocano anche i cinque nuovi.
-
-## Sul ramo di lavoro, da verificare
-
 - [[Chi sono]] accorciato: sotto i 15 minuti anche nel caso peggiore.
 
 ## Dopo
