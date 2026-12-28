@@ -3,6 +3,7 @@ import unicodedata
 from functools import lru_cache
 
 import config
+from minigames.data.synonyms import SYNONYMS
 from msg import version
 
 ARTICLES = {"it": ("il", "lo", "la", "i", "gli", "le", "un", "uno", "una"),
@@ -70,17 +71,23 @@ def _spelled(pool, lang):
     return frozenset(normalize(version(w, lang), lang) for w in pool)
 
 
+def _also(word, lang):
+    """La parola e i suoi sinonimi."""
+    more = SYNONYMS[lang].get(word)
+    return (word, *more.split("|")) if more else (word,)
+
+
 def judge(text, answer, lang, pool):
     """'si', 'quasi' o 'no' per la parola `answer` (una `Tr`) scritta da chi gioca in `lang`.
 
-    Vale in qualsiasi lingua. Prima conta la parola esatta nella lingua di chi scrive; un'altra parola del
+    Vale in qualsiasi lingua, anche con un sinonimo. Prima conta la parola esatta nella lingua di chi scrive; un'altra parola del
     gioco (`pool`) scritta giusta è sbagliata, anche se somiglia; solo dopo si guardano refusi e altre lingue.
     """
     mine, said = version(answer, lang), normalize(text, lang)
-    if said and said == normalize(mine, lang):
+    if said and said in {normalize(w, lang) for w in _also(mine, lang)}:
         return "si"
     if said in _spelled(pool, lang):
         return "no"
-    if matches(text, mine, lang) or any(matches(text, version(answer, other), other) for other in config.LANGS):
+    if any(matches(text, w, other) for other in (lang, *config.LANGS) for w in _also(version(answer, other), other)):
         return "si"
     return "quasi" if close(text, mine, lang) else "no"

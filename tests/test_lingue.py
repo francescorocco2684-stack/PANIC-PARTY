@@ -6,7 +6,7 @@ import config
 
 from game.players import ANIMALS, COLORS
 from minigames import REGISTRY, Bag
-from minigames.text import judge, matches
+from minigames.text import judge, matches, normalize
 from msg import ByLang, Tr, pick, version
 from tests.test_room import last, make_room, phone
 
@@ -135,3 +135,18 @@ def test_no_word_of_a_game_counts_as_another_one():
             wrong = [(answer, text) for answer in pool for w, text in said.items()
                      if w != answer and judge(text, answer, lang, pool) == "si"]
             assert not wrong, (name, lang, wrong[:8])
+
+
+def test_synonyms_are_accepted_and_never_mean_another_word():
+    from minigames.data.synonyms import SYNONYMS
+    used = set()
+    for name, pool in pools().items():
+        for lang in config.LANGS:
+            shown = {normalize(version(w, lang), lang): w for w in pool}
+            for w in pool:
+                more = SYNONYMS[lang].get(version(w, lang))
+                for other in more.split("|") if more else ():
+                    used.add((lang, version(w, lang)))
+                    assert shown.get(normalize(other, lang), w) == w, (name, lang, other)
+                    assert judge(other, w, lang, pool) == "si", (name, lang, other)
+    assert used == {(lang, word) for lang, table in SYNONYMS.items() for word in table}      # niente voci a vuoto
