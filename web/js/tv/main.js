@@ -41,7 +41,7 @@ function soundtrack(s) {
 }
 function show(s) {
   state = s;
-  if (s.settings) setLang(s.settings.tvLang);      // la TV ha la sua lingua, scelta dall'host
+  setLang(s.tvLang);      // la TV ha la sua lingua, scelta dall'host anche a partita iniziata
   sound.textContent = tr('sound');
   if (s.phase !== 'lobby' && !data) return;       // aspetta la mappa
   if (s.phase !== currentKey) {

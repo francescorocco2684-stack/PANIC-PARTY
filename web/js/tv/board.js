@@ -22,7 +22,8 @@ export default function boardScreen(root, api) {
   const prop = (dur, draw) => props.push({ dur, draw, t: 0 });
   const time = h('b'), stepsLeft = h('b'), stepsWord = h('span'), stepsBox = h('div', { class: 'steps hidden' }, stepsLeft, stepsWord);
   // quanti passi mancano: scala a ogni casella e resta fermo mentre si sceglie ai bivi
-  function steps(n) { set(stepsLeft, n || ''); set(stepsWord, T(n === 1 ? 'passo' : 'passi')); stepsBox.classList.toggle('hidden', !n); }
+  let left = 0;
+  function steps(n) { left = n; set(stepsLeft, n || ''); set(stepsWord, T(n === 1 ? 'passo' : 'passi')); stepsBox.classList.toggle('hidden', !n); }
   const background = h('canvas');
   const canvas = h('canvas', { style: 'position:absolute;left:0;top:0' });
   const c = canvas.getContext('2d');
@@ -456,6 +457,7 @@ export default function boardScreen(root, api) {
       rows([s.players, s.round, s.turn?.pid], panel);
       const turn = s.turn;
       title([turn?.pid, turn?.step, s.phase, getLang()], () => {
+        steps(left);
         clear(banner);
         const p = turn && turn.pid !== null && player(turn.pid);
         if (!p) return;

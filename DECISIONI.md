@@ -144,6 +144,10 @@ Cinque lingue: italiano (predefinita), inglese, portoghese del Brasile, francese
 scelta dal pulsante A/文 e ricordata; la prima volta segue quella del telefono. La TV ha la sua, scelta dall'host
 nelle impostazioni. Niente bandiere.
 
+La lingua della TV la decide solo l'host e si cambia anche a partita iniziata, dal menu Comandi (dal suo telefono o dal
+PC). È l'unica impostazione aperta a partita in corso; cambia subito la TV, senza far ripartire niente, e non tocca le
+lingue dei telefoni.
+
 In sala d'attesa il pulsante sta sopra la schermata; altrove ha una riga sua in alto. Nelle scene a tutto schermo
 (drago, sumo, torre, porte, intruso, impostore, duelli) è coperto e non si può toccare: così non si preme per sbaglio.
 

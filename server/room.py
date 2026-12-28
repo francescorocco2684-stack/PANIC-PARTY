@@ -187,8 +187,12 @@ class Room:
         self._attach(conn, player)
 
     def _set_settings(self, conn, msg):
-        if not self.match and self.is_host(conn):
-            self.settings = match_settings.apply(self.settings, msg.get("set"))
+        if not self.is_host(conn):
+            return
+        patch = msg.get("set")
+        if self.match:      # a partita in corso si cambia solo la lingua della TV
+            patch = {"tvLang": patch.get("tvLang")} if isinstance(patch, dict) else None
+        self.settings = match_settings.apply(self.settings, patch)
 
     def _start(self, conn, msg):
         if self.match or not self.is_host(conn):
@@ -263,6 +267,7 @@ class Room:
                         settings=self.settings, catalog=match_settings.catalog(),
                         animals=ANIMALS, colors=COLORS,
                         startBlock=match_settings.blocked(self.settings, len(self.players)))
+        view["tvLang"] = self.settings["tvLang"]
         return view
 
 

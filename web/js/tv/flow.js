@@ -116,14 +116,15 @@ export function table(root) {
   const changed = keyed();
   const box = h('div', { class: 'layer center' });
   root.append(box);
-  let timer = 0;
+  let timer = 0, slid = '';
   return {
     update(s) {
       const byId = new Map(s.players.map(p => [p.id, p]));
       changed([s.standings, s.players], () => {
+        const slide = slid !== JSON.stringify(s.standings); slid = JSON.stringify(s.standings);      // ridisegnando per la lingua non riscorre
         const rows = s.standings.map((r, i) => {
           const p = byId.get(r.pid);
-          return p && h('div', { class: 'rank' + (r.place === 1 ? ' win' : ''), style: `transform:translateY(calc(${r.from - i} * (100% + 8px)))` }, h('span', { class: 'pl' }, ord(r.place)), arrow(r),
+          return p && h('div', { class: 'rank' + (r.place === 1 ? ' win' : ''), style: slide ? `transform:translateY(calc(${r.from - i} * (100% + 8px)))` : '' }, h('span', { class: 'pl' }, ord(r.place)), arrow(r),
             avatar(p.animal, p.color, 56), h('span', { class: 'nm' }, p.name), h('span', { class: 'sc' }, p.connected ? '' : T('in pausa')), h('span', { class: 'ct' }, r.total));
         });
         fill(box, h('h2', null, T('Minigioco {0} di {1}', s.solo.k, s.solo.n)), h('h1', { class: 'title' }, T('Classifica generale')), h('div', { class: 'ranking slide' }, rows));

@@ -314,6 +314,32 @@ def test_host_can_skip_the_turn_during_a_duel(game_id):
     assert match.duel is None and match.game.step != "dueling" and match.game.current != a.pid
 
 
+def test_only_the_host_changes_the_tv_language_even_during_the_match():
+    room, clock = make_room()
+    a = join(room, "Ada", "gatto", "#e6394a")
+    b = join(room, "Bea", "cane", "#1d8fe1")
+    pc = Conn(local=True)
+    room.add_conn(pc)
+    room.receive(pc, {"t": "hello", "role": "tv"})
+    room.receive(a, {"t": "start"})
+    clock.t += 30
+    turn = room.match.game.turn_id
+    room.receive(b, {"t": "settings", "set": {"tvLang": "de"}})
+    assert room.view(pc)["tvLang"] == "it"                      # non è l'host
+    room.receive(a, {"t": "settings", "set": {"tvLang": "de", "theme": "space", "mode": "solo"}})
+    assert room.view(pc)["tvLang"] == "de" and room.settings["theme"] != "space" and room.settings["mode"] != "solo"
+    for wrong in ({"tvLang": "xx"}, {"tvLang": ["fr"]}, "fr", None):
+        room.receive(a, {"t": "settings", "set": wrong})
+    assert room.view(pc)["tvLang"] == "de" and room.match.game.turn_id == turn
+    room.receive(pc, {"t": "settings", "set": {"tvLang": "fr"}})   # anche dal PC
+    assert room.view(pc)["tvLang"] == "fr"
+    room.drop_conn(a)                                           # l'host passa al secondo telefono
+    room.receive(b, {"t": "settings", "set": {"tvLang": "pt"}})
+    assert room.view(pc)["tvLang"] == "pt"
+    room.receive(b, {"t": "host", "a": "quit"})
+    assert room.view(b)["phase"] == "lobby" and room.view(pc)["tvLang"] == "pt"
+
+
 def test_host_can_go_back_to_the_start_during_the_match():
     room, clock = make_room()
     a = join(room, "Ada", "gatto", "#e6394a")

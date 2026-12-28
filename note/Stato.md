@@ -20,6 +20,7 @@ principale solo dopo la tappa 4.
 1. **Fatta**: pulsante A/文, lingua di ogni telefono e della TV, nome, sala d'attesa e impostazioni.
 2. **Fatta**: tutte le altre scritte, comprese le frasi del server (arrivano come modello e valori, `msg.py`).
    La frase italiana è la chiave, in `web/js/frasi.js`. Cambiando lingua a metà gioco restano testo scritto e disegno.
+   La lingua della TV si cambia anche a partita iniziata, dal menu Comandi (solo l'host).
 3. Scene in pixel: le scritte in `western.js`, `fencing.js`, `pixelgames.js`, `newgames.js`, `dragon.js` e le parole che
    finiscono dentro (scherma, western, esempio dell'impostore). Il carattere in pixel ha solo A-Z: servono gli accenti.
    `node tools/scritte_fisse.mjs` elenca quello che resta fisso.

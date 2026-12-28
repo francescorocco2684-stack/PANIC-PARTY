@@ -10,19 +10,23 @@ const title = name => name.startsWith('Duello') ? say(name) : T('Duello: {0}', s
 export function duelStage(root, api) {
   const box = h('div', { class: 'layer duelstage hidden', 'data-theme': 'mg' });
   root.append(box);
-  let d = null, players = null, n = null, stage = null, inner = null, module = null, raf = 0, counted = 0, drawTop = null;
+  let d = null, players = null, n = null, stage = null, inner = null, module = null, raf = 0, counted = 0, drawTop = null, winner = null;
   const changed = keyed();
 
   function ready() {
     const call = h('h2'), versus = h('div', { class: 'versus' }), demo = h('canvas', { width: 900, height: 420, class: 'demo' });
     const count = h('div', { class: 'count hidden' }), ctx = demo.getContext('2d'), start = performance.now();
-    fill(box, h('div', { class: 'layer center' }, h('h1', { class: 'title' }, title(d.name)),
-      h('div', { style: 'display:flex;gap:30px;align-items:stretch' }, h('div', { class: 'panel', style: 'width:820px;display:flex;align-items:center' }, h('ul', { class: 'rules' }, d.rules.map(r => h('li', null, say(r))))), demo),
+    const head = h('h1', { class: 'title' }), rules = h('ul', { class: 'rules' });
+    fill(box, h('div', { class: 'layer center' }, head,
+      h('div', { style: 'display:flex;gap:30px;align-items:stretch' }, h('div', { class: 'panel', style: 'width:820px;display:flex;align-items:center' }, rules), demo),
       versus, call), count);
-    drawTop = () => changed([d.ready, d.pids.map(id => players.get(id)?.connected)], () => fill(versus, d.pids.map((id, i) => {
-      const p = players.get(id), ok = d.ready.includes(id);
-      return [i ? icon('sq_duel', 110) : null, p && h('div', { class: 'p' + (ok ? ' ok' : '') }, avatar(p.animal, p.color, 130), p.name, h('small', null, T(ok ? 'pronto' : p.connected ? 'aspettiamo' : 'in pausa')))];
-    })));
+    drawTop = () => changed([d.ready, d.pids.map(id => players.get(id)?.connected)], () => {
+      set(head, title(d.name)); fill(rules, d.rules.map(r => h('li', null, say(r))));
+      fill(versus, d.pids.map((id, i) => {
+        const p = players.get(id), ok = d.ready.includes(id);
+        return [i ? icon('sq_duel', 110) : null, p && h('div', { class: 'p' + (ok ? ' ok' : '') }, avatar(p.animal, p.color, 130), p.name, h('small', null, T(ok ? 'pronto' : p.connected ? 'aspettiamo' : 'in pausa')))];
+      }));
+    });
     const frame = t => {
       const all = d?.pids.every(id => d.ready.includes(id) || !players.get(id)?.connected);
       set(call, T(all && !d.countdown ? 'Sfidanti pronti! Un attimo per le puntate degli altri…' : 'Sfidanti, premete “Pronto” sul telefono'));
@@ -65,10 +69,12 @@ export function duelStage(root, api) {
         if (stage === 'done') {
           const p = players.get(d.winner);
           sfx.fanfare();
-          box.append(h('div', { class: 'duelwin' }, h('div', null, p ? avatar(p.animal, p.color, 92) : icon('sq_duel', 84), p ? T('Vince {0}!', p.name) : T('Pari: nessuno ha giocato'))));
+          winner = h('span');
+          box.append(h('div', { class: 'duelwin' }, h('div', null, p ? avatar(p.animal, p.color, 92) : icon('sq_duel', 84), winner)));
         }
       }
       drawTop?.();
+      if (stage === 'done') { const p = players.get(d.winner); set(winner, p ? T('Vince {0}!', p.name) : T('Pari: nessuno ha giocato')); }
       if (d.data) inner?.update(d.data, { players, api });
       return true;
     },
