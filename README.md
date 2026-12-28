@@ -80,7 +80,7 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 - **Bilanciamento e tempi**: tutto in `config.py`.
 - **Lingue**: le scritte stanno in `web/js/i18n.js`, una voce con tutte e cinque le lingue (le controlla
   `tests/test_i18n.py`). Le altre scritte usano `T('frase italiana')`, tradotta in `web/js/frasi.js`; il server manda le frasi
-  composte come modello e valori (`msg.py`). È tutto tradotto; il pulsante resta nascosto finché non si accende `READY`.
+  composte come modello e valori (`msg.py`). È tutto tradotto: ogni telefono sceglie la sua lingua, la TV quella scelta dall'host.
   `node tools/scritte_fisse.mjs` elenca le scritte ancora fisse.
 - **Tabellone**: si sceglie in Impostazioni → Mappa. Ogni file in `maps/` (caselle con `id`, posizione, `type`,
   `next`; `special` elenca le caselle che diventano quella dell'ambientazione, `extra` la seconda, che per ora ha solo il castello) compare da solo nel menu; `MAP` in

@@ -14,7 +14,7 @@ pronto, schermi sempre accesi, registro dei tiri di dado, modalità "Solo minigi
 
 ## In corso: le lingue (sul ramo, non ancora nella versione principale)
 
-Anteprima approvata. Pulsante e lingua della TV restano nascosti fino alla tappa 4 finita (`READY` in `web/js/i18n.js`). Italiano, inglese, portoghese del Brasile, francese, tedesco. Il pulsante andrà nella versione
+Anteprima approvata. Pulsante e lingua della TV sono visibili a tutti (sul ramo). Italiano, inglese, portoghese del Brasile, francese, tedesco. Il pulsante andrà nella versione
 principale solo dopo la tappa 4.
 
 1. **Fatta**: pulsante A/文, lingua di ogni telefono e della TV, nome, sala d'attesa e impostazioni.
@@ -28,7 +28,7 @@ principale solo dopo la tappa 4.
    Visto e non toccato, c'era già in italiano: sui telefoni bassi i punti dell'impostore si sovrappongono alle due
    parole; in TV i nomi di 12 lettere toccano i punteggi dell'intruso e si toccano fra loro sotto le porte.
 4. **Fatta**: contenuti in cinque lingue (`minigames/data/`), risposte accettate, Bugiardo e L'impostore solo a lingua
-   unica, avviso nei giochi a voce. Aspetta il controllo; `READY` si accende dopo.
+   unica, avviso nei giochi a voce. Corrette le osservazioni del controllo e acceso il pulsante.
 5. Resta: controllo pagina per pagina con persone vere.
 
 Da provare su telefoni veri: tastiere tedesca e francese. Traduzioni non rilette da madrelingua.

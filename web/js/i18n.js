@@ -176,13 +176,6 @@ export const TEXTS = {
   'west.FUNGO!': ['FUNGO!', 'FORK!', 'FOGÃO!', 'FEUILLE !', 'EULE!'],
 };
 
-// Pulsante e scelta della TV restano nascosti finché non è tradotto tutto il gioco (tappa 4).
-// Per provarli prima: localStorage 'party-lingue-prova' = '1'.
-const READY = false;
-export function languagesOn() {
-  if (READY) return true;
-  try { return localStorage.getItem('party-lingue-prova') === '1'; } catch { return false; }
-}
 const known = l => LANGS.includes(l) ? l : null;
 // la lingua dei contenuti arrivati dal server: quando cambia, le schermate si rifanno (keyed, in dom.js)
 let content = 'it';
@@ -191,7 +184,7 @@ export const setContentLang = value => { content = value || 'it'; };
 let lang = 'it';
 export const getLang = () => lang;
 export function setLang(value) {
-  if (!known(value) || !languagesOn()) return;
+  if (!known(value)) return;
   lang = value;
   document.documentElement.lang = value === 'pt' ? 'pt-BR' : value;
 }

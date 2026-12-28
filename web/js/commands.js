@@ -2,7 +2,7 @@
 import { h, fill, keyed, set } from './dom.js';
 import { avatar } from './animals.js';
 import { icon } from './icons.js';
-import { LANGS, LANG_NAMES, languagesOn, tr, T } from './i18n.js';
+import { LANGS, LANG_NAMES, tr, T } from './i18n.js';
 
 // tre cursori; `send` riceve solo il volume cambiato
 export function volumeSliders(send) {
@@ -46,7 +46,7 @@ export function commandPanel(send) {
   const body = h('div', { class: 'commands' }), changed = keyed();
   // la lingua della TV, come nelle Impostazioni: i telefoni non cambiano
   const tvTitle = h('b'), tvChips = LANGS.map(l => h('button', { class: 'small', 'data-tv-lang': l, lang: l, onclick: () => send({ t: 'settings', set: { tvLang: l } }) }, LANG_NAMES[l]));
-  const tvLang = languagesOn() ? h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center' }, h('div', { style: 'width:100%;text-align:center' }, tvTitle), tvChips) : null;
+  const tvLang = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center' }, h('div', { style: 'width:100%;text-align:center' }, tvTitle), tvChips);
   const quit = h('button', { 'data-cmd': 'quit', onclick: () => ask(T('Tornare alla schermata iniziale?'), T('Questa partita si chiude senza vincitori. Giocatori e impostazioni restano, pronti per una nuova partita.'), T('Sì, chiudi la partita'), () => send({ t: 'host', a: 'quit' })) });
   const heading = h('h1'), doneButton = h('button', { class: 'good big', onclick: () => close() });
   const close = () => { el.remove(); question?.remove(); question = null; };

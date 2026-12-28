@@ -8,7 +8,7 @@ import { createFrost } from './frost.js';
 import { createEffects } from './fx.js';
 import { commandPanel } from '../commands.js';
 import { prelobby, play, results, table, end } from './flow.js';
-import { initPhoneLang, languagesOn, errorText, say, T, getLang } from '../i18n.js';
+import { initPhoneLang, errorText, say, T, getLang } from '../i18n.js';
 import { langButton } from './lang.js';
 
 initPhoneLang();
@@ -25,7 +25,7 @@ function keeping(s) {
 }
 const newLangButton = () => langButton(relabel).el;
 const langBar = newLangButton();
-if (languagesOn()) { document.body.classList.add('langs'); document.body.insertBefore(langBar, app); }
+document.body.classList.add('langs'); document.body.insertBefore(langBar, app);
 const status = h('div', { class: 'status hidden' });
 document.body.append(status);
 
@@ -37,7 +37,7 @@ const api = {
   commands: () => panel.open(last),
   send: msg => net.send(msg),
   // in sala d'attesa l'angolo è libero: il pulsante sta sopra la schermata (e scorre con lei), senza togliere spazio
-  langButton: () => { if (!languagesOn()) return null; const el = newLangButton(); el.classList.add('corner'); return el; },
+  langButton: () => { const el = newLangButton(); el.classList.add('corner'); return el; },
   now: () => net.now(),
   speed: () => net.speed(),
   data: () => data,

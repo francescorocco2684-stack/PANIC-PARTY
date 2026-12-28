@@ -100,7 +100,7 @@ async function useLanguages() {
 }
 const speak = (page, lang) => {
   page.lang = lang;
-  if (args.langs || args.lang || args.tv) return page.addInitScript(l => { localStorage.setItem('party-lingue-prova', '1'); localStorage.setItem('party-lang', l); }, lang);
+  if (args.langs || args.lang || args.tv) return page.addInitScript(l => { localStorage.setItem('party-lang', l); }, lang);
 };
 
 (async () => {
