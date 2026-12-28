@@ -2,6 +2,8 @@
 import json
 import random
 
+import config
+
 from game.players import ANIMALS, COLORS
 from minigames import REGISTRY, Bag
 from minigames.text import judge, matches
@@ -64,3 +66,55 @@ def test_changing_language_swaps_a_bound_game_before_it_starts():
     room.tick()
     assert room.match.mg_class.id == "quiz"
     assert last(conns[1], "state")["lang"] == "de" and last(conns[0], "state")["lang"] == "it"
+
+
+def contents():
+    """Ogni gruppo di contenuti: nome → elenco delle voci, ognuna un elenco di `Tr`."""
+    from minigames.data import characters, emotions, estimates, forbidden, impostor, liar, mime, photo, quiz, words
+    return {"disegno": [(w,) for w in words.WORDS],
+            "mimo": [(w,) for c in mime.CATEGORIES for w in c[3]],
+            "categorie": [(c[0],) for c in mime.CATEGORIES],
+            "emozioni": [(e,) for f in emotions.FAMILIES for e in f],
+            "frasi": [(p,) for p in emotions.PHRASES],
+            "foto": [(q,) for q in photo.QUESTIONS],
+            "proibite": [(word, *banned) for word, banned in forbidden.CARDS],
+            "impostore": list(impostor.PAIRS),
+            "personaggi": [(c[0],) for c in characters.CHARACTERS],
+            "bugiardo": list(liar.QUESTIONS),
+            "stime": [(q[1], q[3]) for q in estimates.QUESTIONS],
+            "quiz": list(quiz.QUESTIONS)}
+
+
+# caratteri al massimo, perché stiano sugli schermi e nei campi dove si scrivono
+LIMITS = {"disegno": 30, "mimo": 30, "categorie": 24, "emozioni": 18, "frasi": 45, "foto": 80,
+          "proibite": 24, "impostore": 18, "personaggi": 30, "bugiardo": 100, "stime": 90, "quiz": 110}
+
+
+def test_every_content_has_all_languages_without_gaps_repeats_or_long_texts():
+    for name, items in contents().items():
+        for item in items:
+            for text in item:
+                assert len(text.values) == len(config.LANGS) and all(v.strip() for v in text.values), (name, text)
+                assert max(map(len, text.values)) <= LIMITS[name], (name, max(text.values, key=len))
+        if name not in ("stime", "quiz", "bugiardo"):
+            continue
+        for i, lang in enumerate(config.LANGS):
+            asked = [item[0].values[i] for item in items]
+            assert len(set(asked)) == len(asked), (name, lang)
+    for name in ("disegno", "mimo", "emozioni", "frasi", "foto", "personaggi", "proibite"):
+        for i, lang in enumerate(config.LANGS):
+            first = [item[0].values[i].casefold() for item in contents()[name]]
+            assert len(set(first)) == len(first), (name, lang, [w for w in set(first) if first.count(w) > 1])
+
+
+def test_options_and_banned_words_make_sense_in_every_language():
+    items = contents()
+    for i, lang in enumerate(config.LANGS):
+        for q in items["quiz"]:
+            assert len({a.values[i] for a in q[1:]}) == 4, (q[0], lang)     # la giusta non si confonde con le altre
+        for word, *banned in items["proibite"]:
+            assert len({b.values[i] for b in banned}) == 4 and word.values[i] not in {b.values[i] for b in banned}, (word, lang)
+        for a, b in items["impostore"]:
+            assert a.values[i] != b.values[i], (a, lang)
+        for question, answer in items["bugiardo"]:
+            assert len(answer.values[i]) <= 40, (answer, lang)      # è quanto si può scrivere
