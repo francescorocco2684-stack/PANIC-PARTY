@@ -324,10 +324,10 @@ Combien de cases numérotées a la roulette française, zéro compris ?|cases
 Wie viele Zahlenfelder hat das französische Roulette mit Null?|Felder
 
 Con quante carte si gioca a Scala 40, jolly compresi?
-How many cards are used to play rummy, jokers included?|cards
-Com quantas cartas se joga buraco, contando os curingas?|cartas
-Avec combien de cartes joue-t-on au rami, jokers compris ?|cartes
-Mit wie vielen Karten spielt man Rommé, Joker inklusive?|Karten
+How many cards are there in two full decks with two jokers each?|cards
+Quantas cartas há em dois baralhos completos, com dois curingas cada?|cartas
+Combien de cartes dans deux jeux complets avec deux jokers chacun ?|cartes
+Wie viele Karten haben zwei volle Kartenspiele mit je zwei Jokern?|Karten
 
 Quante tessere ha il domino classico?
 How many tiles are in a classic domino set?|tiles
