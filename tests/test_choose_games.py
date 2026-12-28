@@ -26,11 +26,11 @@ def room(n, **patch):
 
 def test_none_chosen_stays_none_and_says_why():
     r, conns = room(2, minigames=[])
-    assert r.settings["minigames"] == [] and settings.blocked(r.settings, 2) == "Scegli almeno un minigioco"
+    assert r.settings["minigames"] == [] and settings.blocked(r.settings, 2)[0] == "needGame"
     r.receive(conns[0], {"t": "start"})
     assert r.match is None and r.view(conns[0])["startBlock"]
     r.receive(conns[0], {"t": "settings", "set": {"minigames": ["mime"]}})
-    assert "3 giocatori" in settings.blocked(r.settings, 2) and settings.blocked(r.settings, 3) is None
+    assert settings.blocked(r.settings, 2)[:2] == ("needMore", 3) and settings.blocked(r.settings, 3) is None
 
 
 def play_one(r):

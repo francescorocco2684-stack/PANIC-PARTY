@@ -12,6 +12,19 @@ pronto, schermi sempre accesi, registro dei tiri di dado, modalità "Solo minigi
 - I compagni finti giocano anche i cinque nuovi.
 - [[Chi sono]] accorciato: sotto i 15 minuti anche nel caso peggiore.
 
+## In corso: le lingue (sul ramo, non ancora nella versione principale)
+
+Anteprima approvata. Italiano, inglese, portoghese del Brasile, francese, tedesco. Il pulsante andrà nella versione
+principale solo dopo la tappa 4.
+
+1. **Fatta**: pulsante A/文, lingua di ogni telefono e della TV, nome, sala d'attesa e impostazioni.
+2. Tutte le altre scritte, comprese quelle che manda il server.
+3. Scene in pixel.
+4. Contenuti dei giochi e risposte accettate.
+5. Casi difficili (Bugiardo e L'impostore solo se i telefoni hanno la stessa lingua) e controllo pagina per pagina.
+
+Da provare su telefoni veri: tastiere tedesca e francese. Traduzioni non rilette da madrelingua.
+
 ## Dopo
 
 - Partita di prova, **quando lo dice chi ha commissionato il gioco**: "Solo minigiochi" con i cinque nuovi più il

@@ -21,7 +21,7 @@ MAP_IDS = [m["id"] for m in MAPS]
 
 def defaults():
     return {"map": config.MAP, "theme": config.THEME, "mode": "rounds", "target": config.DEFAULT_ROUNDS,
-            "minigames": list(REGISTRY), "noMotion": False, "items": list(ITEMS),
+            "minigames": list(REGISTRY), "noMotion": False, "tvLang": config.LANGS[0], "items": list(ITEMS),
             "maxHp": config.MAX_HP, "startCoins": config.START_COINS,
             "chests": config.CHESTS.get(config.MAP, 1), "chestCost": config.TROPHY_COST, "turnTimeout": config.TURN_TIMEOUT, "volumes": {v: 70 for v in VOLUMES}}
 
@@ -44,14 +44,15 @@ def eligible(settings, players):
 
 
 def blocked(settings, players):
-    """Perché la partita non può partire, o None."""
+    """Perché la partita non può partire: (chiave di web/js/i18n.js, numero, frase italiana), o None."""
     if players < config.MIN_PLAYERS:
-        return f"Servono {config.MIN_PLAYERS} giocatori"
+        return "needPlayers", config.MIN_PLAYERS, f"Servono {config.MIN_PLAYERS} giocatori"
     active = active_minigames(settings)
     if not active:
-        return "Scegli almeno un minigioco"
+        return "needGame", 0, "Scegli almeno un minigioco"
     if not eligible(settings, players):
-        return f"I minigiochi scelti vogliono {min(REGISTRY[i].min_players for i in active)} giocatori"
+        least = min(REGISTRY[i].min_players for i in active)
+        return "needMore", least, f"I minigiochi scelti vogliono {least} giocatori"
 
 
 def _subset(value, known):
@@ -76,6 +77,8 @@ def apply(current, patch):
             new["mode"] = mode
             new["target"] = {"rounds": config.DEFAULT_ROUNDS, "trophies": config.DEFAULT_TROPHIES,
                              "solo": config.DEFAULT_SOLO}[mode]
+    if patch.get("tvLang") in config.LANGS:
+        new["tvLang"] = patch["tvLang"]
     if isinstance(patch.get("map"), str) and patch["map"] in MAP_IDS:
         if patch["map"] != new["map"]:      # cambiando mappa si riparte dal numero di forzieri consigliato
             new["chests"] = config.CHESTS.get(patch["map"], 1)

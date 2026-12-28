@@ -103,7 +103,7 @@ async function drive(page, index, s, memory) {
     const phones = [];
     for (let i = 0; i < count; i++) {
       const device = devices[['iPhone 13', 'Pixel 7', 'iPhone SE'][i % 3]];
-      const context = await browser.newContext({ ...device });
+      const context = await browser.newContext({ ...device, locale: args.lang || 'it-IT' });
       const page = await context.newPage();
       watch(page, 'tel' + i);
       await page.goto(url);

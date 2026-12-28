@@ -8,8 +8,14 @@ import { createFrost } from './frost.js';
 import { createEffects } from './fx.js';
 import { commandPanel } from '../commands.js';
 import { prelobby, play, results, table, end } from './flow.js';
+import { initPhoneLang, tr } from '../i18n.js';
+import { langButton } from './lang.js';
 
+initPhoneLang();
 const app = document.getElementById('app');
+// la riga del pulsante è tutta sua: non copre i comandi di nessuna schermata
+const lang = langButton(() => last && show(last));
+document.body.insertBefore(lang.el, app);
 const status = h('div', { class: 'status hidden' }, 'Connessione persa, riprovo…');
 document.body.append(status);
 
@@ -113,7 +119,7 @@ const net = connect({
       else if (e.pid === last?.you && e.k === 'frozen') frost.skip(e.at);
       else if (e.pid === last?.you && fx.handles(e.k)) fx.hit(e);
     }
-    else if (msg.t === 'error') { current?.error ? current.error(msg.m) : api.toast(msg.m); }
+    else if (msg.t === 'error') { const text = msg.k ? tr(msg.k, msg.n).replace(/\.?$/, '.') : msg.m; current?.error ? current.error(text) : api.toast(text); }
     else if (msg.t === 'kicked') api.toast('Sei stato tolto dalla partita.');
     else current?.message?.(msg);
   },

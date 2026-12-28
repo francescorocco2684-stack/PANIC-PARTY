@@ -46,6 +46,7 @@ const ART = {
   sq_blackhole: line('M-27 5A27 14 -20 0 1 25 -9M27 -4A27 14 -20 0 1 -24 10', '#ff9be8', 5) + line('M-17 -11A20 20 0 0 1 17 -11M17 11A20 20 0 0 1 -17 11', '#8fe9ff', 4) + dot(0, 0, 12, '#05031a'),
   crab: line('M-16 -4L-26 -14M16 -4L26 -14M-15 10L-26 15M15 10L26 15M-11 15L-19 25M11 15L19 25', '#d8343f', 5) + shape('M-26 -10A9 9 0 1 1 -17 -21L-23 -19ZM26 -10A9 9 0 1 0 17 -21L23 -19Z', R) + `<ellipse cx="0" cy="5" rx="18" ry="13" fill="${R}"/>` + dot(-6, -9, 5, W) + dot(6, -9, 5, W) + dot(-6, -9, 2.4, INK) + dot(6, -9, 2.4, INK) + line('M-6 9Q0 13 6 9', INK, 3),
   flame: shape('M0 -30Q20 -8 18 8A18 18 0 0 1 -18 8Q-18 -4 -8 -10Q-7 -2 -2 -2Q4 -12 0 -30Z', '#ff6a1f') + shape('M1 -4Q10 6 8 13A8 8 0 0 1 -8 13Q-7 6 1 -4Z', Y),
+  translate: line('M-24 14L-12 -18L0 14M-19 3H-5', W, 5.5) + line('M14 -12V-6M3 -6H26M21 -6Q17 10 3 18M8 -6Q12 10 26 18', Y, 5),
   gear: Array.from({ length: 8 }, (_, i) => `<rect x="-6" y="-29" width="12" height="14" rx="3" fill="${W}" transform="rotate(${i * 45})"/>`).join('') + `<circle r="15" fill="none" stroke="${W}" stroke-width="11"/>`,
   info: dot(0, -19, 6, W) + line('M-7 -4H1V20M-9 21H11', W, 9),
   note: line('M-10 17V-20L18 -26V11', W, 6) + dot(-17, 18, 8, W) + dot(11, 12, 8, W),

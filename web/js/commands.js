@@ -2,17 +2,21 @@
 import { h, fill, keyed, set } from './dom.js';
 import { avatar } from './animals.js';
 import { icon } from './icons.js';
+import { tr } from './i18n.js';
 
 // tre cursori; `send` riceve solo il volume cambiato
 export function volumeSliders(send) {
-  const rows = [['music', 'note', 'Musica'], ['effects', 'sq_damage', 'Effetti'], ['other', 'bell', 'Altri suoni']].map(([key, sign, name]) => {
-    const value = h('b'), input = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': name, 'data-volume': key });
+  const rows = [['music', 'note', 'music'], ['effects', 'sq_damage', 'effects'], ['other', 'bell', 'otherSounds']].map(([key, sign, name]) => {
+    const value = h('b'), text = h('span'), input = h('input', { type: 'range', min: 0, max: 100, step: 5, 'data-volume': key });
     let timer = 0, touched = 0;
     const push = () => { clearTimeout(timer); timer = 0; send({ [key]: +input.value }); };
     input.addEventListener('input', () => { touched = performance.now(); set(value, input.value); timer ||= setTimeout(push, 120); });
     input.addEventListener('change', push);
-    return { el: h('label', { class: 'volume' }, icon(sign, 30), h('span', null, name), input, value),
-      update(v) { if (performance.now() - touched > 700) { input.value = v[key]; set(value, v[key]); } } };
+    return { el: h('label', { class: 'volume' }, icon(sign, 30), text, input, value),
+      update(v) {
+        set(text, tr(name)); input.setAttribute('aria-label', tr(name));
+        if (performance.now() - touched > 700) { input.value = v[key]; set(value, v[key]); }
+      } };
   });
   return { el: h('div', { class: 'volumes' }, rows.map(r => r.el)), update: v => v && rows.forEach(r => r.update(v)) };
 }
@@ -20,7 +24,7 @@ export function volumeSliders(send) {
 // domanda di conferma: niente succede senza il secondo tocco
 export function confirmSheet(question, detail, yes, action) {
   const el = h('div', { class: 'overlay confirm' }, h('div', { class: 'sheet' }, h('h1', null, question), detail && h('p', null, detail),
-    h('button', { class: 'danger big', 'data-yes': '', onclick: () => { el.remove(); action(); } }, yes), h('button', { class: 'big', onclick: () => el.remove() }, 'Annulla')));
+    h('button', { class: 'danger big', 'data-yes': '', onclick: () => { el.remove(); action(); } }, yes), h('button', { class: 'big', onclick: () => el.remove() }, tr('cancel'))));
   document.body.append(el);
   return el;
 }

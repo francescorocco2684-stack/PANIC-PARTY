@@ -158,28 +158,28 @@ class Room:
     def _join(self, conn, msg):
         """Ingresso in lobby, o modifica del proprio profilo."""
         if self.match:
-            return conn.send({"t": "error", "m": "La partita è già iniziata."})
+            return conn.send({"t": "error", "m": "La partita è già iniziata.", "k": "errStarted"})
         name = clean_name(msg.get("name"))
         animal, color = msg.get("animal"), msg.get("color")
         if not name:
-            return conn.send({"t": "error", "m": "Scrivi un nome."})
+            return conn.send({"t": "error", "m": "Scrivi un nome.", "k": "errName"})
         if animal not in ANIMALS or color not in COLORS:
-            return conn.send({"t": "error", "m": "Scegli animaletto e colore."})
+            return conn.send({"t": "error", "m": "Scegli animaletto e colore.", "k": "errChoose"})
         mine = self.players.get(conn.pid)
         for p in self.players.values():
             if p is mine:
                 continue
             if p.name.casefold() == name.casefold():
-                return conn.send({"t": "error", "m": "Nome già preso."})
+                return conn.send({"t": "error", "m": "Nome già preso.", "k": "errNameTaken"})
             if p.animal == animal:
-                return conn.send({"t": "error", "m": "Animaletto già preso."})
+                return conn.send({"t": "error", "m": "Animaletto già preso.", "k": "errAnimalTaken"})
             if p.color == color:
-                return conn.send({"t": "error", "m": "Colore già preso."})
+                return conn.send({"t": "error", "m": "Colore già preso.", "k": "errColorTaken"})
         if mine:
             mine.name, mine.animal, mine.color = name, animal, color
             return
         if len(self.players) >= config.MAX_PLAYERS:
-            return conn.send({"t": "error", "m": "La partita è piena."})
+            return conn.send({"t": "error", "m": "La partita è piena.", "k": "errFull"})
         player = Player(self.next_pid, secrets.token_urlsafe(18), name, animal, color)
         player.bot = msg.get("bot") is True
         self.next_pid += 1
@@ -195,7 +195,7 @@ class Room:
             return
         reason = match_settings.blocked(self.settings, len(self.players))
         if reason:
-            return conn.send({"t": "error", "m": reason + "."})
+            return conn.send({"t": "error", "k": reason[0], "n": reason[1], "m": reason[2] + "."})
         kind = SoloMatch if self.settings["mode"] == "solo" else Match
         self.match = kind(self, dict(self.settings))
 

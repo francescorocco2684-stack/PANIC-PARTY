@@ -78,6 +78,8 @@ in tempo reale: avvia senza `--https` e usa i comandi a tocco.
 
 - **Nome del gioco**: `GAME_NAME` in `config.py`.
 - **Bilanciamento e tempi**: tutto in `config.py`.
+- **Lingue**: le scritte stanno in `web/js/i18n.js`, una voce con tutte e cinque le lingue (le controlla
+  `tests/test_i18n.py`). Per ora sono tradotti solo nome, sala d'attesa e impostazioni.
 - **Tabellone**: si sceglie in Impostazioni → Mappa. Ogni file in `maps/` (caselle con `id`, posizione, `type`,
   `next`; `special` elenca le caselle che diventano quella dell'ambientazione, `extra` la seconda, che per ora ha solo il castello) compare da solo nel menu; `MAP` in
   `config.py` è quella predefinita.

@@ -7,6 +7,7 @@ import board from './board.js';
 import { prelobby, play, results, table, end } from './flow.js';
 import { commandPanel } from '../commands.js';
 import { unlock, setVolumes, music } from './sound.js';
+import { setLang, tr } from '../i18n.js';
 
 const stage = document.getElementById('stage');
 function fit() {
@@ -40,6 +41,8 @@ function soundtrack(s) {
 }
 function show(s) {
   state = s;
+  if (s.settings) setLang(s.settings.tvLang);      // la TV ha la sua lingua, scelta dall'host
+  sound.textContent = tr('sound');
   if (s.phase !== 'lobby' && !data) return;       // aspetta la mappa
   if (s.phase !== currentKey) {
     current?.destroy();
@@ -64,7 +67,7 @@ const net = connect({
   onState: s => { window.partyState = s; show(s); },
   onMessage: msg => {
     if (msg.t === 'static') { data = msg; if (state) show(state); }
-    else if (msg.t === 'error') current?.error?.(msg.m);
+    else if (msg.t === 'error') current?.error?.(msg.k ? tr(msg.k, msg.n).replace(/\.?$/, '.') : msg.m);
     else if (msg.t === 'events') current?.events?.(msg.list);
     else current?.message?.(msg);
   },

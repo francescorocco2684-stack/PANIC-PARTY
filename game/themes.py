@@ -8,12 +8,15 @@ THEMES = {
     "garden": {"name": "Giardino", "square": "plant", "music": "giardino", "label": "Pianta magica",
                "special": "Scegli un oggetto fra quelli che offre."},
     "desert": {"name": "Deserto", "square": "cannon", "music": "deserto", "label": "Cannone",
+               "args": [config.CANNON_DAMAGE, config.CANNON_COINS],
                "special": f"Spari a un avversario, che perde {config.CANNON_DAMAGE} HP e {config.CANNON_COINS} monete."},
     "pixel": {"name": "Pixel", "square": "glitch", "music": "pixel", "label": "Glitch",
               "special": "Finisci in un punto a caso del tabellone."},
     "pirates": {"name": "Pirati", "square": "treasure", "music": "pirati", "label": "Tesoro sepolto",
+                "args": [config.TREASURE_COINS, config.CRAB_DAMAGE],
                 "special": f"Scavi: di solito trovi {config.TREASURE_COINS} monete, ma a volte un granchio ti pizzica (-{config.CRAB_DAMAGE} HP)."},
     "castle": {"name": "Castello", "square": "door", "music": "castello", "label": "Porta girevole",
+               "args": list(config.DOOR_STEPS),
                "special": f"Ti sbatte avanti o indietro di {config.DOOR_STEPS[0]}-{config.DOOR_STEPS[1]} caselle.",
                # una seconda casella speciale, sulle caselle `extra` della mappa
                "extra": {"square": "gate", "label": "Cancello",
@@ -21,6 +24,7 @@ THEMES = {
     "glacier": {"name": "Ghiacciaio", "square": "slide", "music": "ghiacciaio", "label": "Lastra scivolosa",
                 "special": "Scivoli finché non sbatti contro un giocatore, un bivio, il forziere o una trappola."},
     "volcano": {"name": "Vulcano", "square": "crater", "music": "vulcano", "label": "Cratere",
+                "args": [config.LAVA_DAMAGE, config.LAVA_EVERY],
                 "special": f"Fa eruttare il vulcano: per un giro la lava copre alcune caselle, e chi ci si ferma perde {config.LAVA_DAMAGE} HP."
                            f" Erutta anche da solo, ogni {config.LAVA_EVERY} round."},
     "space": {"name": "Spazio", "square": "blackhole", "music": "spazio", "label": "Buco nero",
