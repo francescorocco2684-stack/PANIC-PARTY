@@ -7,7 +7,7 @@ import config
 from game.players import ANIMALS, COLORS
 from minigames import REGISTRY, Bag
 from minigames.text import judge, matches
-from msg import ByLang, Tr, pick
+from msg import ByLang, Tr, pick, version
 from tests.test_room import last, make_room, phone
 
 
@@ -118,3 +118,20 @@ def test_options_and_banned_words_make_sense_in_every_language():
             assert a.values[i] != b.values[i], (a, lang)
         for question, answer in items["bugiardo"]:
             assert len(answer.values[i]) <= 40, (answer, lang)      # è quanto si può scrivere
+
+
+def pools():
+    """Le parole fra cui si indovina, per gioco."""
+    from minigames.draw_guess import WORDS
+    from minigames.forbidden import Forbidden
+    from minigames.mime import Mime
+    return {"disegno": WORDS, "mimo": Mime.pool, "proibite": Forbidden.pool}
+
+
+def test_no_word_of_a_game_counts_as_another_one():
+    for name, pool in pools().items():
+        for lang in config.LANGS:
+            said = {w: version(w, lang) for w in pool}
+            wrong = [(answer, text) for answer in pool for w, text in said.items()
+                     if w != answer and judge(text, answer, lang, pool) == "si"]
+            assert not wrong, (name, lang, wrong[:8])

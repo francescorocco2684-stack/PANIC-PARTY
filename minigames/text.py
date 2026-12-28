@@ -1,8 +1,9 @@
 """Confronto tollerante fra risposte scritte a mano: accenti, articoli, refusi."""
 import unicodedata
+from functools import lru_cache
 
 import config
-from msg import Tr, lang_index
+from msg import version
 
 ARTICLES = {"it": ("il", "lo", "la", "i", "gli", "le", "un", "uno", "una"),
             "en": ("a", "an", "the"), "pt": ("o", "a", "os", "as", "um", "uma", "uns", "umas"),
@@ -63,18 +64,23 @@ def close(guess, answer, lang="it"):
     return bool(g) and not matches(guess, answer, lang) and distance(g, a) <= tolerance(a) + 1
 
 
+@lru_cache(maxsize=None)
+def _spelled(pool, lang):
+    """Le parole del gioco come si confrontano, in una lingua: si calcolano una volta sola."""
+    return frozenset(normalize(version(w, lang), lang) for w in pool)
+
+
 def judge(text, answer, lang, pool):
     """'si', 'quasi' o 'no' per la parola `answer` (una `Tr`) scritta da chi gioca in `lang`.
 
-    Vale in qualsiasi lingua, ma se nella lingua di chi scrive è un'altra parola del gioco (`pool`)
-    è sbagliata: i falsi amici non passano.
+    Vale in qualsiasi lingua. Prima conta la parola esatta nella lingua di chi scrive; un'altra parola del
+    gioco (`pool`) scritta giusta è sbagliata, anche se somiglia; solo dopo si guardano refusi e altre lingue.
     """
-    i = lang_index(lang)
-    versions = answer.values if isinstance(answer, Tr) else (answer,)
-    mine = versions[i] if i < len(versions) else answer
-    if matches(text, mine, lang):
+    mine, said = version(answer, lang), normalize(text, lang)
+    if said and said == normalize(mine, lang):
         return "si"
-    others = {normalize(w.values[i] if isinstance(w, Tr) else w, lang) for w in pool}
-    if normalize(text, lang) not in others and any(matches(text, v, l) for v, l in zip(versions, config.LANGS)):
+    if said in _spelled(pool, lang):
+        return "no"
+    if matches(text, mine, lang) or any(matches(text, version(answer, other), other) for other in config.LANGS):
         return "si"
     return "quasi" if close(text, mine, lang) else "no"
