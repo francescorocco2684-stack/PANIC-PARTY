@@ -40,7 +40,7 @@ async function drive(page, index, s, memory) {
   if (s.phase === 'prelobby') {
     await shot(page, `phone-prelobby-${s.mg.id}`);
     if (index === 0 && memory.seen !== s.mg.id) return;       // lascia vedere la pre-lobby
-    await tap(page, 'button:has-text("Pronto")');
+    await tap(page, has('Pronto'));
   } else if (s.phase === 'minigame' && s.data) {
     await playMinigame(page, s, { tap, shot, index, memory });
   } else if (s.phase === 'turn') {
@@ -55,7 +55,7 @@ async function drive(page, index, s, memory) {
     if (s.turn.step === 'action') {
       await shot(page, 'phone-turn');
       if (s.me.inventory.length && !s.turn.itemUsed && Math.random() < .7) {
-        if (!await tap(page, 'button:has-text("Usa oggetto")')) return;
+        if (!await tap(page, has('Usa oggetto'))) return;
         await shot(page, 'phone-item-list');
         await page.locator('.sheet .item').first().click({ timeout: 500 }).catch(() => {});
         const title = await page.locator('.sheet h1').first().textContent({ timeout: 500 }).catch(() => '');
@@ -66,15 +66,15 @@ async function drive(page, index, s, memory) {
           const b = await page.locator('.sheet canvas.fit').boundingBox();
           for (let i = 0; i < 25 && b; i++) {
             await page.mouse.click(b.x + Math.random() * b.width, b.y + Math.random() * b.height);
-            if (await tap(page, '.sheet button:has-text("Piazza qui")')) return;
+            if (await tap(page, has('Piazza qui', '.sheet '))) return;
           }
         } else if (kind === 'player') await tap(page, '.sheet .person:not([disabled])');
         else if (kind === 'value') await tap(page, '.sheet .values button >> nth=5');
-        else await tap(page, '.sheet button:has-text("Usa")');
-        await tap(page, '.sheet button:has-text("Chiudi")');
+        else await tap(page, has('Usa', '.sheet '));
+        await tap(page, has('Chiudi', '.sheet '));
         return title;
       }
-      await tap(page, 'button:has-text("Lancia il dado")');
+      await tap(page, has('Lancia il dado'));
     } else if (s.turn.step === 'choice') { await shot(page, 'phone-choice'); await tap(page, '.arrows button'); }
     else if (s.turn.step === 'duel') { await shot(page, 'phone-duel-choose'); await tap(page, '#app .person'); }
   } else if (s.phase === 'results') {
@@ -87,7 +87,18 @@ async function drive(page, index, s, memory) {
   } else if (s.phase === 'end') await shot(page, 'phone-end');
 }
 
+// --lang de: prova tutto in quella lingua (telefoni e TV); i pulsanti si cercano con la scritta tradotta
+let word = it => it;
+const has = (it, before = '') => `${before}button:has-text(${JSON.stringify(word(it))})`;
+async function useLanguage(lang) {
+  const { TEXTS, FRASI, LANGS } = await import('../web/js/i18n.js').then(async m => ({ ...m, ...(await import('../web/js/frasi.js')) }));
+  const i = LANGS.indexOf(lang);
+  word = it => FRASI[it]?.[i - 1] || Object.values(TEXTS).find(v => v[0] === it)?.[i] || it;
+}
+const speak = page => args.lang && page.addInitScript(lang => { localStorage.setItem('party-lingue-prova', '1'); localStorage.setItem('party-lang', lang); }, args.lang);
+
 (async () => {
+  if (args.lang) await useLanguage(args.lang);
   const server = spawn(process.env.PYTHON || 'python3', ['run.py', '--no-browser', '--ip', '127.0.0.1', '--port', String(port), '--speed', String(speed),
     ...(args.minigames ? ['--minigames', args.minigames] : [])], { cwd: path.join(__dirname, '..') });
   let log = '';
@@ -99,6 +110,7 @@ async function drive(page, index, s, memory) {
     const url = `http://127.0.0.1:${port}/`;
     const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     watch(tv, 'tv');
+    await speak(tv);
     await tv.goto(url + 'tv');
     const phones = [];
     for (let i = 0; i < count; i++) {
@@ -106,24 +118,26 @@ async function drive(page, index, s, memory) {
       const context = await browser.newContext({ ...device, locale: args.lang || 'it-IT' });
       const page = await context.newPage();
       watch(page, 'tel' + i);
+      await speak(page);
       await page.goto(url);
       await page.waitForSelector('input');
       if (i === 0) await shot(page, 'phone-join');
       await page.fill('input', NAMES[i]);
-      await page.click('button:has-text("Entra in partita")');
+      await page.click(has('Entra in partita'));
       await page.waitForTimeout(300);
       phones.push(page);
     }
     await shot(tv, 'tv-lobby');
     await shot(phones[0], 'phone-lobby-host');
     await shot(phones[1], 'phone-lobby');
-    await tap(phones[0], 'button:has-text("Impostazioni")');
+    await tap(phones[0], has('Impostazioni'));
     await shot(phones[0], 'phone-settings');
     await phones[0].locator('.settings').evaluate(el => { el.scrollTop = el.scrollHeight; });
     await shot(phones[0], 'phone-settings-bottom');
-    await tap(phones[0], '.sheet button:has-text("Fatto")');
-    await tap(tv, 'button:has-text("Impostazioni")');
+    await tap(phones[0], has('Fatto', '.sheet '));
+    await tap(tv, 'button:has-text("Impostazioni")');       // la TV parte in italiano
     await shot(tv, 'tv-settings');
+    if (args.lang) await tap(tv, `button[data-tv-lang="${args.lang}"]`);
     const mode = args.mode || 'trophies';
     if (mode === 'solo') {
       await tap(tv, 'button[data-kind="solo"]');
@@ -140,10 +154,10 @@ async function drive(page, index, s, memory) {
       await tv.waitForTimeout(100);
     }
     }
-    await tap(tv, 'button:has-text("Fatto")');
-    await tap(tv, 'button:has-text("Attiva audio")');
+    await tap(tv, has('Fatto'));
+    await tap(tv, has('Attiva audio'));
     await shot(tv, 'tv-lobby-ready');
-    await tap(tv, 'button:has-text("Inizia!")');
+    await tap(tv, has('Inizia!'));
 
     const memory = phones.map(() => ({}));
     const deadline = Date.now() + (+(args.timeout || 600)) * 1000;
@@ -182,7 +196,7 @@ async function drive(page, index, s, memory) {
       if (Date.now() > deadline) { problems.push(`tempo scaduto in ${s?.phase} round ${s?.round}`); break; }
       await tv.waitForTimeout(60);
     }
-  } catch (e) { problems.push(String(e.stack || e)); }
+  } catch (e) { problems.push(String(e.stack || e)); for (const [i, p] of browser.contexts().flatMap(c => c.pages()).entries()) await p.screenshot({ path: path.join(out, `errore-${i}.png`) }).catch(() => {}); }
   await browser.close();
   server.kill();
   if (/Traceback|Exception/.test(log)) problems.push('log del server:\n' + log.slice(-3000));

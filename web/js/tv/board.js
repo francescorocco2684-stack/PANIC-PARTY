@@ -9,6 +9,7 @@ import { bubble, coin, curseCloud, iceCube, lava, snare } from '../effects.js';
 import { duelStage } from './duel.js';
 import { revengeTv } from '../revenge.js';
 import { sfx } from './sound.js';
+import { T, N, trn, getLang } from '../i18n.js';
 
 const SIDE = 468;           // pannello dei giocatori a destra
 
@@ -21,7 +22,7 @@ export default function boardScreen(root, api) {
   const prop = (dur, draw) => props.push({ dur, draw, t: 0 });
   const time = h('b'), stepsLeft = h('b'), stepsWord = h('span'), stepsBox = h('div', { class: 'steps hidden' }, stepsLeft, stepsWord);
   // quanti passi mancano: scala a ogni casella e resta fermo mentre si sceglie ai bivi
-  function steps(n) { set(stepsLeft, n || ''); set(stepsWord, n === 1 ? 'passo' : 'passi'); stepsBox.classList.toggle('hidden', !n); }
+  function steps(n) { set(stepsLeft, n || ''); set(stepsWord, T(n === 1 ? 'passo' : 'passi')); stepsBox.classList.toggle('hidden', !n); }
   const background = h('canvas');
   const canvas = h('canvas', { style: 'position:absolute;left:0;top:0' });
   const c = canvas.getContext('2d');
@@ -76,14 +77,14 @@ export default function boardScreen(root, api) {
   // Ogni evento diventa un passo di animazione lungo quanto previsto dal server.
   function animate(e) {
     const item = e.item && data.items[e.item];
-    const T = 1.2;
+    const DUR = 1.2;
     switch (e.k) {
       case 'move': {
         const d = disp.get(e.pid);
         let hop = -1;
         // chi è maledetto torna indietro da una strada chiusa: il cancello si alza e ricade
         const cross = gate ? e.path.findIndex((sq, i) => sq === gate[1] && e.path[i + 1] === gate[0]) : -1;
-        if (cross >= 0) say(`Il cancello si alza per ${name(e.pid)}`, 'sq_gate');
+        if (cross >= 0) say(T('Il cancello si alza per {0}', name(e.pid)), 'sq_gate');
         let shut = false;
         return { dur: (e.path.length - 1) * data.stepTime + .2, run(t) {
           if (cross >= 0) {
@@ -103,20 +104,20 @@ export default function boardScreen(root, api) {
       case 'dice': die = { values: e.values, bonus: e.bonus, back: e.backward, t: 0 }; sfx.dice();
         return { dur: data.dieTime };
       case 'turn': { steps(0); const d = disp.get(e.pid); if (d) d.fx.ghost = false; sfx.turn(); return { dur: .2 }; }
-      case 'item': say(`${name(e.pid)} usa ${item.name}${e.target ? ' contro ' + name(e.target) : ''}`, e.item); sfx.use(e.item);
+      case 'item': say(T(e.target ? '{0} usa {1} contro {2}' : '{0} usa {1}', name(e.pid), trn('item.' + e.item, item.name), e.target && name(e.target)), e.item); sfx.use(e.item);
         if (e.item === 'shield' || e.item === 'ghost') { const d = disp.get(e.pid); if (d) d.fx[e.item] = true; }
         // la bomba compare in mano a chi la lancia, pronta a partire
         if (e.item === 'bomb') log.classList.toggle('high', held(e.pid)?.y > H * .6);      // la scritta non copre il lancio
-        if (e.item === 'bomb') return { dur: T, run(t) { const p = held(e.pid); if (p) bomb = { ...p, size: Math.min(1, t * 3) * (1 + .06 * Math.sin(t * 22)), turn: Math.sin(t * 9) * .15, trail: [] }; } };
+        if (e.item === 'bomb') return { dur: DUR, run(t) { const p = held(e.pid); if (p) bomb = { ...p, size: Math.min(1, t * 3) * (1 + .06 * Math.sin(t * 22)), turn: Math.sin(t * 9) * .15, trail: [] }; } };
         big(e.item);
-        return { dur: T };
+        return { dur: DUR };
       case 'teleport': {
         const moves = Object.entries(e.moves).map(([id, sq]) => [disp.get(+id), sq]).filter(m => m[0]);
         const from = moves.map(([d]) => [d.x, d.y]);
         if (e.tornado) big('tornado');
         sfx.whoosh();
-        return { dur: T, run(t) {
-          const k = Math.min(1, t / T);
+        return { dur: DUR, run(t) {
+          const k = Math.min(1, t / DUR);
           moves.forEach(([d, sq], i) => {
             const to = at(sq);
             d.x = from[i][0] + (to[0] - from[i][0]) * k; d.y = from[i][1] + (to[1] - from[i][1]) * k - Math.sin(k * Math.PI) * 180; d.square = sq;
@@ -125,52 +126,52 @@ export default function boardScreen(root, api) {
       }
       case 'damage': float(e.pid, `-${e.amount} HP`, '#ff8a7d'); sfx.hurt(); return { dur: 0 };
       case 'heal': float(e.pid, `+${e.amount} HP`, '#7be8a8'); sfx.heal(); return { dur: 0 };
-      case 'coins': if (e.cause === 'revenge') say(`${name(e.pid)} si riprende ${e.amount} monet${e.amount === 1 ? 'a' : 'e'}`, 'coins'); float(e.pid, `${e.amount >= 0 ? '+' : ''}${e.amount}`, '#ffc93c', 'coins'); sfx.coin(); return { dur: 0 };
+      case 'coins': if (e.cause === 'revenge') say(T(e.amount === 1 ? '{0} si riprende {1} moneta' : '{0} si riprende {1} monete', name(e.pid), e.amount), 'coins'); float(e.pid, `${e.amount >= 0 ? '+' : ''}${e.amount}`, '#ffc93c', 'coins'); sfx.coin(); return { dur: 0 };
       case 'trap': {
         const [x, y] = at(e.square);
-        say(`${name(e.pid)} finisce in una trappola!`, 'trap'); sfx.snap();
-        prop(T + .3, t => { c.globalAlpha = Math.min(1, (T + .3 - t) * 4); snare(c, x, y - view.r * .4, view.r * 1.25, t < .12 ? 0 : Math.min(1, (t - .12) / .09) - (t > .21 ? .12 * Math.exp(-(t - .21) * 9) * Math.abs(Math.cos(t * 30)) : 0)); c.globalAlpha = 1; });
-        return { dur: T };
+        say(T('{0} finisce in una trappola!', name(e.pid)), 'trap'); sfx.snap();
+        prop(DUR + .3, t => { c.globalAlpha = Math.min(1, (DUR + .3 - t) * 4); snare(c, x, y - view.r * .4, view.r * 1.25, t < .12 ? 0 : Math.min(1, (t - .12) / .09) - (t > .21 ? .12 * Math.exp(-(t - .21) * 9) * Math.abs(Math.cos(t * 30)) : 0)); c.globalAlpha = 1; });
+        return { dur: DUR };
       }
       case 'freeze': { const d = disp.get(e.pid); if (d) d.fx.frozen = true; return { dur: 0 }; }
       case 'cursed': { const d = disp.get(e.pid); if (d) d.fx.curse = true; return { dur: 0 }; }
       case 'magnet': {
         const a = disp.get(e.pid), b = disp.get(e.to), n = Math.max(1, e.amount) * 2;
-        if (!a || !b || !e.amount) { say(`${name(e.pid)} non ha monete`, 'magnet'); return { dur: T }; }
+        if (!a || !b || !e.amount) { say(T('{0} non ha monete', name(e.pid)), 'magnet'); return { dur: DUR }; }
         const from = [a.px, a.py], to = [b.px, b.py];
         sfx.magnet();
-        prop(T, t => { for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, (t - i * .045) / .75)), q = k * k * (3 - 2 * k); if (k > 0 && k < 1) coin(c, from[0] + (to[0] - from[0]) * q + Math.sin(i * 2.4) * view.r * 1.4 * Math.sin(k * Math.PI), from[1] + (to[1] - from[1]) * q - Math.sin(k * Math.PI) * (90 + i % 3 * 30), view.r * .4, t * 9 + i); } });
-        return { dur: T };
+        prop(DUR, t => { for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, (t - i * .045) / .75)), q = k * k * (3 - 2 * k); if (k > 0 && k < 1) coin(c, from[0] + (to[0] - from[0]) * q + Math.sin(i * 2.4) * view.r * 1.4 * Math.sin(k * Math.PI), from[1] + (to[1] - from[1]) * q - Math.sin(k * Math.PI) * (90 + i % 3 * 30), view.r * .4, t * 9 + i); } });
+        return { dur: DUR };
       }
-      case 'gate': gate = e.road; drop = 0; say(`${name(e.pid)} chiude una strada!`, 'sq_gate'); sfx.gate();
-        return { dur: T, run(t) { const k = Math.min(1, t / .5); drop = t >= T ? 1 : k < 1 ? k * k : 1 - .09 * Math.abs(Math.sin((t - .5) * 14)) * Math.exp(-(t - .5) * 7); } };
+      case 'gate': gate = e.road; drop = 0; say(T('{0} chiude una strada!', name(e.pid)), 'sq_gate'); sfx.gate();
+        return { dur: DUR, run(t) { const k = Math.min(1, t / .5); drop = t >= DUR ? 1 : k < 1 ? k * k : 1 - .09 * Math.abs(Math.sin((t - .5) * 14)) * Math.exp(-(t - .5) * 7); } };
       case 'gate_off': gate = null; return { dur: 0 };
-      case 'barred': say(`Strada chiusa: ${name(e.pid)} deve passare dall'altra`, 'sq_gate'); sfx.bump();
-        return { dur: T, run(t) { drop = t >= T ? 1 : 1 - .06 * Math.abs(Math.sin(t * 24)) * Math.exp(-t * 5); } };
-      case 'skipped': say(`${name(e.pid)} salta il turno`, 'gear'); return { dur: T };
+      case 'barred': say(T('Strada chiusa: {0} deve passare dall\'altra', name(e.pid)), 'sq_gate'); sfx.bump();
+        return { dur: DUR, run(t) { drop = t >= DUR ? 1 : 1 - .06 * Math.abs(Math.sin(t * 24)) * Math.exp(-t * 5); } };
+      case 'skipped': say(T('{0} salta il turno', name(e.pid)), 'gear'); return { dur: DUR };
       case 'treasure': {
         const d = disp.get(e.pid), x = d?.x ?? 0, y = d?.y ?? 0, sign = e.crab ? 'crab' : 'coins';
-        say(e.crab ? `${name(e.pid)} scava e trova… un granchio!` : `${name(e.pid)} trova un tesoro sepolto!`, 'sq_treasure'); sfx.dig(); setTimeout(() => e.crab ? sfx.hurt() : sfx.fanfare(), 600 / api.speed());
-        prop(T + .5, t => {
+        say(T(e.crab ? '{0} scava e trova… un granchio!' : '{0} trova un tesoro sepolto!', name(e.pid)), 'sq_treasure'); sfx.dig(); setTimeout(() => e.crab ? sfx.hurt() : sfx.fanfare(), 600 / api.speed());
+        prop(DUR + .5, t => {
           if (t < .6) for (let i = 0; i < 12; i++) { const k = (t * 2.6 + i / 12) % 1, a = -.5 - (i % 6) * .42; c.fillStyle = i % 2 ? '#f0d79c' : '#c9964e'; c.beginPath(); c.arc(x + Math.cos(a) * k * view.r * 2.6, y + Math.sin(a) * k * view.r * 2.2 + k * k * view.r * 2, view.r * .18 * (1 - k * .6), 0, 7); c.fill(); }
-          else { const k = Math.min(1, (t - .6) / .25); c.globalAlpha = Math.min(1, (T + .5 - t) * 4); drawIcon(c, sign, x + (e.crab ? Math.sin(t * 30) * 5 : 0), y - view.r * (1.6 + 1.9 * k), view.r * 2.6 * k); c.globalAlpha = 1; }
+          else { const k = Math.min(1, (t - .6) / .25); c.globalAlpha = Math.min(1, (DUR + .5 - t) * 4); drawIcon(c, sign, x + (e.crab ? Math.sin(t * 30) * 5 : 0), y - view.r * (1.6 + 1.9 * k), view.r * 2.6 * k); c.globalAlpha = 1; }
         });
-        return { dur: T };
+        return { dur: DUR };
       }
       case 'door': {
         const d = disp.get(e.pid), from = d && [d.x, d.y], to = at(e.to);
-        say(`La porta gira: ${name(e.pid)} finisce ${e.back ? 'indietro' : 'più avanti'}`, 'sq_door'); sfx.door();
-        return { dur: T, run(t) {
+        say(T(e.back ? 'La porta gira: {0} finisce indietro' : 'La porta gira: {0} finisce più avanti', name(e.pid)), 'sq_door'); sfx.door();
+        return { dur: DUR, run(t) {
           if (!d) return;
           // gira su sé stesso, sparisce e ricompare altrove
-          const k = Math.min(1, t / T), half = k < .5;
+          const k = Math.min(1, t / DUR), half = k < .5;
           d.wide = k >= 1 ? 1 : Math.cos(k * Math.PI * 6) * (half ? 1 - k * 1.6 : (k - .5) * 1.6 + .2);
           [d.x, d.y] = half ? from : to; if (!half) d.square = e.to;
         } };
       }
       case 'slide': {
         const d = disp.get(e.pid), n = e.path.length - 1, go = n * data.slideTime;
-        say(`${name(e.pid)} scivola${{ player: ' e sbatte contro qualcuno', bank: ' e finisce nella neve', chest: ' fino al forziere', trap: ' dritto in una trappola' }[e.hit] || ''}!`, 'sq_slide'); sfx.slide();
+        say(T({ player: N('{0} scivola e sbatte contro qualcuno!'), bank: N('{0} scivola e finisce nella neve!'), chest: N('{0} scivola fino al forziere!'), trap: N('{0} scivola dritto in una trappola!') }[e.hit] || N('{0} scivola!'), name(e.pid)), 'sq_slide'); sfx.slide();
         let bumped = false;
         return { dur: go + .7, run(t) {
           if (!d) return;
@@ -183,31 +184,31 @@ export default function boardScreen(root, api) {
       }
       case 'eruption': {
         const from = e.pid && disp.get(e.pid) ? [disp.get(e.pid).x, disp.get(e.pid).y] : [W / 2, H + 60], targets = e.squares;
-        say(e.pid ? `${name(e.pid)} sveglia il vulcano: attenti alla lava!` : 'Il vulcano erutta: attenti alla lava!', 'sq_crater'); sfx.erupt(); layer.classList.add('quake'); setTimeout(() => layer.classList.remove('quake'), 1000 / api.speed());
-        return { dur: T, run(t) {
-          if (t >= T) { hot = targets; return; }
-          const k = Math.min(1, t / (T * .85)), done = targets.filter((_, i) => k > .55 + i / targets.length * .4);
+        say(e.pid ? T('{0} sveglia il vulcano: attenti alla lava!', name(e.pid)) : T('Il vulcano erutta: attenti alla lava!'), 'sq_crater'); sfx.erupt(); layer.classList.add('quake'); setTimeout(() => layer.classList.remove('quake'), 1000 / api.speed());
+        return { dur: DUR, run(t) {
+          if (t >= DUR) { hot = targets; return; }
+          const k = Math.min(1, t / (DUR * .85)), done = targets.filter((_, i) => k > .55 + i / targets.length * .4);
           hot = done; lobs = targets.filter(s => !done.includes(s)).map((s, i) => { const [x, y] = at(s), q = Math.min(1, k / (.55 + targets.indexOf(s) / targets.length * .4)); return [from[0] + (x - from[0]) * q, from[1] + (y - from[1]) * q - Math.sin(q * Math.PI) * (260 + i % 3 * 60), q]; });
         } };
       }
-      case 'lava_off': hot = []; say('La lava si raffredda', 'sq_crater'); return { dur: 0 };
+      case 'lava_off': hot = []; say(T('La lava si raffredda'), 'sq_crater'); return { dur: 0 };
       case 'blackhole': {
         const d = disp.get(e.pid), from = d && [d.x, d.y], to = at(e.to);
-        say(e.target ? `Il buco nero porta ${name(e.pid)} da ${name(e.target)}` : `Il buco nero lascia stare ${name(e.pid)}`, 'sq_blackhole'); sfx.hole();
-        if (!d || !e.target) return { dur: T };
+        say(e.target ? T('Il buco nero porta {0} da {1}', name(e.pid), name(e.target)) : T('Il buco nero lascia stare {0}', name(e.pid)), 'sq_blackhole'); sfx.hole();
+        if (!d || !e.target) return { dur: DUR };
         const swirl = (p, power, t) => { for (let i = 0; i < 6; i++) { c.strokeStyle = ['#f04fd0', '#7b68ee', '#8fe9ff'][i % 3]; c.lineWidth = view.r * .22; c.globalAlpha = power * (.95 - i * .12); c.beginPath(); c.ellipse(p[0], p[1], view.r * (.5 + i * .5) * power, view.r * (.35 + i * .34) * power, 0, t * (9 - i) + i, t * (9 - i) + i + 4); c.stroke(); } c.globalAlpha = 1; };
-        prop(T, t => { const k = t / T; if (k < .55) swirl(from, Math.min(1, k * 5, (.55 - k) * 8), t); if (k > .4) swirl(to, Math.min(1, (k - .4) * 6, (1 - k) * 6), -t); });
-        return { dur: T, run(t) {
-          const k = Math.min(1, t / T), half = k < .5;
+        prop(DUR, t => { const k = t / DUR; if (k < .55) swirl(from, Math.min(1, k * 5, (.55 - k) * 8), t); if (k > .4) swirl(to, Math.min(1, (k - .4) * 6, (1 - k) * 6), -t); });
+        return { dur: DUR, run(t) {
+          const k = Math.min(1, t / DUR), half = k < .5;
           d.wide = d.tall = k >= 1 ? 1 : half ? 1 - k * 2 : k * 2 - 1; d.lean = k >= 1 ? 0 : (half ? k : k - 1) * 12;
           [d.x, d.y] = half ? from : to; if (!half) d.square = e.to;
         } };
       }
       case 'trap_placed': return { dur: 0 };
-      case 'blocked': say(`Lo scudo di ${name(e.pid)} para il colpo!`, 'shield'); sfx.crack(); {
+      case 'blocked': say(T('Lo scudo di {0} para il colpo!', name(e.pid)), 'shield'); sfx.crack(); {
         const d = disp.get(e.pid);
-        if (d) { d.fx.shield = false; prop(T, t => bubble(c, d.px, d.py, d.size, t, Math.max(.05, t / T))); }
-      } return { dur: T };
+        if (d) { d.fx.shield = false; prop(DUR, t => bubble(c, d.px, d.py, d.size, t, Math.max(.05, t / DUR))); }
+      } return { dur: DUR };
       case 'bomb': {
         const from = held(e.pid), a = disp.get(e.target), to = a && [a.px, a.py], fly = data.bombTime * .66;
         if (!from || !to) { bomb = null; return { dur: data.bombTime }; }
@@ -237,17 +238,17 @@ export default function boardScreen(root, api) {
           if (t < dur) return;
           over.classList.add('hidden');
           const d = disp.get(e.pid); if (d) { [d.x, d.y] = at(e.to); d.square = e.to; }
-          say(`${name(e.pid)} torna alla partenza e perde ${e.lost} monete`, 'curse');
+          say(T('{0} torna alla partenza e perde {1} monete', name(e.pid), e.lost), 'curse');
         } };
       }
-      case 'plant': say(`${name(e.pid)} trova una pianta magica`, 'sq_plant'); float(e.pid, '', '#fff', 'sq_plant'); sfx.heal(); return { dur: 0 };
-      case 'cannon_choice': say(`${name(e.pid)} sale sul cannone`, 'sq_cannon'); sfx.item(); return { dur: 0 };
+      case 'plant': say(T('{0} trova una pianta magica', name(e.pid)), 'sq_plant'); float(e.pid, '', '#fff', 'sq_plant'); sfx.heal(); return { dur: 0 };
+      case 'cannon_choice': say(T('{0} sale sul cannone', name(e.pid)), 'sq_cannon'); sfx.item(); return { dur: 0 };
       case 'cannon': {
         const a = disp.get(e.pid), b = disp.get(e.target);
-        say(`${name(e.pid)} spara a ${name(e.target)}!`, 'sq_cannon'); sfx.boom();
-        if (!a || !b) return { dur: T };
-        const from = [a.x, a.y], to = [b.x, b.y], fly = T * .75;
-        return { dur: T, run(t) {
+        say(T('{0} spara a {1}!', name(e.pid), name(e.target)), 'sq_cannon'); sfx.boom();
+        if (!a || !b) return { dur: DUR };
+        const from = [a.x, a.y], to = [b.x, b.y], fly = DUR * .75;
+        return { dur: DUR, run(t) {
           const k = Math.min(1, t / fly);
           if (k < 1) ball = { x: from[0] + (to[0] - from[0]) * k, y: from[1] + (to[1] - from[1]) * k - Math.sin(k * Math.PI) * 220, k };
           else if (ball) { ball = null; sfx.boom(); floats.push({ x: to[0], y: to[1], text: '', color: '#fff', sign: 'boom', t: 0, big: true, blast: true }); }
@@ -255,33 +256,33 @@ export default function boardScreen(root, api) {
       }
       case 'glitch': {
         const d = disp.get(e.pid);
-        say(`Glitch! ${name(e.pid)} finisce chissà dove`, 'sq_glitch'); sfx.glitch(); layer.classList.add('glitching');
-        return { dur: T, run(t) {
-          noise = t < T ? 1 : 0;
-          if (d && t > T * .5 && d.square !== e.to) { [d.x, d.y] = at(e.to); d.square = e.to; }
-          if (t >= T) layer.classList.remove('glitching');
+        say(T('Glitch! {0} finisce chissà dove', name(e.pid)), 'sq_glitch'); sfx.glitch(); layer.classList.add('glitching');
+        return { dur: DUR, run(t) {
+          noise = t < DUR ? 1 : 0;
+          if (d && t > DUR * .5 && d.square !== e.to) { [d.x, d.y] = at(e.to); d.square = e.to; }
+          if (t >= DUR) layer.classList.remove('glitching');
         } };
       }
-      case 'frozen': say(`${name(e.pid)} è congelato e salta il turno`, 'ice'); sfx.ice(); {
+      case 'frozen': say(T('{0} è congelato e salta il turno', name(e.pid)), 'ice'); sfx.ice(); {
         const d = disp.get(e.pid), x = d?.px, y = d?.py, s = d?.size;
-        return { dur: T, run(t) {
-          if (!d || t < T * .7 || !d.fx.frozen) return;
+        return { dur: DUR, run(t) {
+          if (!d || t < DUR * .7 || !d.fx.frozen) return;
           d.fx.frozen = false; sfx.crack();       // il cubo va in pezzi
           prop(.7, q => { for (let i = 0; i < 12; i++) { const a = i * .524, m = s * (.4 + q * 1.5); c.save(); c.globalAlpha = 1 - q / .7; c.translate(x + Math.cos(a) * m, y + Math.sin(a) * m + q * q * s * 1.6); c.rotate(a + q * 6); c.fillStyle = i % 2 ? '#dff7ff' : '#7ad6ef'; c.fillRect(-s * .09, -s * .09, s * .18, s * .18); c.restore(); } });
         } };
       }
-      case 'trophy': say(`${name(e.pid)} apre il forziere e vince un trofeo!`, 'trophy'); big('trophy', `${name(e.pid)}!`); sfx.fanfare(); return { dur: T };
-      case 'chest': chestsShown = e.squares; return { dur: T };
-      case 'found': say(`${name(e.pid)} trova un oggetto`, 'sq_item'); float(e.pid, '', '#fff', 'sq_item'); sfx.item(); return { dur: T };
+      case 'trophy': say(T('{0} apre il forziere e vince un trofeo!', name(e.pid)), 'trophy'); big('trophy', `${name(e.pid)}!`); sfx.fanfare(); return { dur: DUR };
+      case 'chest': chestsShown = e.squares; return { dur: DUR };
+      case 'found': say(T('{0} trova un oggetto', name(e.pid)), 'sq_item'); float(e.pid, '', '#fff', 'sq_item'); sfx.item(); return { dur: DUR };
       case 'event': {
-        const texts = { rain: 'Pioggia di monete', lightning: 'Fulmine', party: 'Festa: monete per tutti', hole: 'Tasche bucate', picnic: 'Picnic rigenerante' };
-        say(`${texts[e.type]} (${name(e.pid)})`, e.type); big(e.type); e.value > 0 ? sfx.heal() : sfx.hurt();
-        return { dur: T };
+        const texts = { rain: N('Pioggia di monete'), lightning: N('Fulmine'), party: N('Festa: monete per tutti'), hole: N('Tasche bucate'), picnic: N('Picnic rigenerante') };
+        say(`${T(texts[e.type])} (${name(e.pid)})`, e.type); big(e.type); e.value > 0 ? sfx.heal() : sfx.hurt();
+        return { dur: DUR };
       }
-      case 'duel': say(`${name(e.pid)} sfida ${name(e.target)}!`, 'sq_duel'); sfx.turn(); return { dur: 0 };
-      case 'duel_won': say(`Vince ${name(e.pid)}: ruba ${e.coins} monete`, 'sq_duel'); sfx.fanfare(); return { dur: T };
-      case 'duel_draw': say('Duello pari: nessuno ruba niente', 'sq_duel'); return { dur: T };
-      case 'round': say(`Round ${e.n}`); return { dur: 0 };
+      case 'duel': say(T('{0} sfida {1}!', name(e.pid), name(e.target)), 'sq_duel'); sfx.turn(); return { dur: 0 };
+      case 'duel_won': say(T('Vince {0}: ruba {1} monete', name(e.pid), e.coins), 'sq_duel'); sfx.fanfare(); return { dur: DUR };
+      case 'duel_draw': say(T('Duello pari: nessuno ruba niente'), 'sq_duel'); return { dur: DUR };
+      case 'round': say(T('Round {0}', e.n)); return { dur: 0 };
       default: return { dur: 0 };
     }
   }
@@ -429,19 +430,19 @@ export default function boardScreen(root, api) {
     });
     if (!rolling && (die.bonus || die.back)) {
       c.font = `600 46px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 11; c.strokeStyle = '#0b2f2a'; c.fillStyle = '#ffc93c';
-      const text = [die.bonus && `+${die.bonus} razzo`, die.back && 'all\'indietro!'].filter(Boolean).join(' · ');
+      const text = [die.bonus && T('+{0} razzo', die.bonus), die.back && T('all\'indietro!')].filter(Boolean).join(' · ');
       c.strokeText(text, cx, cy + s * .85); c.fillText(text, cx, cy + s * .85);
     }
   }
 
   function panel() {
     const s = state, turn = s.turn;
-    const head = s.mode === 'rounds' ? [`Round ${s.round}`, h('span', null, `di ${s.target}`)] : [`Round ${s.round}`, h('span', null, `si vince a ${s.target}`), icon('trophy', 34)];
+    const head = s.mode === 'rounds' ? [T('Round {0}', s.round), h('span', null, T('di {0}', s.target))] : [T('Round {0}', s.round), h('span', null, T('si vince a {0}', s.target)), icon('trophy', 34)];
     fill(side, h('div', { class: 'roundbox' }, head), ...s.players.map(p => h('div', {
       class: 'prow' + (turn?.pid === p.id ? ' turn' : '') + (p.connected ? '' : ' off'),
     }, avatar(p.animal, p.color, 58), h('div', { class: 'info' },
       h('div', { class: 'name' }, p.name),
-      h('div', { class: 'life' }, h('i', null, h('b', { class: p.hp <= data.maxHp / 2 ? 'low' : '', style: `width:${p.hp / data.maxHp * 100}%` })), `${p.hp}/${data.maxHp}${p.connected ? '' : ' · in pausa'}`)),
+      h('div', { class: 'life' }, h('i', null, h('b', { class: p.hp <= data.maxHp / 2 ? 'low' : '', style: `width:${p.hp / data.maxHp * 100}%` })), `${p.hp}/${data.maxHp}${p.connected ? '' : ' · ' + T('in pausa')}`)),
       h('div', { class: 'num' }, icon('coins', 28), p.coins), h('div', { class: 'num t' }, icon('trophy', 28), p.trophies))));
   }
 
@@ -454,12 +455,12 @@ export default function boardScreen(root, api) {
       sync();
       rows([s.players, s.round, s.turn?.pid], panel);
       const turn = s.turn;
-      title([turn?.pid, turn?.step, s.phase], () => {
+      title([turn?.pid, turn?.step, s.phase, getLang()], () => {
         clear(banner);
         const p = turn && turn.pid !== null && player(turn.pid);
         if (!p) return;
-        const what = { action: 'tocca a te!', choice: 'scegli la strada', gate: 'scegli la strada da chiudere', duel: 'scegli chi sfidare', dueling: 'duello!', plant: 'scegli dalla pianta', cannon: 'scegli il bersaglio', discard: 'scarta un oggetto' }[turn.step];
-        banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`), h('div', { class: 'right' }, stepsBox, h('div', { class: 'time' }, h('span', null, 'Tempo'), time)));
+        const what = T({ action: N('tocca a te!'), choice: N('scegli la strada'), gate: N('scegli la strada da chiudere'), duel: N('scegli chi sfidare'), dueling: N('duello!'), plant: N('scegli dalla pianta'), cannon: N('scegli il bersaglio'), discard: N('scarta un oggetto') }[turn.step]);
+        banner.append(h('div', null, avatar(p.animal, p.color, 54), `${p.name}: ${what}`), h('div', { class: 'right' }, stepsBox, h('div', { class: 'time' }, h('span', null, T('Tempo')), time)));
         time.parentNode.classList.toggle('hidden', turnTime() === null);
       });
       if (turn?.step === 'choice') { if (!queue.length && !step) steps(turn.steps); } else if (!turn) steps(0);

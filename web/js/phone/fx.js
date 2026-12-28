@@ -4,6 +4,7 @@ import { h, FONT } from '../dom.js';
 import { icon } from '../icons.js';
 import { coin, jaws } from '../effects.js';
 import { SCENES as MORE, clamp, rnd, disc, star } from './scenes.js';
+import { T } from '../i18n.js';
 
 const TAU = Math.PI * 2;
 
@@ -34,7 +35,7 @@ const SCENES = { ...MORE,
     const n = Math.max(0, Math.min(5, e.amount));
     c.fillStyle = `rgba(216,52,63,${.22 * Math.sin(clamp(t / dur) * Math.PI)})`; c.fillRect(0, 0, W, H);
     for (let i = 0; i < n * 3; i++) { const k = clamp((t - (i % n) * .1 - (i / n | 0) * .06) / .95), e2 = k * k, x0 = W * (.18 + .64 * rnd(i + 2)), y0 = H * (.35 + .5 * rnd(i + 7)); if (k > 0 && k < 1) { c.globalAlpha = Math.min(1, k * 8); coin(c, x0 + (W * .5 - x0) * e2, y0 + (-H * .1 - y0) * e2, W * (i < n ? .075 : .045) * (1 - e2 * .35), t * 9 + i); } }
-    c.globalAlpha = Math.min(1, t * 6, (dur - t) * 4); c.font = `700 ${W * .17}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = W * .03; c.strokeStyle = '#2a0a08'; c.fillStyle = '#ffc93c'; const text = n ? `-${e.amount} monet${e.amount === 1 ? 'a' : 'e'}` : 'Tasche vuote!'; c.font = `700 ${W * .115}px ${FONT}`; c.strokeText(text, W / 2, H * .5); c.fillText(text, W / 2, H * .5);
+    c.globalAlpha = Math.min(1, t * 6, (dur - t) * 4); c.font = `700 ${W * .17}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = W * .03; c.strokeStyle = '#2a0a08'; c.fillStyle = '#ffc93c'; const text = n ? '-' + T(e.amount === 1 ? '{0} moneta' : '{0} monete', e.amount) : T('Tasche vuote!'); c.font = `700 ${W * .115}px ${FONT}`; c.strokeText(text, W / 2, H * .5); c.fillText(text, W / 2, H * .5);
   } },
   potion: { dur: 2, vibrate: [40, 60, 40], draw(c, W, H, t, dur) {
     c.globalAlpha = Math.min(1, (dur - t) * 3); const g = c.createLinearGradient(0, H, 0, H * .3); g.addColorStop(0, 'rgba(79,208,138,.75)'); g.addColorStop(1, 'rgba(79,208,138,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);

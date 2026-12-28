@@ -74,7 +74,8 @@ def test_every_italian_sentence_has_its_translations():
     # ogni frase passata a T(...), anche dentro un «se … allora»
     used = set()
     for f in WEB.rglob("*.js"):
-        for call in re.findall(r"\bT\(([^()]*(?:\([^()]*\)[^()]*)*)\)", f.read_text(encoding="utf-8")):
+        for call in re.findall(r"\b[TN]\(([^()]*(?:\([^()]*\)[^()]*)*)\)", f.read_text(encoding="utf-8")):
             first = re.split(r",(?=(?:[^']*'[^']*')*[^']*$)", call)[0]
+            first = re.sub(r"[=!]==\s*'[^']*'", "", first)      # i confronti non sono frasi
             used |= {m.replace("\\'", "'") for m in re.findall(r"(?:^|[?:]\s*)'((?:[^'\\]|\\.)*)'", first)}
     assert used - set(frasi) == set()

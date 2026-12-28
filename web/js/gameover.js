@@ -3,8 +3,9 @@ import { drawAnimal } from './animals.js';
 import { FONT } from './dom.js';
 import { cactus, sprite, tree } from './scenery.js';
 import { SCENES as MORE, INKS } from './gameovers.js';
+import { T, N } from './i18n.js';
 
-const CAUSES = { trap: 'Colpa di una trappola', bomb: 'Colpa di una bomba', cannon: 'Centrato da una cannonata', event: 'Colpito da un fulmine', lava: 'Un bagno nella lava', crab: 'Colpa di un granchio', square: 'Una casella di troppo' };
+const CAUSES = { trap: N('Colpa di una trappola'), bomb: N('Colpa di una bomba'), cannon: N('Centrato da una cannonata'), event: N('Colpito da un fulmine'), lava: N('Un bagno nella lava'), crab: N('Colpa di un granchio'), square: N('Una casella di troppo') };
 const ease = k => 1 - (1 - Math.max(0, Math.min(1, k))) ** 3;
 const rnd = i => (Math.sin(i * 127.1) * 43758.5453 % 1 + 1) % 1;
 
@@ -83,7 +84,7 @@ export function drawGameOver(c, W, H, t, { p, theme, lost, cause, dur }) {
   const pixel = theme === 'pixel', font = pixel ? '"Courier New", monospace' : FONT, y = H * (tall ? .27 : .3);
   const pop = pixel ? 1 : ease(t / .35), ink = theme === 'desert' ? '#3d1c10' : pixel ? '#96197f' : INKS[theme] || '#061e1a';
   if (!pixel || t < .3 || Math.floor(t * 4) % 4 !== 3) text(c, 'GAME OVER', W / 2, y, u * 17 * pop + 1, pixel ? '#5ff2ff' : '#ffc93c', ink, font, W * .92);
-  const lines = [`${p.name} · ${CAUSES[cause] || 'Fuori combattimento'}`, lost ? `Perde ${lost} monet${lost === 1 ? 'a' : 'e'} e torna alla partenza` : 'Torna alla partenza'];
+  const lines = [`${p.name} · ${T(CAUSES[cause] || N('Fuori combattimento'))}`, lost ? T(lost === 1 ? 'Perde {0} moneta e torna alla partenza' : 'Perde {0} monete e torna alla partenza', lost) : T('Torna alla partenza')];
   if (t > .5) { c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.roundRect(W * .5 - Math.min(W * .48, u * 62), H * .885 - u * 8.5, Math.min(W * .96, u * 124), u * 17, u * (pixel ? 0 : 5)); c.fill(); }
   if (t > .5) lines.forEach((s, i) => text(c, s, W / 2, H * .885 + (i - .5) * u * 6.6, u * 5, '#fff', null, font, Math.min(W * .9, u * 116)));
   if (pixel && Math.floor(t * 2.5) % 2) text(c, 'INSERT COIN', W / 2, y + u * 13, u * 6, '#ffc93c', null, font, W * .8);

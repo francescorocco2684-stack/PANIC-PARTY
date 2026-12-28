@@ -8,7 +8,7 @@ import { createFrost } from './frost.js';
 import { createEffects } from './fx.js';
 import { commandPanel } from '../commands.js';
 import { prelobby, play, results, table, end } from './flow.js';
-import { initPhoneLang, languagesOn, errorText } from '../i18n.js';
+import { initPhoneLang, languagesOn, errorText, T } from '../i18n.js';
 import { langButton } from './lang.js';
 
 initPhoneLang();
@@ -17,7 +17,7 @@ const app = document.getElementById('app');
 const newLangButton = () => langButton(() => last && show(last)).el;
 const langBar = newLangButton();
 if (languagesOn()) { document.body.classList.add('langs'); document.body.insertBefore(langBar, app); }
-const status = h('div', { class: 'status hidden' }, 'Connessione persa, riprovo…');
+const status = h('div', { class: 'status hidden' });
 document.body.append(status);
 
 let current = null, currentKey = null, toastEl = null, data = null, last = null;
@@ -107,7 +107,7 @@ const fx = createEffects({ later, speed: () => net.speed(), vibrate: api.vibrate
 
 const net = connect({
   role: 'phone',
-  onStatus: ok => status.classList.toggle('hidden', ok),
+  onStatus: ok => { status.textContent = T('Connessione persa, riprovo…'); status.classList.toggle('hidden', ok); },
   onState: s => { window.partyState = s; show(s); },
   onMessage: msg => {
     if (msg.t === 'static') { data = msg; if (last) show(last); }
@@ -124,7 +124,7 @@ const net = connect({
       else if (e.pid === last?.you && fx.handles(e.k)) fx.hit(e);
     }
     else if (msg.t === 'error') { const text = errorText(msg); current?.error ? current.error(text, msg) : api.toast(text); }
-    else if (msg.t === 'kicked') api.toast('Sei stato tolto dalla partita.');
+    else if (msg.t === 'kicked') api.toast(T('Sei stato tolto dalla partita.'));
     else current?.message?.(msg);
   },
 });

@@ -1,6 +1,7 @@
 // Scuotimento. Nei browser del telefono funziona solo in HTTPS e
 // su iPhone serve un permesso dato con un tocco: senza, ci sono i comandi a tocco.
 import { h, set } from './dom.js';
+import { T } from './i18n.js';
 
 let granted = false;
 export const sensorsPossible = () => window.isSecureContext && ('DeviceOrientationEvent' in window || 'DeviceMotionEvent' in window);
@@ -19,13 +20,13 @@ export async function askPermission() {
 // Pulsante (solo dove serve) o spiegazione sul perché il sensore non c'è.
 export function sensorBar(onReady) {
   if (!sensorsPossible()) {
-    return h('p', { class: 'muted' }, location.protocol === 'https:' ? 'Sensore non disponibile: usa il tocco.' : 'Sensori spenti (serve HTTPS): usa il tocco.');
+    return h('p', { class: 'muted' }, T(location.protocol === 'https:' ? 'Sensore non disponibile: usa il tocco.' : 'Sensori spenti (serve HTTPS): usa il tocco.'));
   }
   if (!needsTap() || granted) { onReady?.(); return h('p', { class: 'muted hidden' }); }
   const button = h('button', { class: 'secondary', onclick: async () => {
     if (await askPermission()) { button.classList.add('hidden'); onReady?.(); }
-    else set(button, 'Permesso negato: usa il tocco');
-  } }, 'Attiva il sensore');
+    else set(button, T('Permesso negato: usa il tocco'));
+  } }, T('Attiva il sensore'));
   return button;
 }
 

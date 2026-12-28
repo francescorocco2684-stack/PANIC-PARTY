@@ -196,6 +196,8 @@ export function saveLang(value) {
 const put = (text, values) => text.replace(/\{(\d)\}/g, (_, i) => values[i]);
 export const tr = (key, ...values) => put(TEXTS[key]?.[LANGS.indexOf(lang)] ?? key, values);
 export const T = (italian, ...values) => put(FRASI[italian]?.[LANGS.indexOf(lang) - 1] ?? italian, values);
+// segna una frase da tradurre dove è scritta; la traduce poi T
+export const N = italian => italian;
 export const errorText = msg => msg.k ? tr(msg.k, msg.n).replace(/\.?$/, '.') : msg.m;
 // 1° · 1st · 1º · 1re · 1.
 export function ord(n) {

@@ -4,8 +4,9 @@ import { avatar } from '../animals.js';
 import { icon } from '../icons.js';
 import { minigame } from '../mg/index.js';
 import { sfx } from './sound.js';
+import { T, trn, getLang } from '../i18n.js';
 
-const title = name => name.startsWith('Duello') ? name : `Duello: ${name}`;
+const title = name => name.startsWith('Duello') ? name : T('Duello: {0}', name);
 export function duelStage(root, api) {
   const box = h('div', { class: 'layer duelstage hidden', 'data-theme': 'mg' });
   root.append(box);
@@ -20,11 +21,11 @@ export function duelStage(root, api) {
       versus, call), count);
     drawTop = () => changed([d.ready, d.pids.map(id => players.get(id)?.connected)], () => fill(versus, d.pids.map((id, i) => {
       const p = players.get(id), ok = d.ready.includes(id);
-      return [i ? icon('sq_duel', 110) : null, p && h('div', { class: 'p' + (ok ? ' ok' : '') }, avatar(p.animal, p.color, 130), p.name, h('small', null, ok ? 'pronto' : p.connected ? 'aspettiamo' : 'in pausa'))];
+      return [i ? icon('sq_duel', 110) : null, p && h('div', { class: 'p' + (ok ? ' ok' : '') }, avatar(p.animal, p.color, 130), p.name, h('small', null, T(ok ? 'pronto' : p.connected ? 'aspettiamo' : 'in pausa')))];
     })));
     const frame = t => {
       const all = d?.pids.every(id => d.ready.includes(id) || !players.get(id)?.connected);
-      set(call, all && !d.countdown ? 'Sfidanti pronti! Un attimo per le puntate degli altri…' : 'Sfidanti, premete “Pronto” sul telefono');
+      set(call, T(all && !d.countdown ? 'Sfidanti pronti! Un attimo per le puntate degli altri…' : 'Sfidanti, premete “Pronto” sul telefono'));
       raf = requestAnimationFrame(frame);
       ctx.clearRect(0, 0, 900, 420); ctx.save(); module?.demo?.(ctx, Math.max(0, t - start) / 1000, 900, 420); ctx.restore();
       count.classList.toggle('hidden', !d?.countdown);
@@ -38,7 +39,7 @@ export function duelStage(root, api) {
     fill(box, head, area, clock);
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      if (d) set(head, title(d.name) + (d.extra ? ' · parità, si va a oltranza!' : ''));
+      if (d) set(head, title(d.name) + (d.extra ? T(' · parità, si va a oltranza!') : ''));
       const deadline = d?.stage === 'play' && d.data?.deadline;
       clock.classList.toggle('hidden', !deadline);
       if (deadline) set(clock, Math.max(0, Math.ceil((deadline - api.now()) / 1000)));
@@ -64,7 +65,7 @@ export function duelStage(root, api) {
         if (stage === 'done') {
           const p = players.get(d.winner);
           sfx.fanfare();
-          box.append(h('div', { class: 'duelwin' }, h('div', null, p ? avatar(p.animal, p.color, 92) : icon('sq_duel', 84), p ? `Vince ${p.name}!` : 'Pari: nessuno ha giocato')));
+          box.append(h('div', { class: 'duelwin' }, h('div', null, p ? avatar(p.animal, p.color, 92) : icon('sq_duel', 84), p ? T('Vince {0}!', p.name) : T('Pari: nessuno ha giocato'))));
         }
       }
       drawTop?.();
