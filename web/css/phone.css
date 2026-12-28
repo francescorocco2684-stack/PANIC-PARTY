@@ -160,7 +160,7 @@ canvas.fit { display: block; margin: 0 auto; max-width: 100%; touch-action: none
 .faces.many { gap: 9px; } .faces.many button { flex-direction: row; justify-content: flex-start; padding: 8px 10px; font-size: 16px; min-height: 56px; }
 .faces span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 /* l'indizio dell'impostore, sopra la scena in pixel */
-.pixelsay { position: absolute; left: 7%; right: 7%; top: 43%; display: grid; gap: 8px; }
+.pixelsay { position: absolute; left: 7%; right: 7%; top: max(43%, 87vw); display: grid; gap: 8px; }
 .pixelsay[hidden] { display: none; }
 .pixelsay input { width: 100%; font-size: 20px; }
 .pixelsay p { min-height: 0; color: #ffb3bd; font-weight: 600; text-align: center; }

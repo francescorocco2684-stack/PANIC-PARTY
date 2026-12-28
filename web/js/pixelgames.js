@@ -132,7 +132,9 @@ export function createDoors(canvas, W, H) {
   const tall = H > W, cx = W / 2, floor = tall ? H : 152, [bg, b] = surface(W, H);
   stones(b, 0, 0, W, floor, '#4a4266'); if (!tall) { for (let y = floor; y < H; y += 1) { const k = (y - floor) / (H - floor); R(b, mix('#6a5a82', '#2c2444', k), 0, y, W, 1); } for (let r = 0; r < 7; r++) { const y = floor + r * r * 2.6 + r * 4; R(b, '#3c3158', 0, y, W, 1); for (let i = -9; i < 10; i++) line(b, '#3c3158', cx + i * (34 + r * 9), y, cx + i * (34 + (r + 1) * 9), Math.min(H, floor + (r + 1) ** 2 * 2.6 + (r + 1) * 4), 1); } for (const x of [30, 208, 402]) { E(b, '#cfc6e0', x, floor + 13, 5, 4); R(b, INK, x - 2, floor + 12, 2, 2); R(b, INK, x + 1, floor + 12, 2, 2); } }
   const torch = (c, x, y, t) => { c.globalAlpha = .18 + .04 * Math.sin(t * 11 + x); E(c, '#ffb04a', x, y, 26, 26); c.globalAlpha = 1; R(c, '#5a3520', x - 2, y + 4, 4, 14); R(c, INK, x - 4, y + 3, 8, 3); const q = Math.sin(t * 13 + x) * 2; P(c, '#ff7a2d', [x - 5, y + 3], [x - 3 + q / 2, y - 7], [x + q, y - 14], [x + 4, y - 6], [x + 5, y + 3]); P(c, '#ffe27a', [x - 3, y + 3], [x + q / 2, y - 7], [x + 3, y + 3]); };
-  const spot = (i, n) => tall ? { x: W * (i % 2 ? .74 : .26), y: 176 + (i >> 1) * 128, w: 66, h: 104 } : { x: cx + (i - (n - 1) / 2) * (n > 3 ? 112 : 136), y: floor, w: 64, h: 98 };
+  // sul telefono basso le porte si accorciano: sotto resta la riga «tocca una porta»
+  const low = Math.min(304, H - 62), tallness = Math.min(104, (low - 76) >> 1);
+  const spot = (i, n) => tall ? { x: W * (i % 2 ? .74 : .26), y: i >> 1 ? low : Math.min(176, low - tallness - 6), w: 66, h: tallness } : { x: cx + (i - (n - 1) / 2) * (n > 3 ? 112 : 136), y: floor, w: 64, h: 98 };
   // s: { t, doors, traps[], open (0-1), round, players: [{...,pick,out}], shown, me, left, age (s dall'apertura) }
   let last = 3;
   return screen(canvas, W, H, (c, s) => {
