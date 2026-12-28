@@ -7,6 +7,7 @@ body.langs { display: flex; flex-direction: column; }
 .langbar.corner { position: absolute; top: 0; right: 0; padding: 6px 10px 0 0; }
 .langbtn { width: 46px; height: 46px; padding: 0; border-radius: 14px; display: grid; place-items: center; }
 body.langs #app { flex: 1; min-height: 0; width: 100%; padding-top: 4px; }
+body.langs .langbar:not(.hidden) + #app { padding-top: 12px; }      /* l'ombra del pulsante non tocca la barra del tempo */
 .scene { position: absolute; left: 0; top: 0; pointer-events: none; }
 .screen { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .scroll { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; }

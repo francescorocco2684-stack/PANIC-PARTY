@@ -1,4 +1,5 @@
 // Duello western: la scena in pixel sta in ../western.js, qui la si collega alla partita.
+import { T, N } from '../i18n.js';
 import { h } from '../dom.js';
 import { createWestern } from '../western.js';
 
@@ -25,7 +26,7 @@ function stage(root, on = {}) {
     const won = show && d.roundWinner !== null && d.score[d.roundWinner] >= d.wins;
     scene.draw({ t, age: t - begun, seed: d.round * 1.3, calm, players: d.pids.map(id => cast(players.get(id))), stars: d.pids.map(id => d.score[id]), times: d.pids.map(id => d.times[id]),
       crowd: [...players.values()].filter(p => !d.pids.includes(p.id)).slice(0, 4).map(cast), word: show ? null : d.word, wordAge: t - wordAt, show: show ? t - shownAt : null, winner: show ? index(d.roundWinner) : null, early: show ? index(d.early) : null,
-      note: won ? `VINCE ${cast(players.get(d.roundWinner)).name}!` : d.early ? 'TROPPO PRESTO!' : d.roundWinner ? 'COLPITO!' : 'NESSUNO!' });
+      note: won ? T('VINCE {0}!', cast(players.get(d.roundWinner)).name) : T(d.early ? 'TROPPO PRESTO!' : d.roundWinner ? 'COLPITO!' : 'NESSUNO!') });
   };
   raf = requestAnimationFrame(frame);
   return {
@@ -41,14 +42,15 @@ function stage(root, on = {}) {
   };
 }
 
-const SAMPLE = [{ id: 1, animal: 'gatto', color: '#e6394a', name: 'Tu' }, { id: 2, animal: 'volpe', color: '#19b5b0', name: 'Rivale' }].map(cast);
+const SAMPLE = [{ id: 1, animal: 'gatto', color: '#e6394a', name: N('Tu') }, { id: 2, animal: 'volpe', color: '#19b5b0', name: N('Rivale') }].map(cast);
 let sample = null;
+const sampled = () => SAMPLE.map(p => ({ ...p, name: T(p.name) }));
 
 export default {
   demo(c, t) {
     if (!sample) { const canvas = document.createElement('canvas'); sample = { canvas, scene: createWestern(canvas, 480, 224) }; }
     const k = t % 7, word = k > 1.2 && k < 2.2 ? ['FUNGO!', k - 1.2] : k > 3 && k < 3.8 ? ['FUOCO!', k - 3] : null;
-    sample.scene.draw({ t, age: 2 + k, seed: 1, calm: true, players: SAMPLE, stars: [k > 3.8 ? 1 : 0, 0], word: word?.[0], wordAge: word?.[1], show: k > 3.8 ? k - 3.8 : null, winner: k > 3.8 ? 0 : null, early: null, note: 'COLPITO!' });
+    sample.scene.draw({ t, age: 2 + k, seed: 1, calm: true, players: sampled(), stars: [k > 3.8 ? 1 : 0, 0], word: word?.[0], wordAge: word?.[1], show: k > 3.8 ? k - 3.8 : null, winner: k > 3.8 ? 0 : null, early: null, note: T('COLPITO!') });
     c.imageSmoothingEnabled = false; c.drawImage(sample.canvas, 0, 0, 900, 420);
   },
   tv(root, api) {

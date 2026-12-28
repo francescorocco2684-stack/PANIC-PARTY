@@ -1,9 +1,10 @@
 // Duello di scherma: la scena in pixel sta in ../fencing.js, qui la si collega alla partita.
+import { T, N } from '../i18n.js';
 import { h } from '../dom.js';
 import { createFencing } from '../fencing.js';
 import { calm, sounds, cl } from './scene.js';
 
-const NOTE = { high: 'STOCCATA ALTA!', low: 'STOCCATA BASSA!', parry: 'PARA E COLPISCE!' }, HIT = .28;      // s fra lo scatto e l'urto
+const NOTE = { high: N('STOCCATA ALTA!'), low: N('STOCCATA BASSA!'), parry: N('PARA E COLPISCE!') }, HIT = .28;      // s fra lo scatto e l'urto
 const cast = p => ({ animal: p?.animal || 'gatto', color: p?.color || '#e6394a', name: p?.name || '' });
 
 function stage(root, api, on = {}) {
@@ -21,7 +22,7 @@ function stage(root, api, on = {}) {
     scene.draw({ t: now(), age: now() - begun, calm, players: d.pids.map(id => cast(players.get(id))), crowd: [...players.values()].filter(p => !d.pids.includes(p.id)).slice(0, 4).map(cast), show, winner: i,
       // il punto si accende solo quando la lama arriva
       stars: d.pids.map(id => d.score[id] - (show !== null && !hit && id === d.roundWinner ? 1 : 0)), moves: d.pids.map(id => d.picks[id] || null), chosen: d.pids.map(id => d.chosen.includes(id)), mine: d.mine || null,
-      left: d.deadline ? cl((d.deadline - api.now()) / 6000) : 0, note: show === null ? 'EN GARDE!' : show < .4 ? null : over ? `VINCE ${cast(players.get(d.roundWinner)).name}!` : i === null ? 'PARI!' : NOTE[d.picks[d.roundWinner]] });
+      left: d.deadline ? cl((d.deadline - api.now()) / 6000) : 0, note: show === null ? T('EN GARDE!') : show < .4 ? null : over ? T('VINCE {0}!', cast(players.get(d.roundWinner)).name) : T(i === null ? 'PARI!' : NOTE[d.picks[d.roundWinner]]) });
   };
   raf = requestAnimationFrame(frame);
   return {
@@ -35,14 +36,14 @@ function stage(root, api, on = {}) {
     destroy() { cancelAnimationFrame(raf); clearTimeout(timer); el.remove(); },
   };
 }
-const SAMPLE = [{ animal: 'gatto', color: '#e6394a', name: 'Tu' }, { animal: 'volpe', color: '#19b5b0', name: 'Rivale' }];
+const SAMPLE = [{ animal: 'gatto', color: '#e6394a', name: N('Tu') }, { animal: 'volpe', color: '#19b5b0', name: N('Rivale') }];
 let sample = null;
 
 export default {
   demo(c, t) {
     if (!sample) { const canvas = document.createElement('canvas'); sample = { canvas, scene: createFencing(canvas, 480, 270) }; }
     const n = Math.floor(t / 4) % 3, k = t % 4, moves = [['high', 'low'], ['low', 'parry'], ['parry', 'high']][n], show = k > 1.4 ? k - 1.4 : null;
-    sample.scene.draw({ t, age: k, calm: true, players: SAMPLE, crowd: [], show, winner: show === null ? null : 0, stars: [n, 0], moves, chosen: [k > .5, k > .9], left: 1 - k / 6, note: show === null ? 'EN GARDE!' : show > .4 ? NOTE[moves[0]] : null });
+    sample.scene.draw({ t, age: k, calm: true, players: SAMPLE.map(p => ({ ...p, name: T(p.name) })), crowd: [], show, winner: show === null ? null : 0, stars: [n, 0], moves, chosen: [k > .5, k > .9], left: 1 - k / 6, note: show === null ? T('EN GARDE!') : show > .4 ? T(NOTE[moves[0]]) : null });
     c.imageSmoothingEnabled = false; c.drawImage(sample.canvas, 0, 0, 480, 224, 0, 0, 900, 420);
   },
   tv(root, api) {

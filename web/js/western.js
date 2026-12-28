@@ -1,6 +1,10 @@
 // La scena del duello western in pixel: un solo disegno per TV (orizzontale) e telefono (verticale).
 // const scene = createWestern(canvas, 480, 270); scene.draw(stato) a ogni fotogramma.
+import { T as str, trn, getLang } from './i18n.js';
 const FONT = { '+': '0004041F040400', '%': '18190204081303', ',': '00000000060204', '?': '0E110102040004', ':': '00040400040400', '/': '01010204081010', A: '0E1111 1F111111', B: '1E11111E11111E', C: '0E11101010110E', D: '1E11111111111E', E: '1F10101E10101F', F: '1F10101E101010', G: '0E11101711110F', H: '1111111F111111', I: '0E04040404040E', J: '0702020202120C', K: '11121418141211', L: '1010101010101F', M: '111B1515111111', N: '11191513111111', O: '0E11111111110E', P: '1E11111E101010', Q: '0E11111115120D', R: '1E11111E141211', S: '0F10100E01011E', T: '1F040404040404', U: '1111111111110E', V: '11111111110A04', W: '11111115151B11', X: '11110A040A1111', Y: '11110A04040404', Z: '1F01020408101F', '!': '04040404040004', ' ': '00000000000000', '-': '0000001F000000', '.': '00000000000C0C', "'": '04040800000000', 0: '0E11131519110E', 1: '040C040404040E', 2: '0E11010204081F', 3: '1F02040201110E', 4: '02060A121F0202', 5: '1F101E0101110E', 6: '0608101E11110E', 7: '1F010204080808', 8: '0E11110E11110E', 9: '0E11110F01020C' };
+Object.assign(FONT, { '=': '00001F001F0000', '"': '0A0A0A00000000', '„': '000000000A0A14', '«': '00050A140A0500', '»': '00140A050A1400', 'Œ': '0F14141714140F' });
+// accenti: le due righe sopra la lettera, che si stringe di una riga; la cediglia va sotto
+const MARKS = { '\u0300': '0804', '\u0301': '0204', '\u0302': '040A', '\u0303': '0D16', '\u0308': '000A', '\u0327': '040C' };
 const INK = '#1c0f24', TAU = Math.PI * 2;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, k) => { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
@@ -12,9 +16,29 @@ const surface = (w, h) => { const el = document.createElement('canvas'); el.widt
 const R = (c, k, x, y, w, h) => { c.fillStyle = k; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 const E = (c, k, x, y, rx, ry) => { c.fillStyle = k; for (let j = -Math.floor(ry); j <= ry; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / (ry + .4)) ** 2))); if (w > 0) c.fillRect(Math.round(x) - w, Math.round(y) + j, w * 2 + 1, 1); } };
 const P = (c, k, ...q) => { c.fillStyle = k; const ys = q.map(p => p[1]); for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) { const xs = []; q.forEach(([x1, y1], i) => { const [x2, y2] = q[(i + 1) % q.length], m = y + .5; if ((y1 <= m) !== (y2 <= m)) xs.push(x1 + (m - y1) / (y2 - y1) * (x2 - x1)); }); xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) { const a = Math.round(xs[i]), b = Math.round(xs[i + 1]); if (b > a) c.fillRect(a, y, b - a, 1); } } };
-const width = (s, z) => s.length * 6 * z - z;
-function T(c, s, x, y, z, k) { c.fillStyle = k; [...s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()].forEach((ch, i) => { const f = (FONT[ch] || FONT[' ']).replace(' ', ''); for (let r = 0; r < 7; r++) { const row = parseInt(f.substr(r * 2, 2), 16); for (let b = 0; b < 5; b++) if (row >> (4 - b) & 1) c.fillRect(Math.round(x + (i * 6 + b) * z), Math.round(y + r * z), z, z); } }); }
-const TC = (c, s, x, y, z, k) => T(c, s, x - width(s, z) / 2, y, z, k);
+const norm = s => String(s).normalize('NFC').replace(/…/g, '...').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').toUpperCase();
+const width = (s, z) => norm(s).length * 6 * z - z;
+// una scritta più larga di `max` si rimpicciolisce e, se non basta, va a capo: mai tagliata
+function fit(s, max, z) {
+  while (z > 1 && width(s, z) > max) z--;
+  const lines = [norm(s)];
+  if (width(s, z) > max) { lines.length = 0; for (const word of norm(s).split(/ +/)) { const last = lines[lines.length - 1]; if (lines.length && width(last + ' ' + word, z) <= max) lines[lines.length - 1] += ' ' + word; else lines.push(word); } }
+  return { z, lines, w: Math.max(...lines.map(l => width(l, z))), h: (lines.length * 9 - 2) * z };
+}
+function glyphs(c, s, x, y, z, k) {
+  c.fillStyle = k;
+  const dots = (hex, i, top) => { for (let r = 0; r * 2 < hex.length; r++) { const row = parseInt(hex.substr(r * 2, 2), 16); for (let b = 0; b < 5; b++) if (row >> (4 - b) & 1) c.fillRect(Math.round(x + (i * 6 + b) * z), Math.round(y + (top + r) * z), z, z); } };
+  [...s].forEach((ch, i) => {
+    let f = FONT[ch]; if (f) return dots(f.replace(' ', ''), i, 0);
+    const [base, mark] = ch.normalize('NFD'), m = MARKS[mark]; f = (FONT[base] || FONT[' ']).replace(' ', '');
+    if (!m || !FONT[base]) return dots(f, i, 0);
+    if (mark === '\u0327') { dots(f, i, 0); return dots(m, i, 7); }
+    const rows = f.match(/../g), twin = rows.findIndex((r, j) => j > 0 && j < 6 && r === rows[j - 1]); rows.splice(twin < 0 ? 1 : twin, 1);
+    dots(rows.join(''), i, 1); dots(m, i, -2);
+  });
+}
+function T(c, s, x, y, z, k, max = Infinity) { const f = fit(s, max, z), top = y + Math.round((7 * z - f.h) / 2); f.lines.forEach((l, i) => glyphs(c, l, x, top + i * 9 * f.z, f.z, k)); }
+const TC = (c, s, x, y, z, k, max = c.canvas.width - 4) => { const f = fit(s, max, z), top = y + Math.round((7 * z - f.h) / 2); f.lines.forEach((l, i) => glyphs(c, l, x - width(l, f.z) / 2, top + i * 9 * f.z, f.z, k)); };
 
 // ------------------------------------------------------------ gli animali
 const FUR = { gatto: ['#f4a23c', '#ffd9a0', '#e0607a'], cane: ['#e8c08a', '#fff3dc', INK], coniglio: ['#efe8fb', '#ffffff', '#e0607a'], volpe: ['#e8672a', '#fff6ea', INK], panda: ['#fbf8ff', '#ffffff', INK], rana: ['#6cc24a', '#b7e08a', '#2c6b2a'], pinguino: ['#2f3a5c', '#ffffff', '#ff9a3d'], leone: ['#f3b84e', '#ffe3a6', '#7a3a1c'], koala: ['#9aa5b8', '#d8deea', '#2b2f42'], maiale: ['#f7a8b8', '#f58aa2', '#a83f5c'] };
@@ -99,7 +123,7 @@ const face = p => memo('face' + p.animal, 44, 52, c => head(c, p.animal, 20, 36,
 // ---------------------------------------------------------------- lo sfondo
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function gradient(c, x, y, w, h, stops) { const img = c.createImageData(w, h), n = stops.length - 1, cols = stops.map(hex); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = j / h * n, k = Math.min(n, Math.floor(v) + (v % 1 > (BAYER[(j % 4) * 4 + i % 4] + .5) / 16 ? 1 : 0)), o = (j * w + i) * 4; img.data[o] = cols[k][0]; img.data[o + 1] = cols[k][1]; img.data[o + 2] = cols[k][2]; img.data[o + 3] = 255; } c.putImageData(img, x, y); }
-export { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, FUR, head, finish, face, gradient };
+export { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, fit, FUR, head, finish, face, gradient };
 function mesa(c, x, w, h, base, k, edge) { P(c, k, [x - w * .62, base], [x - w * .44, base - h * .42], [x - w * .4, base - h], [x + w * .36, base - h], [x + w * .42, base - h * .45], [x + w * .66, base]); for (let i = 0; i < w * .7; i += 4) R(c, i % 3 ? edge : dark(k, .18), x - w * .36 + i, base - h + 2 + rnd(i) * 3, 1 + (i % 3), h * (.25 + .35 * rnd(i + 4))); R(c, edge, x - w * .4, base - h, w * .76, 1); }
 function house(c, o) {
   const { x, w, top, base, wall, name, sun, mid } = o, d = dark(wall, .35), l = light(wall, .2), h = base - top;
@@ -107,7 +131,7 @@ function house(c, o) {
   // facciata finta, cornicione e insegna
   P(c, d, [x - 3, top + 16], [x - 3, top + 6], [x + w * .2, top + 6], [x + w * .26, top - 4], [x + w * .74, top - 4], [x + w * .8, top + 6], [x + w + 3, top + 6], [x + w + 3, top + 16]);
   P(c, wall, [x, top + 15], [x, top + 9], [x + w * .22, top + 9], [x + w * .28, top], [x + w * .72, top], [x + w * .78, top + 9], [x + w, top + 9], [x + w, top + 15]); R(c, l, x + w * .28, top - 4, w * .45, 1); for (let i = 3; i < w; i += 7) R(c, d, x + i, top + 16, 4, 3);
-  const z = o.z || 2, bw = width(name, z) + 12, sx = x + (w - bw) / 2; R(c, INK, sx - 2, top + 19, bw + 4, 7 * z + 9); R(c, '#f0d9a6', sx, top + 21, bw, 7 * z + 5); R(c, '#d9b878', sx, top + 24 + 7 * z, bw, 2); T(c, name, sx + 6, top + 23, z, '#7a2430'); for (const q of [sx + 2, sx + bw - 3]) R(c, INK, q, top + 23, 1, 1);
+  const z = (o.z || 2) > 1 && width(name, 2) + 16 <= w ? 2 : 1, bw = width(name, z) + 12, sx = x + (w - bw) / 2; R(c, INK, sx - 2, top + 19, bw + 4, 7 * z + 9); R(c, '#f0d9a6', sx, top + 21, bw, 7 * z + 5); R(c, '#d9b878', sx, top + 24 + 7 * z, bw, 2); T(c, name, sx + 6, top + 23, z, '#7a2430'); for (const q of [sx + 2, sx + bw - 3]) R(c, INK, q, top + 23, 1, 1);
   // finestre accese al piano di sopra
   const wy = top + 32 + 7 * z; o.windows.forEach(q => { const wx = x + w * q - 11; R(c, INK, wx - 3, wy - 3, 28, 30); R(c, '#caa06a', wx - 2, wy - 2, 26, 28); gradient(c, wx, wy, 22, 24, ['#ffe9a0', '#ffc65c', '#f09a3c']); o.panes.push([wx, wy]); });
   // tettoia di scandole, pali, ombra del portico
@@ -137,8 +161,8 @@ function scenery(W, H, gy) {
   for (const s of [-1, 1]) for (let y = gy + 2; y < H; y++) { const q = (y - gy) / (H - gy), wx = cx + s * (4 + q * W * .16) + Math.sin(y * .22) * q * 2; R(c, '#a8603f', wx, y, 1 + q * 6, 1); R(c, '#ffd694', wx + s * -1, y, 1, 1); }
   for (let i = 0; i < W * .6; i++) { const q = rnd(i) ** 1.5, y = gy + 3 + q * (H - gy - 4), x = rnd(i + 500) * W; R(c, i % 3 ? '#8a4c3c' : '#ffdc9c', x, y, 1 + q * 4, 1); if (i % 11 === 0) { E(c, '#8a5a4c', x, y, 2 + q * 3, 1 + q * 2); R(c, '#e0ae86', x, y - 1 - q, 2 + q * 2, 1); } }
   const base = gy + 17, top = tall ? gy - 122 : gy - 118, mid = base - 58, w = tall ? 52 : 126;
-  if (!tall) { house(c, { x: cx - 122, w: 62, top: gy - 72, base: gy + 7, mid: gy - 38, wall: '#8a5068', name: 'EMPORIO', z: 1, windows: [], lit: [.25], door: .7, sun: 1, panes: [] }); house(c, { x: cx + 60, w: 62, top: gy - 78, base: gy + 7, mid: gy - 38, wall: '#7a5a72', name: 'BANCA', z: 1, windows: [], lit: [.75], door: .3, sun: -1, panes: [] }); }
-  house(c, { x: tall ? -7 : -5, w, top, base, mid, wall: '#a85a48', name: 'SALOON', z: tall ? 1 : 2, windows: tall ? [.52] : [.24, .74], lit: tall ? [] : [.2], door: tall ? .5 : .62, swing: true, sun: 1, panes }); house(c, { x: tall ? W - 45 : W - 121, w, top: top + 10, base, mid, wall: '#6d6488', name: tall ? 'BANCA' : 'SCERIFFO', windows: tall ? [.48] : [.26, .76], z: tall ? 1 : 2, lit: tall ? [] : [.8], door: tall ? .5 : .38, sun: -1, panes });
+  if (!tall) { house(c, { x: cx - 122, w: 62, top: gy - 72, base: gy + 7, mid: gy - 38, wall: '#8a5068', name: str('EMPORIO'), z: 1, windows: [], lit: [.25], door: .7, sun: 1, panes: [] }); house(c, { x: cx + 60, w: 62, top: gy - 78, base: gy + 7, mid: gy - 38, wall: '#7a5a72', name: str('BANCA'), z: 1, windows: [], lit: [.75], door: .3, sun: -1, panes: [] }); }
+  house(c, { x: tall ? -7 : -5, w, top, base, mid, wall: '#a85a48', name: str('SALOON'), z: tall ? 1 : 2, windows: tall ? [.52] : [.24, .74], lit: tall ? [] : [.2], door: tall ? .5 : .62, swing: true, sun: 1, panes }); house(c, { x: tall ? W - 45 : W - 121, w, top: top + 10, base, mid, wall: '#6d6488', name: tall ? str('BANCA') : str('SCERIFFO'), windows: tall ? [.48] : [.26, .76], z: tall ? 1 : 2, lit: tall ? [] : [.8], door: tall ? .5 : .38, sun: -1, panes });
   if (!tall) { barrel(c, 118, base + 5); barrel(c, 131, base + 8); R(c, INK, W - 148, base - 9, 24, 17); R(c, '#9a6540', W - 147, base - 8, 22, 15); for (let i = 0; i < 3; i++) R(c, '#6b4128', W - 147, base - 5 + i * 5, 22, 1); T(c, 'TNT', W - 145, base - 5, 1, '#7a2430'); }
   return { el, panes };
 }
@@ -146,7 +170,8 @@ function scenery(W, H, gy) {
 export function createWestern(canvas, W, H) {
   canvas.width = W; canvas.height = H;
   const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
-  const tall = H > W, gy = Math.round(H * (tall ? .63 : .6)), feet = Math.round(H * (tall ? .885 : .925)), spots = tall ? [W * .23, W * .77] : [W * .235, W * .765], back = scenery(W, H, gy), cx = W / 2, z = tall ? 1 : 1.12;
+  const tall = H > W, gy = Math.round(H * (tall ? .63 : .6)), feet = Math.round(H * (tall ? .885 : .925)), spots = tall ? [W * .23, W * .77] : [W * .235, W * .765], cx = W / 2, z = tall ? 1 : 1.12;
+  let back, made;                                        // le insegne sono nel fondale: si ridisegna se cambia la lingua
   const front = surface(W, H)[0], fc = front.getContext('2d');
   if (!tall) { cactus(fc, 12, H + 2, 1.7, '#2f1a38', '#8a3f4e'); for (const x of [W - 62, W - 22]) { R(fc, '#2f1a38', x, H - 44, 8, 44); R(fc, '#a3505a', x, H - 44, 1, 44); } P(fc, '#2f1a38', [W - 74, H - 34], [W, H - 38], [W, H - 31], [W - 74, H - 27]); P(fc, '#2f1a38', [W - 74, H - 17], [W, H - 14], [W, H - 7], [W - 74, H - 10]); R(fc, '#a3505a', W - 74, H - 34, 30, 1); }
 
@@ -154,7 +179,7 @@ export function createWestern(canvas, W, H) {
   function stand(img, x, y, side, turn = 0, sx = 1, sy = 1) { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(side * z * sx, z * sy); if (turn) c.rotate(-Math.PI / 2 * turn); c.drawImage(img, -46, -104); c.restore(); }
   function shadow(x, y, k = 1, wide = 0) { c.globalAlpha = .34; for (let j = 0; j < 20; j++) { const w = (15 + j * .35 + wide) * k * (1 - j / 34); R(c, '#4a1c3a', x - w + (x - cx) * j * .006, y - 2 + j, w * 2, 1); } c.globalAlpha = 1; }
   function board(text, age, out) {
-    const zz = Math.max(1, Math.min(tall ? 4 : 6, Math.floor((tall ? W - 26 : 270) / (text.length * 6 + 5)))), w = width(text, zz) + zz * 5, h = zz * 11, k = clamp(age / .11), end = tall ? H * .17 : 24, wob = age > .11 ? Math.sin(age * 34) * Math.exp(-age * 9) * 5 : 0, y = -h - 8 + (end + h + 8) * k * k + wob, x = cx - w / 2;
+    const zz = Math.max(1, Math.min(tall ? 4 : 6, Math.floor((tall ? W - 26 : 270) / (width(text, 1) + 6)))), w = width(text, zz) + zz * 5, h = zz * 11, k = clamp(age / .11), end = tall ? H * .17 : 24, wob = age > .11 ? Math.sin(age * 34) * Math.exp(-age * 9) * 5 : 0, y = -h - 8 + (end + h + 8) * k * k + wob, x = cx - w / 2;
     for (const q of [x + 14, x + w - 18]) for (let j = Math.round(y) - 1; j > -6; j -= 5) { R(c, INK, q, j - 4, 4, 6); R(c, '#aab4d0', q + 1, j - 3, 2, 3); }
     R(c, 'rgba(28,15,36,.45)', x + 4, y + 5, w, h); R(c, INK, x - 3, y - 2, w + 6, h + 4); R(c, INK, x - 1, y - 4, w + 2, h + 8); R(c, '#a8683a', x, y, w, h); R(c, '#cf8d52', x, y, w, 2); R(c, '#7a4522', x, y + h - 3, w, 3);
     for (let j = 0; j < 4; j++) { R(c, '#7a4522', x, y + (j + 1) * h / 4, w, 1); for (let i = 0; i < w / 14; i++) R(c, i % 2 ? '#8f5529' : '#bd7a45', x + rnd(i + j * 9) * (w - 12), y + (j + rnd(i + j)) * h / 4 + 1, 4 + rnd(i) * 8, 1); }
@@ -166,6 +191,7 @@ export function createWestern(canvas, W, H) {
 
   // stato: t, age (secondi dall'inizio della manche), players, stars, word, wordAge, show, winner, early, crowd, calm
   function draw(s) {
+    if (made !== getLang()) { made = getLang(); back = scenery(W, H, gy); }
     const { t, players, calm } = s, show = s.show ?? -1, slip = s.early === null || s.early === undefined ? 0 : .55, hit = show - slip - .07, fired = show >= slip && s.winner !== null && show >= 0, loser = s.winner === null ? null : 1 - s.winner;
     c.save(); if (!calm && fired && hit < .3) c.translate(Math.round(Math.sin(t * 90) * 4 * (1 - hit / .3)), Math.round(Math.cos(t * 77) * 2 * (1 - hit / .3)));
     c.drawImage(back.el, 0, 0);
@@ -196,7 +222,7 @@ export function createWestern(canvas, W, H) {
       const shooting = i === s.winner && show >= slip || i === s.early && show >= 0, since = i === s.early ? show : show - slip, blow = i === s.winner && since > 1;
       const kick = shooting && since < .25 ? Math.sin(since / .25 * Math.PI) * 5 : 0; shadow(x, feet); stand(sprite(p, blow ? 'blow' : shooting ? 'shoot' : 'idle', shooting && !blow ? 0 : frame, true), x - side * kick, feet, side);
       const gx = x + side * 46 * z, gyy = feet - 58 * z;
-      if (shooting && i === s.early && since < .9) { puff(gx, gyy, since, 7, 14, '#c9c3dc'); if (since < .5) TC(c, 'CLIC', x, feet - 106 * z - since * 14, tall ? 1 : 2, '#fff2cc'); }
+      if (shooting && i === s.early && since < .9) { puff(gx, gyy, since, 7, 14, '#c9c3dc'); if (since < .5) TC(c, str('CLIC'), x, feet - 106 * z - since * 14, tall ? 1 : 2, '#fff2cc'); }
       else if (shooting) { flash(gx + side * 6, gyy, side, since); if (since < 1) puff(gx + side * 8, gyy, since, 10, 26, '#d9d3e6'); }
       if (blow) for (let j = 0; j < 7; j++) { const k = (since * .7 + j / 7) % 1; c.globalAlpha = 1 - k; E(c, '#efe9f7', x + side * (24 * z + Math.sin(k * 7 + j) * 4 + k * 7), feet - 78 * z - k * 34, 1 + k * 4, 1 + k * 3); c.globalAlpha = 1; }
     });
@@ -204,7 +230,7 @@ export function createWestern(canvas, W, H) {
     if (fired && show - slip < .1) { const a = spots[s.winner] + (s.winner ? -52 : 52) * z, b = spots[loser], y = feet - 58 * z; R(c, '#fff', Math.min(a, b), y, Math.abs(a - b), 1); R(c, '#ffd34d', Math.min(a, b), y + 1, Math.abs(a - b), 1); }
     c.drawImage(front, 0, 0);
 
-    if (s.word) board(s.word, s.wordAge); else if (s.note && show > slip + .9) board(s.note, show - slip - .9);
+    if (s.word) board(trn('west.' + s.word, s.word), s.wordAge); else if (s.note && show > slip + .9) board(s.note, show - slip - .9);
     // stelle vinte, sotto i nomi
     players.forEach((p, i) => { const name = p.name.toUpperCase().slice(0, 12), q = tall || name.length > 7 ? 1 : 2, w = Math.max(width(name, q), 34) + 12, x = i ? W - w - 6 : 6, y = tall ? 8 : 8; R(c, INK, x - 1, y - 1, w + 2, 9 * q + 21); R(c, dark(p.color, .45), x, y, w, 9 * q + 19); R(c, p.color, x, y, w, 9 * q + 3); TC(c, name, x + w / 2 + 1, y + 3, q, 'rgba(28,15,36,.6)'); TC(c, name, x + w / 2, y + 2, q, '#fff'); for (let j = 0; j < 2; j++) { const sx = x + w / 2 - 8 + j * 16, sy = y + 9 * q + 11, on = s.stars[i] > j; for (const [d, l] of [[-5, 1], [-4, 1], [-3, 3], [-2, 11], [-1, 9], [0, 7], [1, 7], [2, 7], [3, 3]]) R(c, on ? (d < -1 ? '#ffe98a' : '#ffc02e') : 'rgba(28,15,36,.55)', sx - (l >> 1), sy + d, l, 1); if (on) { R(c, '#ffc02e', sx - 4, sy + 3, 3, 2); R(c, '#ffc02e', sx + 2, sy + 3, 3, 2); } else { R(c, 'rgba(28,15,36,.55)', sx - 4, sy + 3, 8, 2); } } if (s.times?.[i] && show > .9) { const tq = s.times[i] + ' MS', tw = width(tq, 1) + 8, ty = y + 9 * q + 22; R(c, INK, x + (w - tw) / 2, ty, tw, 13); TC(c, tq, x + w / 2, ty + 3, 1, '#fff2cc'); } });
 

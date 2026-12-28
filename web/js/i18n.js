@@ -166,6 +166,14 @@ export const TEXTS = {
   'special.volcano': ['Fa eruttare il vulcano: per un giro la lava copre alcune caselle, e chi ci si ferma perde {0} HP. Erutta anche da solo, ogni {1} round.', 'The volcano erupts: for one round lava covers some spaces, and stopping there costs {0} HP. It also erupts by itself every {1} rounds.', 'O vulcão entra em erupção: por uma volta a lava cobre algumas casas, e quem parar nelas perde {0} HP. Ele também explode sozinho a cada {1} rodadas.', 'Le volcan entre en éruption : pendant un tour, la lave couvre des cases et s’y arrêter coûte {0} PV. Il explose aussi tout seul toutes les {1} manches.', 'Der Vulkan bricht aus: Eine Runde lang bedeckt Lava einige Felder, wer dort stoppt, verliert {0} LP. Er bricht auch alle {1} Runden von selbst aus.'],
   'label.space': ['Buco nero', 'Black hole', 'Buraco negro', 'Trou noir', 'Schwarzes Loch'],
   'special.space': ['Ti risucchia sulla casella di un altro giocatore.', 'It sucks you onto another player’s space.', 'Ele te suga para a casa de outro jogador.', 'Il t’aspire sur la case d’un autre joueur.', 'Es saugt dich auf das Feld eines anderen Spielers.'],
+  // le parole del duello western (la scena le riceve in italiano dal server)
+  'west.FUOCO!': ['FUOCO!', 'FIRE!', 'FOGO!', 'FEU !', 'FEUER!'],
+  'west.FIENO!': ['FIENO!', 'FISH!', 'FOFO!', 'FOU !', 'FEIER!'],
+  'west.FUMO!': ['FUMO!', 'FIVE!', 'FOME!', 'FÉE !', 'FEDER!'],
+  'west.FERMI!': ['FERMI!', 'FINE!', 'FOCA!', 'FIL !', 'FEILE!'],
+  'west.FORNO!': ['FORNO!', 'FILE!', 'FOTO!', 'FOUR !', 'FERKEL!'],
+  'west.FUORI!': ['FUORI!', 'FIG!', 'FORA!', 'FEUTRE !', 'FEUCHT!'],
+  'west.FUNGO!': ['FUNGO!', 'FORK!', 'FOGÃO!', 'FEUILLE !', 'EULE!'],
 };
 
 // Pulsante e scelta della TV restano nascosti finché non è tradotto tutto il gioco (tappa 4).

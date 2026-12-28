@@ -1,5 +1,6 @@
 // Una scena in pixel a tutto schermo: orizzontale in TV, verticale sul telefono.
 import { h } from '../dom.js';
+import { T } from '../i18n.js';
 import { cl } from './scene.js';
 
 // `create(canvas, L, A)` -> { draw, pick }; `state(adesso, dt)` in secondi restituisce cosa disegnare, o null
@@ -25,7 +26,7 @@ export function pixelStage(root, create, state) {
 }
 export const sec = () => performance.now() / 1000;
 export const cast = p => ({ animal: p?.animal || 'gatto', color: p?.color || '#888888', name: p?.name || '' });
-export const SAMPLE = [['gatto', '#e6394a', 'Tu'], ['volpe', '#19b5b0', 'Ada'], ['rana', '#2fb344', 'Leo'], ['pinguino', '#1d8fe1', 'Bea']].map(([animal, color, name]) => ({ animal, color, name }));
+export const SAMPLE = [['gatto', '#e6394a', 'Tu'], ['volpe', '#19b5b0', 'Ada'], ['rana', '#2fb344', 'Leo'], ['pinguino', '#1d8fe1', 'Bea']].map(([animal, color, name]) => ({ animal, color, get name() { return T(name); } }));      // «Tu» nella lingua del momento
 // riquadro delle regole: la stessa scena della TV, più piccola
 export function pixelDemo(create, state) {
   let made = null;

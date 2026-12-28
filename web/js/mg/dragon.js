@@ -1,5 +1,6 @@
 // Contrattacco del drago: la scena in pixel sta in ../dragon.js, qui la si collega alla partita.
 import { h } from '../dom.js';
+import { T } from '../i18n.js';
 import { createDragon } from '../dragon.js';
 import { calm, sounds, cl } from './scene.js';
 
@@ -42,7 +43,7 @@ function stage(root, api, shieldAt, play = () => {}) {
     destroy() { cancelAnimationFrame(raf); el.remove(); },
   };
 }
-const SAMPLE = [['gatto', '#e6394a'], ['volpe', '#19b5b0'], ['rana', '#2fb344'], ['pinguino', '#1d8fe1']].map(([animal, color], i) => ({ animal, color, name: ['Tu', 'Ada', 'Leo', 'Bea'][i], hp: 5 }));
+const SAMPLE = [['gatto', '#e6394a'], ['volpe', '#19b5b0'], ['rana', '#2fb344'], ['pinguino', '#1d8fe1']].map(([animal, color], i) => ({ animal, color, get name() { return T(['Tu', 'Ada', 'Leo', 'Bea'][i]); }, hp: 5 }));
 let sample = null;
 
 export default {

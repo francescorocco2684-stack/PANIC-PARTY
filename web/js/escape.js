@@ -1,6 +1,7 @@
 // Fuga a ostacoli in pixel (stessi pennelli, font e pellicce del duello western) e le mosse del corridore.
 // `act` e `advance` ripetono minigames/escape.py.
-import { INK, TAU, dark, light, rnd, surface, R, E, P, TC, FUR, head, finish, gradient } from './western.js';
+import { INK, TAU, dark, light, rnd, surface, R, E, P, TC, width, FUR, head, finish, gradient } from './western.js';
+import { T as str } from './i18n.js';
 
 export const runner = lane => ({ lane, jump: -9, roll: -9, queued: null, next: 0, out: null });
 export function act(p, a, t, [JUMP, ROLL, BUFFER]) {
@@ -28,7 +29,7 @@ export function advance(p, rows, until, moves) {
 
 const pxCache = new Map();
 const memo2 = (key, w, h, paint) => { if (!pxCache.has(key)) { const [el, c] = surface(w, h); paint(c); finish(c, w, h); pxCache.set(key, el); } return pxCache.get(key); };
-const say = (c, s, x, y, z, k = '#fff') => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) TC(c, s, x + a * z, y + b * z, z, INK); TC(c, s, x, y, z, k); };
+const say = (c, s, x, y, z, k = '#fff', max) => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) TC(c, s, x + a * z, y + b * z, z, INK, max); TC(c, s, x, y, z, k, max); };
 const box = (c, k, x, y, w, h) => { R(c, INK, x - 1, y - 1, w + 2, h + 2); R(c, k, x, y, w, h); };
 
 // orecchie viste da dietro, sopra la testa in (x, y)
@@ -143,7 +144,7 @@ function garden(c, rows, t, cw, ch, H0, Y, W, runnersHere, me) {
   runnersHere(at);
   c.save(); c.globalAlpha = .55; seen.filter(r => r.t <= run).forEach(draw); c.restore();     // già superate: non coprono
   const first = seen.filter(r => r.t > run).pop();
-  if (first && first.t < 10.5 && me && me.out === null) { const k = first.cells[me.lane]; if (k) say(c, k === 'low' ? 'SU: SALTA' : k === 'hang' ? 'GIU: CAPRIOLA' : 'SCANSA!', cx, H0 + 24, 2, '#ffc93c'); }
+  if (first && first.t < 10.5 && me && me.out === null) { const k = first.cells[me.lane]; if (k) say(c, str(k === 'low' ? 'SU: SALTA' : k === 'hang' ? 'GIU: CAPRIOLA' : 'SCANSA!'), cx, H0 + 24, 2, '#ffc93c'); }
 }
 const panel = (c, x, y, w, h) => { box(c, '#2b1b55', x, y, w, h); R(c, '#4a3390', x + 2, y + 2, w - 4, 2); };
 // stelline dell'urto
@@ -166,14 +167,14 @@ export function createEscape(canvas, W, H) {
     }, s.over ? null : r);
     melon(c, W / 2 + Math.round(Math.sin(t * 2) * 12), H + 22 - (hit >= 0 ? Math.round(Math.sin(hit / 1.2 * Math.PI) * 80) : 0), 52, Math.max(0, t));
     c.restore();
-    c.drawImage(faceSprite(r, 'hard'), 0, 0); say(c, r.name, 92, 15, 1); panel(c, W - 66, 30, 60, 19); say(c, `IN GARA ${left}`, W - 36, 36, 1);
-    if (t < 0) { say(c, 'PRONTI!', W / 2, H0 + 46, 3, '#ffc93c'); say(c, 'SINISTRA E DESTRA: CORSIA', W / 2, H0 + 76, 1); say(c, 'SU: SALTO  GIU: CAPRIOLA', W / 2, H0 + 88, 1); }
+    c.drawImage(faceSprite(r, 'hard'), 0, 0); say(c, r.name, 92, 15, 1); panel(c, W - 66, 30, 60, 19); say(c, str('IN GARA {0}', left), W - 36, 36, 1);
+    if (t < 0) { say(c, str('PRONTI!'), W / 2, H0 + 46, 3, '#ffc93c'); say(c, str('SINISTRA E DESTRA: CORSIA'), W / 2, H0 + 76, 1); say(c, str('SU: SALTO  GIU: CAPRIOLA'), W / 2, H0 + 88, 1); }
     if (r.out !== null) {
       panel(c, 12, H0 + 20, W - 24, 96);
-      say(c, s.over && r.place === 1 ? 'HAI VINTO!' : 'SEI FUORI!', W / 2, H0 + 30, 2, '#ffc93c');
-      say(c, `${r.place} SU ${s.runners.length}`, W / 2, H0 + 54, 3);
-      if (s.over) { say(c, 'VINCE', W / 2, H0 + 84, 1); s.winners.slice(0, 2).forEach((n, i) => say(c, n, W / 2, H0 + 96 + i * 10, 1)); } else { say(c, `RESTANO IN ${left}`, W / 2, H0 + 84, 1); say(c, 'GUARDA LA TV', W / 2, H0 + 98, 1); }
-    } else if (s.over) { panel(c, 12, H0 + 30, W - 24, 46); say(c, 'HAI VINTO!', W / 2, H0 + 46, 2, '#ffc93c'); }
+      say(c, str(s.over && r.place === 1 ? 'HAI VINTO!' : 'SEI FUORI!'), W / 2, H0 + 30, 2, '#ffc93c');
+      say(c, str('{0} SU {1}', r.place, s.runners.length), W / 2, H0 + 54, 3);
+      if (s.over) { say(c, str('VINCE'), W / 2, H0 + 84, 1); s.winners.slice(0, 2).forEach((n, i) => say(c, n, W / 2, H0 + 96 + i * 10, 1)); } else { say(c, str('RESTANO IN {0}', left), W / 2, H0 + 84, 1); say(c, str('GUARDA LA TV'), W / 2, H0 + 98, 1); }
+    } else if (s.over) { panel(c, 12, H0 + 30, W - 24, 46); say(c, str('HAI VINTO!'), W / 2, H0 + 46, 2, '#ffc93c'); }
   }
 
   function tv(s) {
@@ -193,18 +194,19 @@ export function createEscape(canvas, W, H) {
         if (!gone(r) || t - r.out > 1.6) return;
         const k = t - r.out, x = at(0, r.lane).x + (i % 3 - 1) * 20;
         turned(c, faceSprite(r, 'out'), x, H - 74 + k * k * 45, Math.floor(k * 8)); burst(c, x, H - 74, k);
-        say(c, `${r.name} FUORI!`, x, H - 130 - k * 14 - (i % 3) * 20, 2, '#ffc93c');
+        say(c, str('{0} FUORI!', r.name), x, H - 130 - k * 14 - (i % 3) * 20, 2, '#ffc93c');
       });
     });
     melon(c, 34, H + 10, 40, Math.max(0, t));
-    panel(c, cx - 65, 6, 130, 22); say(c, t < 0 ? 'FUGA A OSTACOLI' : `RESTANO IN ${s.runners.filter(r => r.out === null).length}`, cx, 13, 1);
+    const title = t < 0 ? str('FUGA A OSTACOLI') : str('RESTANO IN {0}', s.runners.filter(r => r.out === null).length), pw = Math.max(130, width(title, 1) + 14);
+    panel(c, cx - pw / 2, 6, pw, 22); say(c, title, cx, 13, 1);
     s.runners.filter(r => r.out !== null).sort((a, b) => a.place - b.place).forEach((r, i) => { c.drawImage(faceSprite(r, 'out'), 0, i * 22, 30, 30); say(c, String(r.place), 36, 12 + i * 22, 1); });
-    if (t < 0) say(c, 'GUARDATE IL TELEFONO!', cx, 100, 3, '#ffc93c');
+    if (t < 0) say(c, str('GUARDATE IL TELEFONO!'), cx, 100, 3, '#ffc93c');
     if (s.over) {
       const who = s.runners.filter(r => r.place === 1), names = s.winners;
       panel(c, cx - 140, 44, 280, 100);
       who.slice(0, 5).forEach((r, i) => c.drawImage(faceSprite(r, 'open'), cx - 24 + (i - (Math.min(5, who.length) - 1) / 2) * 50, 50 - Math.round(Math.abs(Math.sin(t * 6 + i)) * 4)));
-      say(c, names.length > 2 ? 'VINCONO INSIEME!' : `VINCE ${names.join(' E ')}!`, cx, 112, 2, '#ffc93c');
+      say(c, names.length > 2 ? str('VINCONO INSIEME!') : names.length > 1 ? str('VINCE {0} E {1}!', ...names) : str('VINCE {0}!', names.join('')), cx, 112, 2, '#ffc93c', 272);
       if (!s.calm) for (let i = 0; i < 40; i++) box(c, ['#ffc93c', '#ff6b5e', '#4fd08a', '#8ec9ff'][i % 4], (i * 137) % W, (t * (45 + i % 7 * 15) + i * 27) % H, 3, 4);
     }
   }

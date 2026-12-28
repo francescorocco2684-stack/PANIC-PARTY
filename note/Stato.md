@@ -21,9 +21,12 @@ principale solo dopo la tappa 4.
 2. **Fatta**: tutte le altre scritte, comprese le frasi del server (arrivano come modello e valori, `msg.py`).
    La frase italiana è la chiave, in `web/js/frasi.js`. Cambiando lingua a metà gioco restano testo scritto e disegno.
    La lingua della TV si cambia anche a partita iniziata, dal menu Comandi (solo l'host).
-3. Scene in pixel: le scritte in `western.js`, `fencing.js`, `pixelgames.js`, `newgames.js`, `dragon.js` e le parole che
-   finiscono dentro (scherma, western, esempio dell'impostore). Il carattere in pixel ha solo A-Z: servono gli accenti.
-   `node tools/scritte_fisse.mjs` elenca quello che resta fisso.
+3. **Fatta**: scene in pixel (`western.js`, `fencing.js`, `pixelgames.js`, `newgames.js`, `dragon.js`, `escape.js`) e le
+   parole che ci finiscono dentro. Il carattere in pixel ha accenti e punteggiatura; le scritte larghe si rimpiccioliscono
+   e vanno a capo. In quelle scene la traduzione si chiama `str()` (`T` disegna). `node tools/scritte_fisse.mjs` elenca
+   quello che resta fisso.
+   Visto e non toccato, c'era già in italiano: sui telefoni bassi i punti dell'impostore si sovrappongono alle due
+   parole; in TV i nomi di 12 lettere toccano i punteggi dell'intruso e si toccano fra loro sotto le porte.
 4. Contenuti dei giochi e risposte accettate.
 5. Casi difficili (Bugiardo e L'impostore solo se i telefoni hanno la stessa lingua; per Parola proibita, Chi sono? e Dillo con
    emozione basta un avviso) e controllo pagina per pagina.

@@ -1,6 +1,7 @@
 // Quattro minigiochi in pixel: tiro alla fune, porte trappola, patata bollente, gara di tap.
 // Ogni create…(canvas, L, A) restituisce { draw(stato), pick(x, y) }: orizzontale per la TV, verticale per il telefono.
-import { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, FUR, head, finish, face, gradient } from './western.js';
+import { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, fit, FUR, head, finish, face, gradient } from './western.js';
+import { T as str } from './i18n.js';
 
 export { line, memo, man, put, shade, sign, tag, gauge, button, screen, splash };
 const cache = new Map();
@@ -47,10 +48,11 @@ const man = (p, kit, pose, f) => memo([p.animal, p.color, kit, pose, f].join(), 
 // disegna il personaggio coi piedi in (x,y); s = 1 guarda a destra, -1 a sinistra
 function put(c, p, kit, pose, f, x, y, s = 1, turn = 0) { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(s, 1); if (turn) { c.translate(0, -28); c.rotate(turn); c.translate(0, 28); } c.drawImage(man(p, kit, pose, f), -26, -62); c.restore(); }
 const shade = (c, x, y, w = 14) => { c.globalAlpha = .35; E(c, INK, x, y, w, 3); c.globalAlpha = 1; };
-function sign(c, s, x, y, z, bg, ink = '#fff') { const w = width(s, z) + 16; R(c, INK, x - w / 2 - 2, y - 2, w + 4, 7 * z + 14); R(c, dark(bg, .35), x - w / 2, y, w, 7 * z + 10); R(c, bg, x - w / 2, y, w, 7 * z + 7); R(c, light(bg, .5), x - w / 2, y, w, 1); TC(c, s, x, y + 4, z, ink); }
-const tag = (c, s, x, y, k = '#fff') => { const w = width(s, 1); c.globalAlpha = .72; R(c, INK, x - w / 2 - 2, y - 1, w + 4, 9); c.globalAlpha = 1; TC(c, s, x, y, 1, k); };
+// cartelli: la scritta lunga si rimpicciolisce e va a capo, e il cartello resta dentro lo schermo
+function sign(c, s, x, y, z, bg, ink = '#fff', max = c.canvas.width - 20) { const f = fit(s, max, z), w = f.w + 16, h = f.h; x = Math.max(w / 2 + 3, Math.min(c.canvas.width - w / 2 - 3, x)); R(c, INK, x - w / 2 - 2, y - 2, w + 4, h + 14); R(c, dark(bg, .35), x - w / 2, y, w, h + 10); R(c, bg, x - w / 2, y, w, h + 7); R(c, light(bg, .5), x - w / 2, y, w, 1); f.lines.forEach((l, i) => TC(c, l, x, y + 4 + i * 9 * f.z, f.z, ink)); }
+const tag = (c, s, x, y, k = '#fff') => { const f = fit(s, c.canvas.width - 8, 1), w = f.w; c.globalAlpha = .72; R(c, INK, x - w / 2 - 2, y - 1, w + 4, f.h + 2); c.globalAlpha = 1; f.lines.forEach((l, i) => TC(c, l, x, y + i * 9, 1, k)); };
 const gauge = (c, x, y, w, k, col = '#ffd34d') => { R(c, INK, x - 1, y - 1, w + 2, 7); R(c, k < .2 ? '#ff5468' : col, x, y, w * clamp(k), 5); };
-function button(c, W, H, say, k, down) { const y = H - 92, q = down ? 4 : 0; R(c, INK, 8, y - 2, W - 16, 84); R(c, dark(k, .45), 10, y, W - 20, 80); R(c, k, 10, y + q, W - 20, 72); R(c, light(k, .45), 10, y + q, W - 20, 2); const z = width(say, 3) < W - 34 ? 3 : 2; TC(c, say, W / 2, y + (z === 3 ? 25 : 29) + q, z, '#fff'); }
+function button(c, W, H, say, k, down) { const y = H - 92, q = down ? 4 : 0; R(c, INK, 8, y - 2, W - 16, 84); R(c, dark(k, .45), 10, y, W - 20, 80); R(c, k, 10, y + q, W - 20, 72); R(c, light(k, .45), 10, y + q, W - 20, 2); const z = width(say, 3) < W - 34 ? 3 : 2; TC(c, say, W / 2, y + (z === 3 ? 25 : 29) + q, z, '#fff', W - 28); }
 // tela di lavoro comune: `paint(c, stato)` disegna, poi si copia tutta insieme
 function screen(canvas, W, H, paint, pick = (x, y) => y * H > H - 106) {
   canvas.width = W; canvas.height = H; const out = canvas.getContext('2d'), [el, c] = surface(W, H);
@@ -99,17 +101,17 @@ export function createTug(canvas, W, H) {
       }); });
       // elenco sullo scafo
       s.teams.forEach((team, side) => team.forEach((p, i) => { const x = side ? W - 146 : 12, y = deck + 10 + i * 11; if (y > H - 9) return; R(c, INK, x - 2, y - 2, 112, 11); R(c, dark(p.color, .45), x - 1, y - 1, 110, 9); R(c, p.color, x - 1, y - 1, 3, 9); T(c, p.name, x + 5, y, 1, '#fff'); T(c, String(p.taps), x + 106 - width(String(p.taps), 1), y, 1, '#ffe27a'); }));
-      const say = over === null ? 'TIRATE!' : s.win === null ? 'PARI!' : s.teams[s.win].length === 1 ? 'VINCE ' + s.teams[s.win][0].name + '!' : s.win ? 'VINCONO I BLU!' : 'VINCONO I ROSSI!'; sign(c, say, cx, 6, 2, over === null ? '#8a4d22' : s.win ? BLUE : RED);
+      const say = over === null ? str('TIRATE!') : s.win === null ? str('PARI!') : s.teams[s.win].length === 1 ? str('VINCE {0}!', s.teams[s.win][0].name) : s.win ? str('VINCONO I BLU!') : str('VINCONO I ROSSI!'); sign(c, say, cx, 6, 2, over === null ? '#8a4d22' : s.win ? BLUE : RED);
       if (over === null) gauge(c, cx - 50, 33, 100, s.left);
     } else {
       const p = s.teams.flat()[s.me], side = s.teams[0].includes(p) ? 0 : 1, d = side ? -1 : 1, k = side ? BLUE : RED, mine = side ? -s.pull : s.pull, win = over !== null && s.win === side, lose = over !== null && s.win === 1 - side, x = cx - d * 48 - d * (mine * 12) + (s.down ? -d * 4 : 0);
       if (over === null) { const a = x + d * 8; R(c, INK, d > 0 ? a : 0, hand - 2, d > 0 ? W - a : a + 6, 7); for (let q = 0; q < W; q += 6) { const v = a + d * q; R(c, '#e8cf94', v, hand - 1, 5, 5); R(c, '#b98f52', v + 4, hand - 1, 2, 5); } shade(c, x, deck); }
       if (lose) { const q = Math.min(over, 1), y = deck + q * q * 200; if (y < sea + 40) put(c, p, 'sailor', 'up', f, x + d * over * 60, y, d, q * 2); else splash(c, cx - d * 8, sea + 10, over - .55); } else put(c, p, 'sailor', win ? 'up' : 'pull', f, x, deck - (win ? Math.abs(Math.sin(s.t * 8)) * 9 : 0), d);
-      R(c, INK, 5, 5, W - 10, 30); R(c, dark(k, .3), 6, 6, W - 12, 28); T(c, side ? 'SQUADRA BLU' : 'SQUADRA ROSSA', 11, 10, 1, '#fff'); T(c, p.name, 11, 22, 1, '#ffe9c4'); T(c, String(p.taps), W - 12 - width(String(p.taps), 2), 13, 2, '#ffe27a');
+      R(c, INK, 5, 5, W - 10, 30); R(c, dark(k, .3), 6, 6, W - 12, 28); T(c, str(side ? 'SQUADRA BLU' : 'SQUADRA ROSSA'), 11, 10, 1, '#fff', W - 52); T(c, p.name, 11, 22, 1, '#ffe9c4'); T(c, String(p.taps), W - 12 - width(String(p.taps), 2), 13, 2, '#ffe27a');
       gauge(c, 10, 40, W - 20, s.left);
       // il nodo della fune: verso la propria parte si vince
       R(c, INK, 10, 54, W - 20, 13); R(c, RED, 12, 56, (W - 24) / 2, 9); R(c, BLUE, cx, 56, (W - 24) / 2, 9); const m = cx - s.pull * (W / 2 - 18); R(c, INK, m - 4, 51, 9, 19); R(c, '#ffe27a', m - 2, 53, 5, 15);
-      button(c, W, H, over === null ? 'TIRA!' : win ? 'VITTORIA!' : lose ? 'IN MARE!' : 'PARI!', over === null ? k : '#4a3a68', s.down);
+      button(c, W, H, str(over === null ? 'TIRA!' : win ? 'VITTORIA!' : lose ? 'IN MARE!' : 'PARI!'), over === null ? k : '#4a3a68', s.down);
     }
   });
 }
@@ -148,18 +150,18 @@ export function createDoors(canvas, W, H) {
         else { const caught = s.shown && s.traps.includes(p.pick), k = caught ? clamp((s.age - 1.4) / .5) : 0, safe = s.shown && !caught && s.age > 1.4; if (k >= 1) return; shade(c, x, y); const tx = x + (door ? (door.x - x) * k : 0), ty = y - k * 46; c.globalAlpha = 1 - k * .8; put(c, p, 'guard', caught && s.age > 1 ? 'out' : safe ? 'up' : moving ? 'run' : 'idle', f, tx, ty - (safe ? Math.abs(Math.sin(s.t * 8 + i)) * 7 : 0), x > cx ? -1 : 1, k * 3); c.globalAlpha = 1; if (!s.shown && p.pick !== null) { E(c, INK, x, y - 66, 7, 7); E(c, '#2fb35c', x, y - 66, 6, 6); line(c, '#fff', x - 3, y - 66, x - 1, y - 63, 2); line(c, '#fff', x - 1, y - 63, x + 3, y - 69, 2); } }
         if (!s.shown || gone) tag(c, p.name, Math.max(width(p.name, 1) / 2 + 4, Math.min(W - width(p.name, 1) / 2 - 4, x)), 244 + i % 2 * 11, gone ? '#9a8fae' : '#fff');
       });
-      sign(c, s.shown ? s.age < 1.4 ? 'SI APRONO...' : 'ATTENTI AL MOSTRO!' : `TURNO ${s.round}: SCEGLIETE!`, cx, 6, 2, s.shown && s.age > 1.4 ? '#b8283c' : '#6a4fb0'); if (!s.shown) gauge(c, cx - 50, 33, 100, s.left);
+      sign(c, s.shown ? str(s.age < 1.4 ? 'SI APRONO...' : 'ATTENTI AL MOSTRO!') : str('TURNO {0}: SCEGLIETE!', s.round), cx, 6, 2, s.shown && s.age > 1.4 ? '#b8283c' : '#6a4fb0'); if (!s.shown) gauge(c, cx - 50, 33, 100, s.left);
     } else {
       const p = s.players[s.me], mine = p.pick;
-      R(c, INK, 5, 5, W - 10, 24); R(c, dark(p.color, .4), 6, 6, W - 12, 22); T(c, p.name, 11, 13, 1, '#fff'); T(c, 'TURNO ' + s.round, W - 12 - width('TURNO ' + s.round, 1), 13, 1, '#ffe27a'); if (!s.shown) gauge(c, 10, 36, W - 20, s.left);
+      R(c, INK, 5, 5, W - 10, 24); R(c, dark(p.color, .4), 6, 6, W - 12, 22); T(c, p.name, 11, 13, 1, '#fff'); T(c, str('TURNO {0}', s.round), W - 12 - width(str('TURNO {0}', s.round), 1), 13, 1, '#ffe27a'); if (!s.shown) gauge(c, 10, 36, W - 20, s.left);
       if (p.gone || s.shown) {
         const caught = p.gone || s.traps.includes(mine), wait = !p.gone && s.age < 1; torch(c, 24, 120, s.t); torch(c, W - 24, 120, s.t); gate(c, cx, H - 120, 92, 164, mine ?? 0, p.gone ? 1 : s.open, caught ? 'trap' : 'safe', s.t);
         if (!p.gone) { const k = caught ? clamp((s.age - 1.4) / .5) : 0; if (k < 1) { shade(c, cx, H - 92); put(c, p, 'guard', caught && s.age > 1 ? 'out' : !caught && s.age > 1.4 ? 'up' : 'idle', f, cx, H - 92 - k * 40, 1, k * 3); } } else { const by = H - 150 + Math.sin(s.t * 2) * 4; c.globalAlpha = .8; E(c, '#e8e4ff', cx, by, 15, 16); R(c, '#e8e4ff', cx - 15, by, 31, 18); for (let j = 0; j < 4; j++) P(c, '#e8e4ff', [cx - 15 + j * 8, by + 17], [cx - 8 + j * 8, by + 17], [cx - 12 + j * 8, by + 25]); R(c, INK, cx - 7, by - 4, 4, 6); R(c, INK, cx + 4, by - 4, 4, 6); R(c, p.color, cx - 15, by + 8, 31, 4); c.globalAlpha = 1; }
-        sign(c, p.gone ? 'SEI UN FANTASMA' : wait ? 'SI APRE...' : caught ? 'IL MOSTRO!' : 'SALVO!', cx, H - 44, p.gone ? 1 : 2, caught && !wait ? '#b8283c' : wait ? '#6a4fb0' : '#2fb35c'); return;
+        sign(c, str(p.gone ? 'SEI UN FANTASMA' : wait ? 'SI APRE...' : caught ? 'IL MOSTRO!' : 'SALVO!'), cx, H - 44, p.gone ? 1 : 2, caught && !wait ? '#b8283c' : wait ? '#6a4fb0' : '#2fb35c'); return;
       }
-      TC(c, 'QUALE PORTA?', cx, 50, 2, '#fff');
+      TC(c, str('QUALE PORTA?'), cx, 50, 2, '#fff', W - 12);
       for (let i = 0; i < n; i++) { const q = spot(i, n), x = n === 3 && i === 2 ? cx : q.x; c.globalAlpha = mine === null || mine === i ? 1 : .5; gate(c, x, q.y, q.w, q.h, i, 0, null, s.t, mine === i); c.globalAlpha = 1; }
-      TC(c, mine === null ? 'TOCCA UNA PORTA' : 'PUOI CAMBIARE', cx, H - 58, 1, '#e8e4ff'); TC(c, mine === null ? '' : 'IDEA', cx, H - 46, 1, '#e8e4ff');
+      TC(c, str(mine === null ? 'TOCCA UNA PORTA' : 'PUOI CAMBIARE'), cx, H - 58, 1, '#e8e4ff'); TC(c, mine === null ? '' : str('IDEA'), cx, H - 46, 1, '#e8e4ff');
     }
   }, (x, y) => { if (!tall) return null; for (let i = 0; i < last; i++) { const q = spot(i, last), qx = last === 3 && i === 2 ? cx : q.x; if (Math.abs(x * W - qx) < q.w / 2 + 8 && y * H < q.y + 8 && y * H > q.y - q.h - 8) return i; } return null; });
 }
@@ -189,18 +191,18 @@ export function createPotato(canvas, W, H) {
       [...S].sort((a, z) => a.y - z.y).forEach(({ p, i, x, y }) => { const d = x > cx ? -1 : 1, has = s.holder === i && s.fly > .3, boom = s.blown === i, win = s.over !== null && s.win === i; shade(c, x, y); if (p.out && !(boom && s.blow < .25)) { c.globalAlpha = boom ? 1 : .6; put(c, { ...p, color: '#4a4452' }, 'miner', 'out', 0, x, y + 2, d, boom ? 0 : -Math.PI / 2); c.globalAlpha = 1; for (let j = 0; j < 3; j++) { const k = (s.t * .5 + j / 3) % 1; c.globalAlpha = (1 - k) * .6; E(c, '#8a7f9c', x + Math.sin(j * 4 + s.t) * 5, y - 24 - k * 30, 3 + k * 4, 3 + k * 4); c.globalAlpha = 1; } } else put(c, p, 'miner', win ? 'up' : has ? 'hold' : 'idle', has ? Math.floor(s.t * 12) % 4 : f, x, y - (win ? Math.abs(Math.sin(s.t * 8)) * 9 : 0), d); tag(c, p.name, Math.max(40, Math.min(W - 40, x)), y + 5, s.holder === i ? '#ffe27a' : p.out ? '#9a8fae' : '#fff'); });
       if (s.holder !== null && s.over === null) { const to = H_(S[s.holder]), k = clamp(s.fly / .32), a = s.from === null || !S[s.from] ? to : H_(S[s.from]); bomb(c, a[0] + (to[0] - a[0]) * k, a[1] + (to[1] - a[1]) * k - Math.sin(k * Math.PI) * 46, s.t); }
       if (s.blown !== null) blast(c, S[s.blown].x, S[s.blown].y - 26, s.blow / .9);
-      const h = s.players[s.holder]; sign(c, s.over !== null ? 'SALVO!' : s.blown !== null ? 'BOOM!' : 'PASSALA!', cx, 26, 2, s.over !== null ? '#2fb35c' : '#b8283c'); if (h && s.over === null) tag(c, 'CE L\'HA ' + h.name, cx, 60, '#ffe27a');
+      const h = s.players[s.holder]; sign(c, str(s.over !== null ? 'SALVO!' : s.blown !== null ? 'BOOM!' : 'PASSALA!'), cx, 26, 2, s.over !== null ? '#2fb35c' : '#b8283c'); if (h && s.over === null) tag(c, str('CE L\'HA {0}', h.name), cx, 60, '#ffe27a');
     } else {
       const p = s.players[s.me], mine = s.holder === s.me && s.over === null; if (mine) { c.globalAlpha = .28 + .12 * Math.sin(s.t * 10); R(c, '#d8343f', 0, 0, W, H); c.globalAlpha = 1; }
       R(c, INK, 5, 5, W - 10, 24); R(c, dark(p.color, .4), 6, 6, W - 12, 22); T(c, p.name, 11, 13, 1, '#fff'); list = [];
       if (mine && s.stage === 'hit') {
-        TC(c, 'COLPISCI!', cx, 38, 2, '#fff'); for (let i = 0; i < 3; i++) { R(c, INK, cx - 26 + i * 18, 57, 16, 8); R(c, i < s.hits ? '#2fb35c' : '#5a3040', cx - 25 + i * 18, 58, 14, 6); }
+        TC(c, str('COLPISCI!'), cx, 38, 2, '#fff', W - 10); for (let i = 0; i < 3; i++) { R(c, INK, cx - 26 + i * 18, 57, 16, 8); R(c, i < s.hits ? '#2fb35c' : '#5a3040', cx - 25 + i * 18, 58, 14, 6); }
         const [x, y] = [20 + s.spots[s.hits][0] / 100 * (W - 40), 92 + s.spots[s.hits][1] / 100 * (H - 130)], r = 21 + Math.sin(s.t * 9) * 1.5; for (const [q, k] of [[r + 3, INK], [r + 1, '#d8343f'], [r - 5, '#fff'], [r - 10, '#d8343f'], [r - 15, '#ffe27a']]) E(c, k, x, y, q, q); list = [{ x, y, w: 34, h: 34, v: 'hit' }];
       } else if (mine) {
-        TC(c, 'A CHI?', cx, 38, 2, '#fff'); const live = s.players.map((q, i) => i).filter(i => i !== s.me && !s.players[i].out), g = grid(live.length); live.forEach((i, k) => { const q = s.players[i], one = live.length % 2 && k === live.length - 1, x = one ? cx : W * (k % 2 ? .74 : .26), y = 62 + (k >> 1) * g.h + g.h / 2; R(c, INK, x - 41, y - g.h / 2 + 2, 82, g.h - 4); R(c, dark(q.color, .3), x - 40, y - g.h / 2 + 3, 80, g.h - 6); R(c, q.color, x - 40, y - g.h / 2 + 3, 80, 2); c.save(); c.beginPath(); c.rect(x - 40, y - g.h / 2 + 5, 80, g.h - 8); c.clip(); c.drawImage(face(q), Math.round(x - 21), Math.round(y - 38 + (g.h < 50 ? 4 : 0))); c.restore(); R(c, dark(q.color, .55), x - 40, y + g.h / 2 - 14, 80, 11); TC(c, q.name, x, y + g.h / 2 - 12, 1, '#fff'); list.push({ x, y, w: 41, h: g.h / 2, v: i }); });
+        TC(c, str('A CHI?'), cx, 38, 2, '#fff', W - 10); const live = s.players.map((q, i) => i).filter(i => i !== s.me && !s.players[i].out), g = grid(live.length); live.forEach((i, k) => { const q = s.players[i], one = live.length % 2 && k === live.length - 1, x = one ? cx : W * (k % 2 ? .74 : .26), y = 62 + (k >> 1) * g.h + g.h / 2; R(c, INK, x - 41, y - g.h / 2 + 2, 82, g.h - 4); R(c, dark(q.color, .3), x - 40, y - g.h / 2 + 3, 80, g.h - 6); R(c, q.color, x - 40, y - g.h / 2 + 3, 80, 2); c.save(); c.beginPath(); c.rect(x - 40, y - g.h / 2 + 5, 80, g.h - 8); c.clip(); c.drawImage(face(q), Math.round(x - 21), Math.round(y - 38 + (g.h < 50 ? 4 : 0))); c.restore(); R(c, dark(q.color, .55), x - 40, y + g.h / 2 - 14, 80, 11); TC(c, q.name, x, y + g.h / 2 - 12, 1, '#fff'); list.push({ x, y, w: 41, h: g.h / 2, v: i }); });
       } else {
         const who = s.blown !== null ? s.blown : s.over !== null ? s.win : s.holder, q = s.players[who], y = gy + 70; shade(c, cx, y); if (q) { const boom = s.blown !== null; put(c, boom && s.blow > .25 ? { ...q, color: '#4a4452' } : q, 'miner', boom ? 'out' : s.over !== null ? 'up' : 'hold', f, cx, y, 1); if (boom) blast(c, cx, y - 26, s.blow / .9); else if (s.over === null) bomb(c, cx + 17, y - 22, s.t); tag(c, q.name, cx, y + 7); }
-        sign(c, p.out ? 'SEI SALTATO!' : s.blown !== null ? 'BOOM!' : s.over !== null ? 'SALVO!' : 'PER ORA SALVO', cx, H - 50, 2, p.out || s.blown !== null ? '#b8283c' : '#2f7a5c');
+        sign(c, str(p.out ? 'SEI SALTATO!' : s.blown !== null ? 'BOOM!' : s.over !== null ? 'SALVO!' : 'PER ORA SALVO'), cx, H - 50, 2, p.out || s.blown !== null ? '#b8283c' : '#2f7a5c');
       }
     }
   }, (x, y) => { const q = list.find(o => Math.abs(x * W - o.x) < o.w && Math.abs(y * H - o.y) < o.h); return q ? q.v : null; });
@@ -222,14 +224,14 @@ export function createRace(canvas, W, H) {
       const lane = (H - top - 6) / n, x0 = 92, x1 = W - 52, lean = n > 5 ? 3 : 0; for (let i = 0; i < n; i++) { const y = top + i * lane; R(c, i % 2 ? '#c4523a' : '#d2603f', 0, y, W, lane + 1); R(c, '#ffe9d8', 0, y, W, 1); }
       for (let j = 0; j < 2; j++) for (let y = 0; y < H - top; y += 5) R(c, (y / 5 + j) % 2 ? '#fff' : INK, x1 + 14 + j * 5, top + y, 5, 5);
       s.players.map((p, i) => ({ p, i })).forEach(({ p, i }) => { const y = top + (i + 1) * lane - 3, k = Math.min(1, p.taps / s.goal), x = x0 + k * (x1 - x0) + 0 * lean, on = p.last < .35 && !p.done, best = s.over !== null && s.best.includes(i), f = on ? p.taps % 4 : Math.floor(s.t * 4) % 4; R(c, INK, 0, y - 9, 78, 11); R(c, dark(p.color, .4), 0, y - 8, 77, 9); R(c, p.color, 0, y - 8, 3, 9); T(c, p.name, 5, y - 7, 1, best ? '#ffe27a' : '#fff'); shade(c, x, y, 11); if (on) for (let j = 1; j < 4; j++) R(c, '#ffd6b8', x - 14 - j * 6 - f, y - 8 - j * 7, 7, 1); put(c, p, 'runner', p.done || best ? 'up' : on ? 'run' : 'idle', f, x, y - (best ? Math.abs(Math.sin(s.t * 8)) * 6 : 0)); });
-      const say = s.over !== null ? s.best.length > 1 ? 'ARRIVO ALLA PARI!' : 'VINCE ' + s.players[s.best[0]].name + '!' : 'CORRETE!'; sign(c, say, cx, 5, 2, s.over !== null ? '#ffd34d' : '#2f7fd0', s.over !== null ? '#5a2430' : '#fff'); if (s.over === null) gauge(c, cx - 50, 32, 100, s.left);
+      const say = s.over !== null ? s.best.length > 1 ? str('ARRIVO ALLA PARI!') : str('VINCE {0}!', s.players[s.best[0]].name) : str('CORRETE!'); sign(c, say, cx, 5, 2, s.over !== null ? '#ffd34d' : '#2f7fd0', s.over !== null ? '#5a2430' : '#fff'); if (s.over === null) gauge(c, cx - 50, 32, 100, s.left);
     } else {
       const p = s.players[s.me], on = p.last < .35 && !p.done, k = Math.min(1, p.taps / s.goal), f = on ? p.taps % 4 : Math.floor(s.t * 4) % 4, go = p.taps * 14, best = s.over !== null && s.best.includes(s.me);
       R(c, '#ffe9d8', 0, top + 24, W, 2); R(c, '#ffe9d8', 0, foot + 10, W, 2); for (let i = 0; i < 9; i++) R(c, i % 2 ? '#a53f38' : '#e8805a', ((i * 47 - go) % (W + 40) + W + 40) % (W + 40) - 20, top + 32 + i * 7 % 56, 18, 1);
       const fin = cx + (s.goal - p.taps) * 14; if (fin < W + 20) for (let j = 0; j < 2; j++) for (let y = top; y < foot + 12; y += 6) R(c, (y / 6 + j | 0) % 2 ? '#fff' : INK, fin + j * 6, y, 6, 6);
       shade(c, cx - 6, foot); if (on) for (let j = 1; j < 5; j++) R(c, '#ffd6b8', cx - 22 - j * 8, foot - 8 - j * 9, 12, 1); put(c, p, 'runner', p.done || best ? 'up' : on ? 'run' : 'idle', f, cx - 6, foot);
-      R(c, INK, 5, 5, W - 10, 28); R(c, dark(p.color, .4), 6, 6, W - 12, 26); T(c, p.name, 11, 16, 1, '#fff'); const q = String(p.taps), z = 'SU ' + s.goal; T(c, z, W - 11 - width(z, 1), 19, 1, '#ffe9c4'); T(c, q, W - 16 - width(z, 1) - width(q, 2), 12, 2, '#ffe27a'); gauge(c, 10, 40, W - 20, s.left); R(c, INK, 9, 52, W - 18, 9); R(c, p.color, 10, 53, (W - 20) * k, 7);
-      button(c, W, H, p.done ? 'ARRIVATO!' : s.over !== null ? 'FINE' : 'CORRI!', p.done || s.over !== null ? '#4a3a68' : '#2fb35c', s.down);
+      R(c, INK, 5, 5, W - 10, 28); R(c, dark(p.color, .4), 6, 6, W - 12, 26); T(c, p.name, 11, 16, 1, '#fff'); const q = String(p.taps), z = str('SU {0}', s.goal); T(c, z, W - 11 - width(z, 1), 19, 1, '#ffe9c4'); T(c, q, W - 16 - width(z, 1) - width(q, 2), 12, 2, '#ffe27a'); gauge(c, 10, 40, W - 20, s.left); R(c, INK, 9, 52, W - 18, 9); R(c, p.color, 10, 53, (W - 20) * k, 7);
+      button(c, W, H, str(p.done ? 'ARRIVATO!' : s.over !== null ? 'FINE' : 'CORRI!'), p.done || s.over !== null ? '#4a3a68' : '#2fb35c', s.down);
     }
   });
 }

@@ -1,9 +1,10 @@
 // Sette minigiochi nuovi in pixel. Come in pixelgames.js: create…(canvas, L, A) -> { draw(stato), pick(x, y) }.
 import { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, gradient, face } from './western.js';
 import { line, memo, man, put, shade, sign, tag, gauge, button, screen } from './pixelgames.js';
+import { T as str } from './i18n.js';
 
 const GOLD = '#ffd34d', GREEN = '#2fb35c', REDD = '#d8343f', NIGHT = '#6a4fb0';
-const hdr = (c, W, p, right = '') => { R(c, INK, 5, 5, W - 10, 24); R(c, dark(p.color, .4), 6, 6, W - 12, 22); T(c, p.name, 11, 13, 1, '#fff'); T(c, right, W - 12 - width(right, 1), 13, 1, '#ffe27a'); };
+const hdr = (c, W, p, right = '') => { R(c, INK, 5, 5, W - 10, 24); R(c, dark(p.color, .4), 6, 6, W - 12, 22); T(c, p.name, 11, 13, 1, '#fff'); T(c, right, W - 12 - width(right, 1), 13, 1, '#ffe27a', W - 24 - width(p.name, 1)); };
 const big = (c, p, kit, pose, f, x, y, s, z) => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(s * z, z); c.drawImage(man(p, kit, pose, f), -26, -62); c.restore(); };
 const hop = (t, i, h = 8) => Math.abs(Math.sin(t * 8 + i)) * h;
 const inside = (x, W, w) => Math.max(w / 2 + 3, Math.min(W - w / 2 - 3, x));
@@ -46,15 +47,15 @@ export function createOrchestra(canvas, W, H) {
         if (p.last < .9 && !over) { c.globalAlpha = clamp(1.4 - p.last * 1.5); note(c, x + d * (22 + p.last * 14), y - 50 - p.last * 26, LANES[p.lane || 0]); c.globalAlpha = 1; }
         tag(c, p.name, x, y + 3, win ? '#ffe27a' : '#fff'); const v = String(p.pts), w = width(v, 1); R(c, INK, x - w / 2 - 4, y + 12, w + 8, 10); R(c, win ? '#e0a51e' : dark(p.color, .3), x - w / 2 - 3, y + 13, w + 6, 8); TC(c, v, x, y + 14, 1, '#fff');
       }
-      sign(c, over ? s.best.length > 1 ? 'BRAVISSIMI!' : 'APPLAUSI PER ' + s.players[s.best[0]].name + '!' : s.now < 0 ? 'PRONTI...' : 'SUONATE!', cx, 26, 2, over ? '#e0a51e' : '#a81f3a'); if (!over) gauge(c, cx - 50, 52, 100, s.left);
+      sign(c, over ? s.best.length > 1 ? str('BRAVISSIMI!') : str('APPLAUSI PER {0}!', s.players[s.best[0]].name) : str(s.now < 0 ? 'PRONTI...' : 'SUONATE!'), cx, 26, 2, over ? '#e0a51e' : '#a81f3a'); if (!over) gauge(c, cx - 50, 52, 100, s.left);
     } else {
-      const p = s.players[s.me]; hdr(c, W, p, p.pts + ' PUNTI');
+      const p = s.players[s.me]; hdr(c, W, p, str('{0} PUNTI', p.pts));
       for (let i = 0; i < 3; i++) { const x = x0 + i * lw, a = s.press[i], q = a < .16; R(c, INK, x, 34, 1, hitY - 34); if (q) { c.globalAlpha = .35 * (1 - a / .16); R(c, LANES[i], x + 1, 34, lw - 2, hitY - 34); c.globalAlpha = 1; } R(c, INK, x + 1, hitY + 16, lw - 2, H - hitY - 22); R(c, dark(LANES[i], .45), x + 3, hitY + 18, lw - 6, H - hitY - 26); R(c, LANES[i], x + 3, hitY + 18 + (q ? 5 : 0), lw - 6, H - hitY - 34); R(c, light(LANES[i], .5), x + 3, hitY + 18 + (q ? 5 : 0), lw - 6, 2); note(c, x + lw / 2 - 2, hitY + 56 + (q ? 5 : 0), '#fff'); }
       R(c, INK, x0, hitY - 2, W - 18, 5); R(c, '#fff', x0, hitY - 1, W - 18, 3); for (let i = 0; i < 3; i++) { E(c, INK, x0 + (i + .5) * lw, hitY, 15, 10); E(c, dark(LANES[i], .5), x0 + (i + .5) * lw, hitY, 13, 8); }
       if (!over) s.song.forEach((n, i) => { const k = 1 - (n.at - s.now) / 1.7, h = s.hits[i]; if (k < 0 || k > 1.12 || h > 0) return; const x = x0 + (n.lane + .5) * lw, y = 40 + k * (hitY - 40); if (h === 0) c.globalAlpha = .3; E(c, INK, x, y, 16, 11); E(c, LANES[n.lane], x, y, 14, 9); E(c, light(LANES[n.lane], .6), x - 3, y - 3, 8, 3); c.globalAlpha = 1; });
-      if (s.word && s.word.age < .5) sign(c, s.word.v === 2 ? 'PERFETTO!' : s.word.v === 1 ? 'BENE!' : 'STONATA!', cx, hitY - 74 - s.word.age * 16, 2, s.word.v === 2 ? '#e0a51e' : s.word.v === 1 ? GREEN : '#6b5a86');
+      if (s.word && s.word.age < .5) sign(c, str(s.word.v === 2 ? 'PERFETTO!' : s.word.v === 1 ? 'BENE!' : 'STONATA!'), cx, hitY - 74 - s.word.age * 16, 2, s.word.v === 2 ? '#e0a51e' : s.word.v === 1 ? GREEN : '#6b5a86');
       if (s.now < 0) TC(c, String(Math.ceil(-s.now)), cx, 120, 6, '#fff');
-      if (over) { const win = s.best.includes(s.me); shade(c, cx, 200); put(c, p, 'tux', win ? 'up' : 'idle', f, cx, 200 - (win ? hop(s.t, 0) : 0)); sign(c, win ? 'PRIMO VIOLINO!' : 'CHE CONCERTO!', cx, 214, z2(win ? 'PRIMO VIOLINO!' : 'CHE CONCERTO!', W), win ? '#e0a51e' : NIGHT); }
+      if (over) { const win = s.best.includes(s.me); shade(c, cx, 200); put(c, p, 'tux', win ? 'up' : 'idle', f, cx, 200 - (win ? hop(s.t, 0) : 0)); sign(c, str(win ? 'PRIMO VIOLINO!' : 'CHE CONCERTO!'), cx, 214, z2(str(win ? 'PRIMO VIOLINO!' : 'CHE CONCERTO!'), W), win ? '#e0a51e' : NIGHT); }
     }
   }, x => tall ? Math.max(0, Math.min(2, Math.floor((x * W - x0) / lw))) : null);
 }
@@ -80,22 +81,22 @@ export function createImpostor(canvas, W, H) {
       for (const { p, i, x, y } of all) {
         const bad = told && i === s.odd, votes = s.players.filter(q => q.vote === i).length; shade(c, x, y); put(c, p, 'plain', bad ? s.caught ? 'out' : 'up' : 'idle', f, x, y - (bad && !s.caught ? hop(s.t, 0) : 0), x > cx ? -1 : 1);
         if (bad && s.caught) cage(c, x, y + 1, clamp((s.age - 2.2) / .35)); tag(c, p.name, inside(x, W, width(p.name, 1)), y + 5, bad ? '#ffe27a' : '#fff');
-        if (s.stage === 'write') balloon(c, p.done ? 'FATTO!' : '.'.repeat(1 + Math.floor(s.t * 3 + i) % 3), x, y - 82, W, p.done ? '#c8f5c0' : '#fff'); else balloon(c, p.clue || '...', x, y - 82, W, bad ? GOLD : '#fff');
+        if (s.stage === 'write') balloon(c, p.done ? str('FATTO!') : '.'.repeat(1 + Math.floor(s.t * 3 + i) % 3), x, y - 82, W, p.done ? '#c8f5c0' : '#fff'); else balloon(c, p.clue || '...', x, y - 82, W, bad ? GOLD : '#fff');
         if (s.stage === 'vote' && p.vote !== null) { E(c, INK, x + 20, y - 8, 7, 7); E(c, GREEN, x + 20, y - 8, 6, 6); line(c, '#fff', x + 17, y - 8, x + 19, y - 6, 2); line(c, '#fff', x + 19, y - 6, x + 23, y - 11, 2); }
-        if (told && votes) { const v = votes + (votes > 1 ? ' VOTI' : ' VOTO'); tag(c, v, x, y - 6, '#ff9aa8'); }
+        if (told && votes) { const v = str(votes > 1 ? '{0} VOTI' : '{0} VOTO', votes); tag(c, v, x, y - 6, '#ff9aa8'); }
       }
-      sign(c, s.stage === 'write' ? 'SCRIVETE UN INDIZIO' : s.stage === 'vote' ? 'CHI HA LA PAROLA DIVERSA?' : told ? s.caught ? 'PRESO!' : 'L\'HA FATTA FRANCA!' : 'L\'IMPOSTORE ERA...', cx, 5, 2, told ? s.caught ? GREEN : REDD : '#7a4a2c'); if (s.stage !== 'show') gauge(c, cx - 50, 31, 100, s.left);
-      if (told) { const a = 'TUTTI: ' + s.words[0], z = 'IMPOSTORE: ' + s.words[1]; sign(c, a, cx - 90, 249, 1, '#2f7a5c'); sign(c, z, cx + 60, 249, 1, '#b8283c'); }
+      sign(c, str(s.stage === 'write' ? 'SCRIVETE UN INDIZIO' : s.stage === 'vote' ? 'CHI HA LA PAROLA DIVERSA?' : told ? s.caught ? 'PRESO!' : 'L\'HA FATTA FRANCA!' : 'L\'IMPOSTORE ERA...'), cx, 5, 2, told ? s.caught ? GREEN : REDD : '#7a4a2c'); if (s.stage !== 'show') gauge(c, cx - 50, 31, 100, s.left);
+      if (told) { const a = str('TUTTI: {0}', s.words[0]), z = str('IMPOSTORE: {0}', s.words[1]); sign(c, a, cx - 90, 249, 1, '#2f7a5c'); sign(c, z, cx + 60, 249, 1, '#b8283c'); }
     } else {
-      const p = s.players[s.me]; hdr(c, W, p, s.stage === 'write' ? 'INDIZIO' : s.stage === 'vote' ? 'VOTO' : 'VERDETTO'); if (s.stage !== 'show') gauge(c, 10, 36, W - 20, s.left);
-      const word = y => { R(c, INK, 13, y, W - 26, 62); R(c, '#fff3d0', 15, y + 2, W - 30, 58); R(c, '#e0c890', 15, y + 57, W - 30, 3); TC(c, 'LA TUA PAROLA', cx, y + 10, 1, '#8a5a34'); TC(c, s.word, cx, y + 27, z2(s.word, W - 20) === 2 ? 2 : 1, INK); };
-      if (s.stage === 'write') { word(54); TC(c, 'SCRIVI UN INDIZIO:', cx, 130, 1, '#fff'); TC(c, 'NON TROPPO CHIARO...', cx, 143, 1, '#cfe6d8'); if (p.done) { sign(c, p.clue, cx, 172, z2(p.clue, W), GREEN); shade(c, cx, H - 40); put(c, p, 'plain', 'idle', f, cx, H - 40); TC(c, 'ASPETTIAMO GLI ALTRI', cx, H - 26, 1, '#fff'); } }
+      const p = s.players[s.me]; hdr(c, W, p, str(s.stage === 'write' ? 'INDIZIO' : s.stage === 'vote' ? 'VOTO' : 'VERDETTO')); if (s.stage !== 'show') gauge(c, 10, 36, W - 20, s.left);
+      const word = y => { R(c, INK, 13, y, W - 26, 62); R(c, '#fff3d0', 15, y + 2, W - 30, 58); R(c, '#e0c890', 15, y + 57, W - 30, 3); TC(c, str('LA TUA PAROLA'), cx, y + 10, 1, '#8a5a34', W - 30); TC(c, s.word, cx, y + 27, z2(s.word, W - 20) === 2 ? 2 : 1, INK, W - 32); };
+      if (s.stage === 'write') { word(54); TC(c, str('SCRIVI UN INDIZIO:'), cx, 130, 1, '#fff'); TC(c, str('NON TROPPO CHIARO...'), cx, 143, 1, '#cfe6d8'); if (p.done) { sign(c, p.clue, cx, 172, z2(p.clue, W), GREEN); shade(c, cx, H - 40); put(c, p, 'plain', 'idle', f, cx, H - 40); TC(c, str('ASPETTIAMO GLI ALTRI'), cx, H - 26, 1, '#fff'); } }
       else if (s.stage === 'vote') {
-        TC(c, 'PAROLA: ' + s.word, cx, 48, 1, '#ffe27a'); const o = s.players.map((_, i) => i).filter(i => i !== s.me), g = Math.min(64, (H - 66) / Math.ceil(o.length / 2));
+        TC(c, str('PAROLA: {0}', s.word), cx, 48, 1, '#ffe27a'); const o = s.players.map((_, i) => i).filter(i => i !== s.me), g = Math.min(64, (H - 66) / Math.ceil(o.length / 2));
         o.forEach((i, k) => { const q = s.players[i], one = o.length % 2 && k === o.length - 1, x = one ? cx : W * (k % 2 ? .745 : .255), y = 62 + (k >> 1) * g + g / 2, on = s.mine === i; R(c, on ? '#fff' : INK, x - 43, y - g / 2 + 1, 86, g - 3); R(c, dark(q.color, .3), x - 41, y - g / 2 + 3, 82, g - 7); c.save(); c.beginPath(); c.rect(x - 41, y - g / 2 + 3, 82, g - 18); c.clip(); c.drawImage(face(q), Math.round(x - 21), Math.round(y - 40)); c.restore(); R(c, on ? '#c8f5c0' : '#fff3d0', x - 41, y + g / 2 - 16, 82, 12); TC(c, q.clue || '...', x, y + g / 2 - 13, 1, INK); list.push({ x, y, w: 43, h: g / 2, v: i }); });
       } else {
-        const q = s.players[s.odd], y = 210; if (!told) { TC(c, 'L\'IMPOSTORE', cx, 110, 2, '#fff'); TC(c, 'ERA...', cx, 130, 2, '#fff'); }
-        else { const me = s.odd === s.me, right = p.vote === s.odd; shade(c, cx, y); put(c, q, 'plain', s.caught ? 'out' : 'up', f, cx, y - (s.caught ? 0 : hop(s.t, 0))); if (s.caught) cage(c, cx, y + 1, clamp((s.age - 2.2) / .35)); tag(c, q.name, cx, y + 9); sign(c, me ? 'ERI TU!' : right ? 'INDOVINATO!' : 'SBAGLIATO!', cx, 60, 2, me ? '#e0a51e' : right ? GREEN : REDD); sign(c, s.words[0], cx, 244, 1, '#2f7a5c'); sign(c, s.words[1], cx, 268, 1, '#b8283c'); const v = me ? s.caught ? 'TI HANNO PRESO' : '+3 PUNTI' : right ? '+2 PUNTI' : '0 PUNTI'; TC(c, v, cx, H - 60, 2, '#fff'); }
+        const q = s.players[s.odd], y = 210; if (!told) { TC(c, str('L\'IMPOSTORE'), cx, 110, 2, '#fff', W - 8); TC(c, str('ERA...'), cx, 130, 2, '#fff', W - 8); }
+        else { const me = s.odd === s.me, right = p.vote === s.odd; shade(c, cx, y); put(c, q, 'plain', s.caught ? 'out' : 'up', f, cx, y - (s.caught ? 0 : hop(s.t, 0))); if (s.caught) cage(c, cx, y + 1, clamp((s.age - 2.2) / .35)); tag(c, q.name, cx, y + 9); sign(c, str(me ? 'ERI TU!' : right ? 'INDOVINATO!' : 'SBAGLIATO!'), cx, 60, 2, me ? '#e0a51e' : right ? GREEN : REDD); sign(c, s.words[0], cx, 244, 1, '#2f7a5c'); sign(c, s.words[1], cx, 268, 1, '#b8283c'); const v = me ? s.caught ? str('TI HANNO PRESO') : str('+{0} PUNTI', 3) : str(right ? '+{0} PUNTI' : '{0} PUNTI', right ? 2 : 0); TC(c, v, cx, H - 60, 2, '#fff'); }
       }
     }
   }, (x, y) => { const q = list.find(o => Math.abs(x * W - o.x) < o.w && Math.abs(y * H - o.y) < o.h); return q ? q.v : null; });
@@ -116,21 +117,21 @@ export function createStatues(canvas, W, H) {
   gradient(b, 0, top, W, H - top, ['#2f5a3c', '#254a38', '#1c3a34']); for (let i = 0; i < W * .8; i++) R(b, i % 2 ? '#3f7048' : '#1f4030', rnd(i + 9) * W, top + 2 + rnd(i + 70) * (H - top), 1, 3);
   const tree = (x, y, z) => { P(b, INK, [x - 13 * z, y], [x - 8 * z, y - 90 * z], [x + 9 * z, y - 90 * z], [x + 15 * z, y]); P(b, '#5a3a2c', [x - 11 * z, y], [x - 6 * z, y - 90 * z], [x + 7 * z, y - 90 * z], [x + 13 * z, y]); for (const [q, h, r] of [[-20, 88, 20], [17, 92, 22], [0, 110, 26]]) { E(b, '#15302e', x + q * z, y - h * z, r * z + 2, r * z * .8 + 2); E(b, '#2a5a3c', x + q * z, y - h * z, r * z, r * z * .8); E(b, '#3f7a48', x + (q - 5) * z, y - (h + 5) * z, r * z * .5, r * z * .3); } };
   tree(tall ? cx : W - 24, tall ? top + 6 : 132, tall ? 1.5 : 1);
-  const say = s => s.mode === 'look' ? 'STELLA!' : s.k < .3 ? 'UN...' : s.k < .6 ? 'DUE...' : 'TRE...';
+  const say = s => str(s.mode === 'look' ? 'STELLA!' : s.k < .3 ? 'UN...' : s.k < .6 ? 'DUE...' : 'TRE...');
   // s: { t, mode: count | look, k, age, left, over, best, players: [{ pos, run, back, done }], me, hold }
   return screen(canvas, W, H, (c, s) => {
     c.drawImage(bg, 0, 0); const n = s.players.length, f = Math.floor(s.t * 9) % 4, look = s.mode === 'look' && s.over === null;
     if (!tall) {
       const lane = (H - top - 14) / n, x0 = 96, x1 = W - 92; if (look) { c.globalAlpha = .2 + .06 * Math.sin(s.t * 14); P(c, '#ffe27a', [W - 48, 66], [0, top + 4], [0, H], [W - 60, H]); c.globalAlpha = 1; }
       for (let i = 0; i < 10; i++) R(c, i % 2 ? '#fff' : REDD, x1 + 14, top + i * (H - top) / 10, 3, (H - top) / 10);
-      s.players.forEach((p, i) => { const y = top + 10 + (i + 1) * lane, x = x0 + clamp(p.pos) * (x1 - x0), win = s.over !== null && s.best.includes(i), hit = p.back < .9; R(c, INK, 0, y - 10, 78, 11); R(c, dark(p.color, .4), 0, y - 9, 77, 9); R(c, p.color, 0, y - 9, 3, 9); T(c, p.name, 5, y - 8, 1, win ? '#ffe27a' : '#fff'); shade(c, x, y, 11); put(c, p, 'plain', hit ? 'out' : win || p.done ? 'up' : p.run ? 'run' : 'hold', p.run ? f : 0, x, y - (win ? hop(s.t, i, 6) : hit ? Math.sin(p.back / .9 * 3.14) * 12 : 0)); if (hit) tag(c, 'BECCATO!', x, y - 70 < top - 40 ? top - 40 : y - 70, '#ff9aa8'); });
-      drawWitch(c, W - 38, 138, 1, look, s.t); sign(c, s.over !== null ? s.best.length > 1 ? 'ARRIVO ALLA PARI!' : 'VINCE ' + s.players[s.best[0]].name + '!' : say(s), cx, 6, 3 - (s.over !== null), s.over !== null ? '#e0a51e' : look ? REDD : '#4a2f86'); if (s.over === null) gauge(c, cx - 50, 42, 100, s.left);
+      s.players.forEach((p, i) => { const y = top + 10 + (i + 1) * lane, x = x0 + clamp(p.pos) * (x1 - x0), win = s.over !== null && s.best.includes(i), hit = p.back < .9; R(c, INK, 0, y - 10, 78, 11); R(c, dark(p.color, .4), 0, y - 9, 77, 9); R(c, p.color, 0, y - 9, 3, 9); T(c, p.name, 5, y - 8, 1, win ? '#ffe27a' : '#fff'); shade(c, x, y, 11); put(c, p, 'plain', hit ? 'out' : win || p.done ? 'up' : p.run ? 'run' : 'hold', p.run ? f : 0, x, y - (win ? hop(s.t, i, 6) : hit ? Math.sin(p.back / .9 * 3.14) * 12 : 0)); if (hit) tag(c, str('BECCATO!'), x, y - 70 < top - 40 ? top - 40 : y - 70, '#ff9aa8'); });
+      drawWitch(c, W - 38, 138, 1, look, s.t); sign(c, s.over !== null ? s.best.length > 1 ? str('ARRIVO ALLA PARI!') : str('VINCE {0}!', s.players[s.best[0]].name) : say(s), cx, 6, 3 - (s.over !== null), s.over !== null ? '#e0a51e' : look ? REDD : '#4a2f86'); if (s.over === null) gauge(c, cx - 50, 42, 100, s.left);
     } else {
       const p = s.players[s.me], hit = p.back < .9, win = s.over !== null && s.best.includes(s.me); hdr(c, W, p, Math.round(clamp(p.pos) * 100) + '%'); R(c, INK, 9, 34, W - 18, 9); R(c, p.color, 10, 35, (W - 20) * clamp(p.pos), 7);
       if (look) { c.globalAlpha = .25 + .08 * Math.sin(s.t * 14); P(c, '#ffe27a', [cx - 16, 110], [cx + 16, 110], [W + 20, H], [-20, H]); c.globalAlpha = 1; }
       drawWitch(c, cx, 238, 2 * .9, look, s.t); if (s.over === null) sign(c, say(s), cx, 48, 2, look ? REDD : '#4a2f86');
-      put(c, p, 'plain', hit ? 'out' : win ? 'up' : p.run ? 'run' : 'hold', p.run ? f : 0, 30, H - 96, 1); if (hit) sign(c, 'BECCATO!', cx, 200, 2, REDD);
-      button(c, W, H, s.over !== null ? win ? 'HAI VINTO!' : 'FINE' : p.done ? 'ARRIVATO!' : look ? 'FERMO!' : 'CORRI!', s.over !== null || p.done ? '#4a3a68' : look ? REDD : GREEN, s.hold); if (s.over === null && !p.done) TC(c, look ? 'TOGLI IL DITO' : 'TIENI PREMUTO', cx, H - 32, 1, '#fff');
+      put(c, p, 'plain', hit ? 'out' : win ? 'up' : p.run ? 'run' : 'hold', p.run ? f : 0, 30, H - 96, 1); if (hit) sign(c, str('BECCATO!'), cx, 200, 2, REDD);
+      button(c, W, H, str(s.over !== null ? win ? 'HAI VINTO!' : 'FINE' : p.done ? 'ARRIVATO!' : look ? 'FERMO!' : 'CORRI!'), s.over !== null || p.done ? '#4a3a68' : look ? REDD : GREEN, s.hold); if (s.over === null && !p.done) TC(c, str(look ? 'TOGLI IL DITO' : 'TIENI PREMUTO'), cx, H - 32, 1, '#fff');
     }
   });
 }
@@ -146,16 +147,16 @@ export function createPenalty(canvas, W, H) {
   // s: { t, stage: pick | shot | over, age, left, shooter, shoot, save, picked: [,], marks: [[],[]], players: [2], win, me, mine }
   return screen(canvas, W, H, (c, s) => {
     c.drawImage(bg, 0, 0); const shot = s.stage === 'shot', S = s.players[s.shooter], K = s.players[1 - s.shooter], a = s.age, goal = shot && s.shoot !== s.save, f = Math.floor(s.t * 4) % 4;
-    if (s.stage === 'over') { const w = s.win; s.players.forEach((p, i) => { const x = cx + (i ? 1 : -1) * (tall ? 38 : 70), y = gy + 56; shade(c, x, y); put(c, p, 'runner', w === i ? 'up' : 'out', f, x, y - (w === i ? hop(s.t, 0) : 0), i ? -1 : 1); }); sign(c, w === null ? 'PARI!' : tall ? w === s.me ? 'HAI VINTO!' : 'HAI PERSO!' : 'VINCE ' + s.players[w].name + '!', cx, tall ? 44 : 38, 2, w === null ? NIGHT : tall && w !== s.me ? REDD : '#e0a51e'); score(c, s, 6); return; }
+    if (s.stage === 'over') { const w = s.win; s.players.forEach((p, i) => { const x = cx + (i ? 1 : -1) * (tall ? 38 : 70), y = gy + 56; shade(c, x, y); put(c, p, 'runner', w === i ? 'up' : 'out', f, x, y - (w === i ? hop(s.t, 0) : 0), i ? -1 : 1); }); sign(c, w === null ? str('PARI!') : tall ? str(w === s.me ? 'HAI VINTO!' : 'HAI PERSO!') : str('VINCE {0}!', s.players[w].name), cx, tall ? 44 : 38, 2, w === null ? NIGHT : tall && w !== s.me ? REDD : '#e0a51e'); score(c, s, 6); return; }
     // il portiere
     const d = shot ? s.save - 1 : 0, k = shot ? clamp((a - .55) / .3) : 0, kx = cx + d * gw * .3 * k + (shot ? 0 : Math.sin(s.t * 2.4) * 5); shade(c, kx, gy + 3); put(c, K, 'keep', shot && a > .5 ? 'up' : 'hold', f, kx, gy + 3 - (d ? 12 * k : 6 * Math.sin(k * 3.14)), d < 0 ? -1 : 1, Math.abs(d) * k * 1.15);
     // palla e chi tira
     const q = shot ? clamp((a - .5) / .38) : 0, tx = cx + (shot ? s.shoot - 1 : 0) * gw * .36, ty = gy - gh * .5; let x = cx + (tx - cx) * q, y = by + (ty - by) * q - Math.sin(q * 3.14) * 10, z = tall ? 7 - q * 2 : 8 - q * 3; if (shot && a > .88) { const e = Math.min(1, (a - .88) / .5); if (goal) y = ty + e * e * (gy - ty - 5); else { x = tx + (tx > cx ? 1 : tx < cx ? -1 : .6) * e * 40; y = ty + e * e * (gy + 34 - ty); z = 6; } }
     const run = shot ? clamp(a / .5) : 0, sx = cx - 40 + run * 24, sy = by + 20 - run * 14; if (goal || q < 1) ball(c, x, y, z, q > 0 && q < 1 ? s.t : 0); shade(c, sx, sy); put(c, S, 'runner', shot ? a < .5 ? 'run' : goal && a > 1 ? 'up' : 'idle' : 'idle', shot ? Math.floor(a * 12) % 4 : f, sx, sy - (goal && a > 1 ? hop(s.t, 0) : 0)); if (!(goal || q < 1)) ball(c, x, y, z, s.t);
-    if (!tall) { score(c, s, 6); tag(c, S.name + ' TIRA', cx - 116, by + 10, '#ffe27a'); tag(c, K.name + ' PARA', cx + 116, by + 10, '#9be3f5'); if (!shot) gauge(c, cx - 50, 38, 100, s.left); if (shot && a > .95) sign(c, goal ? 'GOL!' : 'PARATA!', cx, 34, 3, goal ? GREEN : '#2f7fd0'); else sign(c, shot ? 'TIRA...' : s.picked[0] && s.picked[1] ? 'VIA!' : (s.extra ? 'A OLTRANZA: SCEGLIETE' : 'SCEGLIETE IN SEGRETO'), cx, 10, 1, NIGHT); }
+    if (!tall) { score(c, s, 6); tag(c, str('{0} TIRA', S.name), cx - 116, by + 10, '#ffe27a'); tag(c, str('{0} PARA', K.name), cx + 116, by + 10, '#9be3f5'); if (!shot) gauge(c, cx - 50, 38, 100, s.left); if (shot && a > .95) sign(c, str(goal ? 'GOL!' : 'PARATA!'), cx, 34, 3, goal ? GREEN : '#2f7fd0'); else sign(c, str(shot ? 'TIRA...' : s.picked[0] && s.picked[1] ? 'VIA!' : (s.extra ? 'A OLTRANZA: SCEGLIETE' : 'SCEGLIETE IN SEGRETO')), cx, 10, 1, NIGHT); }
     else {
-      const mine = s.me === s.shooter, good = goal === mine; score(c, s, 6); if (shot && a > .95) sign(c, goal ? 'GOL!' : 'PARATA!', cx, 42, 3, good ? GREEN : REDD); else { sign(c, mine ? 'DOVE TIRI?' : 'DOVE PARI?', cx, 40, 2, mine ? '#e0831e' : '#2f7fd0'); if (!shot) gauge(c, 10, 68, W - 20, s.left); }
-      for (let i = 0; i < 3; i++) { const bx = 8 + i * (W - 16) / 3, w = (W - 16) / 3 - 4, on = s.mine === i, yy = H - 84, col = shot ? '#4a3a68' : on ? GREEN : mine ? '#e0831e' : '#2f7fd0'; R(c, on ? '#fff' : INK, bx, yy - 2, w + 4, 78); R(c, dark(col, .45), bx + 2, yy, w, 74); R(c, col, bx + 2, yy + (on ? 5 : 0), w, 66); const mx = bx + 2 + w / 2, my = yy + 30 + (on ? 5 : 0); if (i === 1) P(c, '#fff', [mx - 13, my + 5], [mx, my - 12], [mx + 13, my + 5]); else { const u = i ? 1 : -1; P(c, '#fff', [mx - u * 6, my - 14], [mx - u * 6, my + 10], [mx + u * 13, my - 2]); } TC(c, ['SIN', 'CEN', 'DES'][i], mx, yy + 49 + (on ? 5 : 0), 1, '#fff'); }
+      const mine = s.me === s.shooter, good = goal === mine; score(c, s, 6); if (shot && a > .95) sign(c, str(goal ? 'GOL!' : 'PARATA!'), cx, 42, 3, good ? GREEN : REDD); else { sign(c, str(mine ? 'DOVE TIRI?' : 'DOVE PARI?'), cx, 40, 2, mine ? '#e0831e' : '#2f7fd0'); if (!shot) gauge(c, 10, 68, W - 20, s.left); }
+      for (let i = 0; i < 3; i++) { const bx = 8 + i * (W - 16) / 3, w = (W - 16) / 3 - 4, on = s.mine === i, yy = H - 84, col = shot ? '#4a3a68' : on ? GREEN : mine ? '#e0831e' : '#2f7fd0'; R(c, on ? '#fff' : INK, bx, yy - 2, w + 4, 78); R(c, dark(col, .45), bx + 2, yy, w, 74); R(c, col, bx + 2, yy + (on ? 5 : 0), w, 66); const mx = bx + 2 + w / 2, my = yy + 30 + (on ? 5 : 0); if (i === 1) P(c, '#fff', [mx - 13, my + 5], [mx, my - 12], [mx + 13, my + 5]); else { const u = i ? 1 : -1; P(c, '#fff', [mx - u * 6, my - 14], [mx - u * 6, my + 10], [mx + u * 13, my - 2]); } TC(c, str(['SIN', 'CEN', 'DES'][i]), mx, yy + 49 + (on ? 5 : 0), 1, '#fff', w - 2); }
     }
   }, (x, y) => tall && y * H > H - 92 ? Math.max(0, Math.min(2, Math.floor((x * W - 8) / ((W - 16) / 3)))) : null);
 }
@@ -194,13 +195,13 @@ export function createMagic(canvas, W, H) {
   return screen(canvas, W, H, (c, s) => {
     c.drawImage(bg, 0, 0); duel(c, s);
     if (!tall) {
-      const say = s.over !== null ? s.win === null ? 'PARI!' : 'VINCE ' + s.players[s.win].name + '!' : s.wait ? 'STA PER COMINCIARE...' : (s.extra ? 'PARI: SI VA A OLTRANZA!' : 'DUELLO DI MAGIA!'); sign(c, say, cx, 6, 2, s.over !== null ? '#e0a51e' : NIGHT); if (s.over === null && !s.wait) gauge(c, cx - 50, 33, 100, s.left);
+      const say = s.over !== null ? s.win === null ? str('PARI!') : str('VINCE {0}!', s.players[s.win].name) : str(s.wait ? 'STA PER COMINCIARE...' : s.extra ? 'PARI: SI VA A OLTRANZA!' : 'DUELLO DI MAGIA!'); sign(c, say, cx, 6, 2, s.over !== null ? '#e0a51e' : NIGHT); if (s.over === null && !s.wait) gauge(c, cx - 50, 33, 100, s.left);
       s.players.forEach((p, i) => sign(c, p.name, i ? cx + far * z : cx - far * z, 216, 1, dark(p.color, .2)));
       if (s.over === null) { const m = 140 * (s.lean + 1) / 2; R(c, INK, cx - 72, 218, 144, 13); R(c, s.players[0].color, cx - 70, 220, m, 9); R(c, s.players[1].color, cx - 70 + m, 220, 140 - m, 9); R(c, '#fff', cx - 71 + m, 217, 3, 15); }
     } else {
-      const p = s.players[s.me], end = s.over !== null, win = s.win === s.me; hdr(c, W, p, 'CONTRO ' + s.players[1 - s.me].name.slice(0, 7)); if (!end) gauge(c, 10, 36, W - 20, s.left); if (end) { sign(c, s.win === null ? 'PARI!' : win ? 'HAI VINTO!' : 'HAI PERSO!', cx, 44, 2, win ? '#e0a51e' : s.win === null ? NIGHT : REDD); button(c, W, H, 'FINE', '#4a3a68', false); return; }
+      const p = s.players[s.me], end = s.over !== null, win = s.win === s.me; hdr(c, W, p, str('CONTRO {0}', s.players[1 - s.me].name.slice(0, 7))); if (!end) gauge(c, 10, 36, W - 20, s.left); if (end) { sign(c, str(s.win === null ? 'PARI!' : win ? 'HAI VINTO!' : 'HAI PERSO!'), cx, 44, 2, win ? '#e0a51e' : s.win === null ? NIGHT : REDD); button(c, W, H, str('FINE'), '#4a3a68', false); return; }
       const y = H - 142, w = W - 24, [a, e] = s.zone, m = .09, q = 12 + s.cur * w; R(c, INK, 10, y, w + 4, 34); R(c, '#8a2f3f', 12, y + 2, w, 30); R(c, '#e0a51e', 12 + clamp(a - m) * w, y + 2, (clamp(e + m) - clamp(a - m)) * w, 30); R(c, GREEN, 12 + a * w, y + 2, (e - a) * w, 30); R(c, '#8df0a8', 12 + a * w, y + 2, (e - a) * w, 3); if (!s.wait) { R(c, INK, q - 4, y - 5, 8, 44); R(c, '#fff', q - 2, y - 3, 4, 40); }
-      if (s.flash && s.flash.age < .45) sign(c, ['MANCATO!', 'QUASI!', 'FORTE!'][s.flash.v], cx, 60 - s.flash.age * 10, 2, [REDD, '#e0831e', GREEN][s.flash.v]); button(c, W, H, s.wait ? 'PRONTI...' : 'MAGIA!', s.wait ? '#4a3a68' : '#8a4fd8', s.down);
+      if (s.flash && s.flash.age < .45) sign(c, str(['MANCATO!', 'QUASI!', 'FORTE!'][s.flash.v]), cx, 60 - s.flash.age * 10, 2, [REDD, '#e0831e', GREEN][s.flash.v]); button(c, W, H, str(s.wait ? 'PRONTI...' : 'MAGIA!'), s.wait ? '#4a3a68' : '#8a4fd8', s.down);
     }
   });
 }
@@ -222,12 +223,12 @@ export function createIntruder(canvas, W, H) {
       const st = STEPS[s.step], m = n % 4, up = Math.abs(Math.sin(s.beat * Math.PI)) * 4;
       s.crowd.forEach((p, i) => { const q = cell(i), odd = i === s.odd, [pose, d] = (odd ? st.odd : st.all)[m]; shade(c, q.x, q.y + 4); if (s.shown && odd) { c.globalAlpha = .5; P(c, '#fff3c0', [q.x - 5, 0], [q.x + 5, 0], [q.x + 28, q.y + 6], [q.x - 28, q.y + 6]); c.globalAlpha = 1; } if (s.shown && !odd) c.globalAlpha = .45; put(c, p, 'plain', pose, n % 2, q.x, q.y + 4 - up, d); c.globalAlpha = 1; });
       if (s.shown) { const q = cell(s.odd); for (const u of [27, 28]) { const h = 36; R(c, GOLD, q.x - u, q.y - h - 26, u * 2, 1); R(c, GOLD, q.x - u, q.y + 8, u * 2, 1); R(c, GOLD, q.x - u, q.y - h - 26, 1, h + 34); R(c, GOLD, q.x + u, q.y - h - 26, 1, h + 34); } }
-      R(c, INK, area, 0, W - area, H); R(c, '#22124e', area + 2, 0, W - area - 2, H); TC(c, 'BALLO ' + s.round + '/' + s.rounds, area + 62, 9, 1, '#ffe27a'); s.players.map((p, i) => ({ p, i })).sort((x, y) => y.p.pts - x.p.pts || x.i - y.i).forEach(({ p }, k) => { const y = 24 + k * 21; R(c, dark(p.color, .4), area + 6, y, 112, 18); R(c, p.color, area + 6, y, 3, 18); T(c, p.name, area + 12, y + 2, 1, '#fff'); T(c, p.place ? 'TROVATO ' + p.place : p.bad ? 'SBAGLIATO' : 'CERCA...', area + 12, y + 10, 1, p.place ? '#8df0a8' : p.bad ? '#ff9aa8' : '#b0a4d8'); const v = String(p.pts); T(c, v, area + 114 - width(v, 2), y + 2, 2, '#ffe27a'); });
-      sign(c, s.shown ? 'ECCOLO!' : 'CHI BALLA DIVERSO?', area / 2 - 18, 5, 2, s.shown ? GREEN : '#a8287a'); if (!s.shown) gauge(c, area / 2 - 68, 31, 100, s.left);
+      R(c, INK, area, 0, W - area, H); R(c, '#22124e', area + 2, 0, W - area - 2, H); TC(c, str('BALLO {0}/{1}', s.round, s.rounds), area + 62, 9, 1, '#ffe27a'); s.players.map((p, i) => ({ p, i })).sort((x, y) => y.p.pts - x.p.pts || x.i - y.i).forEach(({ p }, k) => { const y = 24 + k * 21; R(c, dark(p.color, .4), area + 6, y, 112, 18); R(c, p.color, area + 6, y, 3, 18); T(c, p.name, area + 12, y + 2, 1, '#fff'); T(c, p.place ? str('TROVATO {0}', p.place) : str(p.bad ? 'SBAGLIATO' : 'CERCA...'), area + 12, y + 10, 1, p.place ? '#8df0a8' : p.bad ? '#ff9aa8' : '#b0a4d8', 100 - width(String(p.pts), 2)); const v = String(p.pts); T(c, v, area + 114 - width(v, 2), y + 2, 2, '#ffe27a'); });
+      sign(c, str(s.shown ? 'ECCOLO!' : 'CHI BALLA DIVERSO?'), area / 2 - 18, 5, 2, s.shown ? GREEN : '#a8287a'); if (!s.shown) gauge(c, area / 2 - 68, 31, 100, s.left);
     } else {
-      const p = s.players[s.me]; hdr(c, W, p, p.pts + ' PUNTI'); if (!s.shown) gauge(c, 10, 36, W - 20, s.left); TC(c, s.shown ? 'ERA LUI!' : p.place ? 'TROVATO!' : s.stop > 0 ? 'NO! ASPETTA ' + Math.ceil(s.stop) : 'GUARDA LA TV E TOCCALO', cx, 48, 1, s.stop > 0 && !s.shown ? '#ff9aa8' : '#fff');
+      const p = s.players[s.me]; hdr(c, W, p, str('{0} PUNTI', p.pts)); if (!s.shown) gauge(c, 10, 36, W - 20, s.left); TC(c, s.shown ? str('ERA LUI!') : p.place ? str('TROVATO!') : s.stop > 0 ? str('NO! ASPETTA {0}', Math.ceil(s.stop)) : str('GUARDA LA TV E TOCCALO'), cx, 48, 1, s.stop > 0 && !s.shown ? '#ff9aa8' : '#fff');
       s.crowd.forEach((q, i) => { const { x, y } = cell(i), odd = (s.shown || p.place) && i === s.odd; R(c, odd ? GOLD : INK, x - cw / 2 + 1, y - ch / 2 + 1, cw - 2, ch - 2); R(c, odd ? '#2f7a4c' : s.picked === i && s.stop > 0 ? '#8a2f3f' : '#3a2270', x - cw / 2 + 3, y - ch / 2 + 3, cw - 6, ch - 6); c.globalAlpha = (s.stop > 0 || s.shown || p.place) && !odd ? .4 : 1; c.save(); c.beginPath(); c.rect(x - cw / 2 + 3, y - ch / 2 + 3, cw - 6, ch - 6); c.clip(); c.drawImage(face(q), Math.round(x - 21), Math.round(y - 30)); R(c, q.color, x - cw / 2 + 3, y + ch / 2 - 10, cw - 6, 7); c.restore(); c.globalAlpha = 1; });
-      TC(c, 'CHI SBAGLIA ASPETTA 2 SECONDI', cx, H - 18, 1, '#b0a4d8');
+      TC(c, str('CHI SBAGLIA ASPETTA 2 SECONDI'), cx, H - 18, 1, '#b0a4d8');
     }
   }, (x, y) => { if (!tall) return null; for (let i = 0; i < cols * rr; i++) { const q = cell(i); if (Math.abs(x * W - q.x) < cw / 2 && Math.abs(y * H - q.y) < ch / 2) return i; } return null; });
 }
@@ -240,18 +241,18 @@ export function createBets(canvas, W, H) {
   gradient(b, 0, floor, W, H - floor, ['#d8a860', '#b98046', '#8a5a34']); R(b, '#ffe0a0', 0, floor, W, 2); for (let i = 0; i < W; i++) R(b, i % 2 ? '#e8c07a' : '#9a6a3c', rnd(i) * W, floor + 3 + rnd(i + 30) * (H - floor), 3, 1);
   // s: { t, stage: bet | duel | pay, left, duel: [2], win: 0 | 1 | null, bet: { side, coins }, purse, player }
   return screen(canvas, W, H, (c, s) => {
-    c.drawImage(bg, 0, 0); const f = Math.floor(s.t * 4) % 4, pay = s.stage === 'pay', { side, coins } = s.bet; list = []; hdr(c, W, s.player, 'MONETE ' + s.purse);
+    c.drawImage(bg, 0, 0); const f = Math.floor(s.t * 4) % 4, pay = s.stage === 'pay', { side, coins } = s.bet; list = []; hdr(c, W, s.player, str('MONETE {0}', s.purse));
     if (s.stage === 'bet') {
-      gauge(c, 10, 36, W - 20, s.left); TC(c, 'CHI VINCE?', cx, 48, 2, '#fff');
+      gauge(c, 10, 36, W - 20, s.left); TC(c, str('CHI VINCE?'), cx, 48, 2, '#fff', W - 10);
       s.duel.forEach((q, i) => {
         const h = Math.min(136, (H - 92) / 2), y = 70 + i * (h + 6), on = side === i; R(c, on ? '#fff' : INK, 6, y, W - 12, h); R(c, dark(q.color, .3), 8, y + 2, W - 16, h - 4); R(c, q.color, 8, y + 2, W - 16, 3);
         c.save(); c.beginPath(); c.rect(8, y + 5, 72, h - 24); c.clip(); c.drawImage(man(q, 'plain', 'idle', f), 16, y + h - 88); c.restore(); T(c, q.name, 13, y + h - 13, 1, '#fff');
         for (const n of [1, 2]) { const bx = 84 + (n - 1) * 43, sel = on && coins === n; R(c, INK, bx, y + 12, 40, h - 34); R(c, sel ? GREEN : s.purse < n ? '#4a3a68' : '#e0a51e', bx + 2, y + 14 + (sel ? 3 : 0), 36, h - 40); for (let j = 0; j < n; j++) coin(c, bx + 20 + (n > 1 ? j * 13 - 6 : 0), y + h / 2 - 16); TC(c, String(n), bx + 21, y + h / 2 - 2, 2, '#fff'); list.push({ x: bx + 20, y: y + 12 + (h - 34) / 2, w: 21, h: (h - 34) / 2, v: { side: i, coins: n } }); }
       });
-      TC(c, 'SE INDOVINI RADDOPPI', cx, H - 13, 1, '#fff'); return;
+      TC(c, str('SE INDOVINI RADDOPPI'), cx, H - 13, 1, '#fff'); return;
     }
-    if (side === null) { sign(c, 'GUARDA LA TV', cx, 44, 2, '#a81f3a'); shade(c, cx, 210); put(c, s.player, 'plain', 'idle', f, cx, 210); TC(c, 'NON HAI PUNTATO', cx, 236, 1, '#fff'); return; }
-    const q = s.duel[side], even = pay && s.win === null, won = pay && s.win === side; big(c, q, 'plain', !pay || even ? 'idle' : won ? 'up' : 'out', f, cx, 210 - (won ? hop(s.t, 0, 10) : 0), 1, 2); sign(c, !pay ? 'GUARDA LA TV' : even ? 'PARI!' : won ? 'INDOVINATO!' : 'PECCATO!', cx, 44, 2, !pay ? '#a81f3a' : even ? NIGHT : won ? GREEN : REDD); sign(c, q.name, cx, 218, 1, dark(q.color, .15));
-    if (pay && !even) { TC(c, (won ? '+' : '-') + coins, cx - 14, 252, 5, won ? '#8df0a8' : '#ff9aa8'); coin(c, cx + 34, 268, 2); } else { TC(c, even ? 'RIPRENDI' : 'HAI PUNTATO', cx, 240, 1, '#fff'); for (let j = 0; j < coins; j++) coin(c, cx + (j - (coins - 1) / 2) * 34, 268, 2.4); }
+    if (side === null) { sign(c, str('GUARDA LA TV'), cx, 44, 2, '#a81f3a'); shade(c, cx, 210); put(c, s.player, 'plain', 'idle', f, cx, 210); TC(c, str('NON HAI PUNTATO'), cx, 236, 1, '#fff'); return; }
+    const q = s.duel[side], even = pay && s.win === null, won = pay && s.win === side; big(c, q, 'plain', !pay || even ? 'idle' : won ? 'up' : 'out', f, cx, 210 - (won ? hop(s.t, 0, 10) : 0), 1, 2); sign(c, str(!pay ? 'GUARDA LA TV' : even ? 'PARI!' : won ? 'INDOVINATO!' : 'PECCATO!'), cx, 44, 2, !pay ? '#a81f3a' : even ? NIGHT : won ? GREEN : REDD); sign(c, q.name, cx, 218, 1, dark(q.color, .15));
+    if (pay && !even) { TC(c, (won ? '+' : '-') + coins, cx - 14, 252, 5, won ? '#8df0a8' : '#ff9aa8'); coin(c, cx + 34, 268, 2); } else { TC(c, str(even ? 'RIPRENDI' : 'HAI PUNTATO'), cx, 240, 1, '#fff'); for (let j = 0; j < coins; j++) coin(c, cx + (j - (coins - 1) / 2) * 34, 268, 2.4); }
   }, (x, y) => { const q = list.find(o => Math.abs(x * W - o.x) < o.w && Math.abs(y * H - o.y) < o.h); return q ? q.v : null; });
 }

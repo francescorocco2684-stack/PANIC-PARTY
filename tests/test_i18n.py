@@ -3,6 +3,7 @@ import json
 import re
 import shutil
 import subprocess
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -71,10 +72,10 @@ def test_every_italian_sentence_has_its_translations():
     for italian, others in frasi.items():
         assert len(others) == 3 + 1 and all(others), italian
         assert all(set(re.findall(r"\{\d\}", o)) == set(re.findall(r"\{\d\}", italian)) for o in others), italian
-    # ogni frase passata a T(...), anche dentro un «se … allora»
+    # ogni frase passata a T(...), anche dentro un «se … allora» (nelle scene in pixel si chiamano str() e mark())
     used = set()
     for f in WEB.rglob("*.js"):
-        for call in re.findall(r"\b[TN]\(([^()]*(?:\([^()]*\)[^()]*)*)\)", f.read_text(encoding="utf-8")):
+        for call in re.findall(r"\b(?:[TN]|str|mark)\(([^()]*(?:\([^()]*\)[^()]*)*)\)", f.read_text(encoding="utf-8")):
             first = re.split(r",(?=(?:[^']*'[^']*')*[^']*$)", call)[0]
             first = re.sub(r"[=!]==\s*'[^']*'", "", first)      # i confronti non sono frasi
             used |= {m.replace("\\'", "'") for m in re.findall(r"(?:^|[?:]\s*)'((?:[^'\\]|\\.)*)'", first)}
@@ -107,3 +108,23 @@ def test_every_server_sentence_has_its_translations(i18n):
     known = set(json.loads(subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout))
     known |= {values[0] for values in i18n[1].values()}
     assert server_sentences() - known == set()
+
+
+def test_the_pixel_font_draws_every_translated_character():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("serve Node")
+    src = (WEB / "western.js").read_text(encoding="utf-8")
+    font = set(re.findall(r"(?:'(.)'|\b([A-Z0-9])):", src[src.index("const FONT"):src.index("const MARKS")]))
+    font = {a or b for a, b in font} | {'"', "'"}     # le due chiavi scritte fra virgolette diverse
+    scenes = "".join((WEB / f"{name}.js").read_text(encoding="utf-8") for name in
+                     ["western", "fencing", "pixelgames", "newgames", "dragon", "escape", "mg/duel_western", "mg/duel_fencing", "mg/impostor"])
+    script = f"const m = await import({json.dumps((WEB / 'frasi.js').as_uri())}); console.log(JSON.stringify(m.FRASI))"
+    frasi = json.loads(subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout)
+    for italian, others in frasi.items():
+        if italian.replace("'", "\\'") not in scenes:
+            continue
+        for text in [italian, *others]:
+            text = re.sub(r"\{\d\}", "", text).replace("…", "...").replace("’", "'").upper()
+            missing = {ch for ch in text if ch not in font and unicodedata.normalize("NFD", ch)[0] not in font}
+            assert not missing, (text, missing)

@@ -151,6 +151,11 @@ lingue dei telefoni.
 In sala d'attesa il pulsante sta sopra la schermata; altrove ha una riga sua in alto. Nelle scene a tutto schermo
 (drago, sumo, torre, porte, intruso, impostore, duelli) è coperto e non si può toccare: così non si preme per sbaglio.
 
+Nelle scene in pixel le scritte hanno accenti e punteggiatura delle cinque lingue (anche nei nomi); una scritta troppo
+larga si rimpicciolisce e va a capo, mai tagliata. Nel western la parola vera è quella delle regole (FUOCO!, FIRE!,
+FOGO!, FEU !, FEUER!) e le trappole le somigliano in ogni lingua; la strega dice la parola delle regole (STELLA!, STOP!,
+ESTÁTUA!, SOLEIL !, STOPP!). Il server manda sempre l'italiano: traduce la scena.
+
 ## Avvio
 
 - Due icone sul Desktop: "Party Panic" (`avvia.bat`) e "Party Panic con 3 bot" (`avvia-con-bot.bat`). Aperto da lì il gioco non dipende da altri programmi: aperto dall'app Claude si era chiuso con un aggiornamento dell'app.

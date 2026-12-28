@@ -1,6 +1,7 @@
 // Il drago in pixel: la tana, il drago e gli eroi. Un solo disegno per TV (orizzontale) e telefono (verticale).
 // const scene = createDragon(canvas, 480, 270); scene.draw(stato) a ogni fotogramma.
-import { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, FUR, head, finish, gradient } from './western.js';
+import { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, fit, FUR, head, finish, gradient } from './western.js';
+import { T as str } from './i18n.js';
 
 const SK = '#3fae6a', SD = '#23744f', SL = '#86dd8c', BELLY = '#f3dc9a', BD = '#cfa25c', MEM = '#a8386e', MD = '#6f2358', ML = '#d8608a', HORN = '#f7ead0', HD = '#c2a27a';
 const cache = new Map();
@@ -95,7 +96,7 @@ function cave(W, H, gy) {
   return { el, mx, my };
 }
 const heart = (c, x, y, on) => { const k = on ? '#ff5468' : '#3a2b52'; R(c, k, x, y + 1, 7, 3); R(c, k, x + 1, y, 2, 1); R(c, k, x + 4, y, 2, 1); R(c, k, x + 1, y + 4, 5, 1); R(c, k, x + 2, y + 5, 3, 1); R(c, k, x + 3, y + 6, 1, 1); if (on) R(c, '#ffc2c8', x + 1, y + 1, 1, 1); };
-function sign(c, s, x, y, z, bg, ink) { const w = width(s, z) + 16; R(c, INK, x - w / 2 - 2, y - 2, w + 4, 7 * z + 14); R(c, dark(bg, .35), x - w / 2, y, w, 7 * z + 10); R(c, bg, x - w / 2, y, w, 7 * z + 7); R(c, light(bg, .5), x - w / 2, y, w, 1); for (const q of [x - w / 2 + 3, x + w / 2 - 5]) R(c, INK, q, y + 3, 2, 2); TC(c, s, x, y + 4, z, ink); }
+function sign(c, s, x, y, z, bg, ink) { const f = fit(s, c.canvas.width - 224, z), w = f.w + 16, h = f.h; R(c, INK, x - w / 2 - 2, y - 2, w + 4, h + 14); R(c, dark(bg, .35), x - w / 2, y, w, h + 10); R(c, bg, x - w / 2, y, w, h + 7); R(c, light(bg, .5), x - w / 2, y, w, 1); for (const q of [x - w / 2 + 3, x + w / 2 - 5]) R(c, INK, q, y + 3, 2, 2); f.lines.forEach((l, i) => TC(c, l, x, y + 4 + i * 9 * f.z, f.z, ink)); }
 
 export function createDragon(canvas, W, H) {
   canvas.width = W; canvas.height = H;
@@ -142,10 +143,10 @@ export function createDragon(canvas, W, H) {
       R(c, INK, 6, 36, W - 12, 6); R(c, s.left < .2 ? '#ff5468' : '#ffd34d', 7, 37, (W - 14) * clamp(s.left), 4);
       // il pulsante
       const stop = up > .2, k = p.hp <= 0 || over ? '#4a3a68' : stop ? '#d8343f' : '#2fb35c', q = strike ? 4 : 0; R(c, INK, 8, BY - 2, W - 16, 84); R(c, dark(k, .45), 10, BY, W - 20, 80); R(c, k, 10, BY + q, W - 20, 72); R(c, light(k, .45), 10, BY + q, W - 20, 2);
-      const say = over ? s.best.includes(s.me) ? 'IL MIGLIORE!' : 'DRAGO K.O.!' : p.hp <= 0 ? 'A TERRA' : stop ? 'FERMO!' : 'COLPISCI'; TC(c, say, cx, BY + 24 + q, say.length > 9 ? 2 : 3, '#fff');
+      const say = str(over ? s.best.includes(s.me) ? 'IL MIGLIORE!' : 'DRAGO K.O.!' : p.hp <= 0 ? 'A TERRA' : stop ? 'FERMO!' : 'COLPISCI'); TC(c, say, cx, BY + 24 + q, say.length > 9 || width(say, 3) > W - 28 ? 2 : 3, '#fff', W - 28);
     }
     if (up > .2 && !over && tall) { c.globalAlpha = .55 + .35 * Math.sin(t * 14); for (const [x, y, w, h] of [[0, 0, W, 4], [0, H - 4, W, 4], [0, 0, 4, H], [W - 4, 0, 4, H]]) R(c, '#ff5468', x, y, w, h); c.globalAlpha = 1; }
-    const say = over ? 'DRAGO K.O.!' : burnt ? 'CHE SCOTTATA!' : up > .2 ? 'FERMI TUTTI!' : "ALL'ATTACCO!";
+    const say = str(over ? 'DRAGO K.O.!' : burnt ? 'CHE SCOTTATA!' : up > .2 ? 'FERMI TUTTI!' : "ALL'ATTACCO!");
     if (!tall) { sign(c, say, cx, 4, 2, over ? '#ffd34d' : up > .2 ? '#d8343f' : '#2f9c63', over ? '#5a2430' : '#fff'); if (!over) { R(c, INK, cx - 61, 30, 122, 6); R(c, s.left < .2 ? '#ff5468' : '#ffd34d', cx - 60, 31, 120 * clamp(s.left), 4); } if (over) for (let i = 0; i < 60; i++) { const k = (s.over * .55 + rnd(i)) % 1.2; if (s.over * .55 + rnd(i) > .35) E(c, i % 3 ? '#ffd34d' : '#ffe99a', rnd(i + 90) * W, k * H, Math.abs(Math.cos(t * 6 + i)) * 3 + 1, 3); } }
     out.imageSmoothingEnabled = false; out.setTransform(1, 0, 0, 1, 0, 0); out.drawImage(el, 0, 0);
   }

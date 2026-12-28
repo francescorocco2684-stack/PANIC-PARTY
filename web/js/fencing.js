@@ -1,6 +1,6 @@
 // La scena della scherma in pixel: il cortile del castello di notte. Pennelli e animali vengono da western.js.
 // const scene = createFencing(canvas, 480, 270); scene.draw(stato) a ogni fotogramma.
-import { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, FUR, head, finish, face, gradient } from './western.js';
+import { INK, TAU, mix, dark, light, clamp, rnd, surface, R, E, P, T, TC, width, fit, FUR, head, finish, face, gradient } from './western.js';
 
 const L = (c, k, x0, y0, x1, y1, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) R(c, k, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w); };
 function rapier(c, x, y, a, len = 40) { const p = (d, s = 0) => [x + Math.cos(a) * d - Math.sin(a) * s, y + Math.sin(a) * d + Math.cos(a) * s]; L(c, '#6b7699', ...p(4), ...p(len), 2); L(c, '#f2f6ff', ...p(4), ...p(len + 3)); L(c, '#8a4d22', ...p(-5), ...p(0), 3); L(c, '#ffd34d', ...p(3, -5), ...p(3, 5), 2); E(c, '#e0a51e', ...p(1), 3, 3); R(c, '#fff3b0', ...p(1), 1, 1); }
@@ -70,8 +70,9 @@ function courtyard(W, H, gy) {
   if (!tall) for (const [x, k] of [[128, 0], [W - 128, 1]]) { P(c, '#5a3420', [x - 13, gy + 22], [x - 11, gy - 4], [x + 11, gy - 4], [x + 13, gy + 22]); for (const q of [-8, -2, 4]) { L(c, '#c3cbe6', x + q + 2, gy - 22, x + q, gy + 12); L(c, '#8089ad', x + q + 3, gy - 22, x + q + 1, gy + 12); R(c, '#ffd34d', x + q - 1, gy - 9, 6, 2); R(c, '#8a4d22', x + q, gy - 15, 3, 6); } R(c, '#8f5529', x - 13, gy + 2, 26, 4); R(c, '#c98a4a', x - 13, gy + 2, 26, 1); R(c, '#8f5529', x - 14, gy + 18, 28, 5); }
   return { el, panes, torches };
 }
-function scroll(c, s, cx, y, z, k) { const w = width(s, z) + 18, h = 7 * z + 10, x = Math.round(cx - w / 2); if (k < 1) y -= (1 - k) * 30; R(c, INK, x - 2, y - 2, w + 4, h + 4); R(c, '#f0dcae', x, y, w, h); R(c, '#fff1cc', x, y, w, 2); R(c, '#cfae74', x, y + h - 2, w, 2); for (const q of [x - 7, x + w - 1]) { R(c, INK, q - 1, y - 4, 10, h + 8); R(c, '#c98a4a', q, y - 3, 8, h + 6); R(c, '#ffd79a', q + 2, y - 3, 2, h + 6); } TC(c, s, cx, y + 5, z, '#5a1f3a'); }
-const NAMES = { high: 'ALTO', low: 'BASSO', parry: 'PARATA' };
+function scroll(c, s, cx, y, z, k) { const f = fit(s, c.canvas.width - 40, z), w = f.w + 18, h = f.h + 10, x = Math.round(cx - w / 2); if (k < 1) y -= (1 - k) * 30; R(c, INK, x - 2, y - 2, w + 4, h + 4); R(c, '#f0dcae', x, y, w, h); R(c, '#fff1cc', x, y, w, 2); R(c, '#cfae74', x, y + h - 2, w, 2); for (const q of [x - 7, x + w - 1]) { R(c, INK, q - 1, y - 4, 10, h + 8); R(c, '#c98a4a', q, y - 3, 8, h + 6); R(c, '#ffd79a', q + 2, y - 3, 2, h + 6); } f.lines.forEach((l, i) => TC(c, l, cx, y + 5 + i * 9 * f.z, f.z, '#5a1f3a')); }
+import { T as str, N as mark } from './i18n.js';
+const NAMES = { high: mark('ALTO'), low: mark('BASSO'), parry: mark('PARATA') };
 export function createFencing(canvas, W, H) {
   canvas.width = W; canvas.height = H; const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
   const tall = H > W, floor = tall ? H - 114 : H, gy = tall ? floor - 48 : 186, foot = tall ? floor - 6 : 254, back = courtyard(W, floor, gy), cx = W / 2, home = tall ? 42 : Math.round(W * .19), near = tall ? 26 : 40;
@@ -92,14 +93,14 @@ export function createFencing(canvas, W, H) {
       if (lose) { const k = clamp(ha / 1), sx = px + (i ? -1 : 1) * (14 + k * 14), sy = foot - 72 - Math.sin(k * Math.PI) * 52 + k * 62; rapier(c, sx, sy, k < 1 ? ha * 13 : .1, 34); for (let q = 0; q < 4; q++) { const a = s.t * 4 + q * TAU / 4; R(c, '#ffe27a', px + Math.cos(a) * 18 - 1, foot - 100 - lift + Math.sin(a) * 4, 3, 3); } }
     });
     if (hit && ha < .35) { const y = foot - 58, k = ha / .35; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + .2, r = 5 + k * (18 + rnd(i) * 26); R(c, i % 2 ? '#fff6d9' : '#ffc93c', cx + Math.cos(a) * r, y + Math.sin(a) * r, 3 - k * 2, 3 - k * 2); } if (ha < .09 && !s.calm) { c.globalAlpha = .55; R(c, '#fff6d9', 0, 0, W, floor); c.globalAlpha = 1; } }
-    if (hit && ha > .1) [0, 1].forEach(i => { const n = NAMES[s.moves[i]] || 'FERMO', x = i ? W - (tall ? 38 : 92) : tall ? 38 : 92, y = tall ? 38 : 50, w = width(n, 1) + 10; R(c, INK, x - w / 2, y, w, 13); TC(c, n, x, y + 3, 1, s.winner === i ? '#ffe27a' : '#fff6d9'); });
+    if (hit && ha > .1) [0, 1].forEach(i => { const n = str(NAMES[s.moves[i]] || 'FERMO'), x = i ? W - (tall ? 38 : 92) : tall ? 38 : 92, y = tall ? 38 : 50, w = width(n, 1) + 10; R(c, INK, x - w / 2, y, w, 13); TC(c, n, x, y + 3, 1, s.winner === i ? '#ffe27a' : '#fff6d9'); });
     s.players.forEach((p, i) => { const n = p.name.toUpperCase().slice(0, 12), q = tall || n.length > 7 ? 1 : 2, w = Math.max(width(n, q) + 12, 46), x = i ? W - w - 6 : 6; R(c, INK, x - 1, 5, w + 2, 9 * q + 22); R(c, p.color, x, 6, w, 9 * q + 3); R(c, dark(p.color, .45), x, 9 * q + 9, w, 17); TC(c, n, x + w / 2, 9, q, '#fff'); for (let k = 0; k < 3; k++) { const hx = x + w / 2 - 19 + k * 14, hy = 9 * q + 12, on = s.stars[i] > k; P(c, on ? '#ffd34d' : dark(p.color, .72), [hx, hy], [hx + 10, hy], [hx + 10, hy + 6], [hx + 5, hy + 11], [hx, hy + 6]); if (on) R(c, '#fff6d9', hx + 2, hy + 2, 2, 4); } });
     if (s.note) scroll(c, s.note, cx, tall ? 60 : 16, tall ? 1 : s.note.length > 11 ? 2 : 3, clamp((sh === null ? s.age : ha - .15) / .2));
-    if (sh === null && tall) s.chosen.forEach((on, i) => { if (on) { const x = i ? W - 38 : 38; R(c, INK, x - 21, 38, 42, 13); TC(c, 'PRONTO', x, 41, 1, '#8df0a8'); } });
-    if (sh === null && !tall) { R(c, INK, cx - 61, 62, 122, 8); R(c, '#ffd34d', cx - 60, 63, 120 * s.left, 6); s.chosen.forEach((on, i) => { if (on) { const x = i ? W - home : home; R(c, INK, x - 24, 134, 48, 13); TC(c, 'PRONTO', x, 137, 1, '#8df0a8'); } }); }
+    if (sh === null && tall) s.chosen.forEach((on, i) => { if (on) { const x = i ? W - 38 : 38; R(c, INK, x - 21, 38, 42, 13); TC(c, str('PRONTO'), x, 41, 1, '#8df0a8'); } });
+    if (sh === null && !tall) { R(c, INK, cx - 61, 62, 122, 8); R(c, '#ffd34d', cx - 60, 63, 120 * s.left, 6); s.chosen.forEach((on, i) => { if (on) { const x = i ? W - home : home; R(c, INK, x - 24, 134, 48, 13); TC(c, str('PRONTO'), x, 137, 1, '#8df0a8'); } }); }
     if (tall) {
       R(c, '#1a1540', 0, floor, W, H - floor); R(c, '#ffd34d', 0, floor, W * (sh === null ? s.left : 0), 3);
-      ['high', 'low', 'parry'].forEach((m, i) => { const y = floor + 9 + i * 35, on = s.mine === m, dim = s.mine && !on || sh !== null; c.globalAlpha = dim && !on ? .4 : 1; R(c, INK, 7, y, W - 14, 31); R(c, on ? '#ffd34d' : ['#d8475a', '#2f86d0', '#2f9a68'][i], 9, y + 2, W - 18, 25); R(c, on ? '#fff3b0' : ['#ff8a8a', '#7cc0f5', '#7fdba6'][i], 9, y + 2, W - 18, 2); const k = on ? '#3a1f4a' : '#fff'; T(c, ['ATTACCO ALTO', 'ATTACCO BASSO', 'PARATA'][i], 45, y + 7, 1, k); T(c, ['VINCE SU BASSO', 'VINCE SU PARATA', 'VINCE SU ALTO'][i], 45, y + 17, 1, k); const ic = [[14, y + 19, -.7], [14, y + 10, .55], [25, y + 24, -1.57]][i]; rapier(c, ...ic, 19); c.globalAlpha = 1; });
+      ['high', 'low', 'parry'].forEach((m, i) => { const y = floor + 9 + i * 35, on = s.mine === m, dim = s.mine && !on || sh !== null; c.globalAlpha = dim && !on ? .4 : 1; R(c, INK, 7, y, W - 14, 31); R(c, on ? '#ffd34d' : ['#d8475a', '#2f86d0', '#2f9a68'][i], 9, y + 2, W - 18, 25); R(c, on ? '#fff3b0' : ['#ff8a8a', '#7cc0f5', '#7fdba6'][i], 9, y + 2, W - 18, 2); const k = on ? '#3a1f4a' : '#fff'; T(c, str(['ATTACCO ALTO', 'ATTACCO BASSO', 'PARATA'][i]), 45, y + 7, 1, k, W - 56); T(c, str(['VINCE SU BASSO', 'VINCE SU PARATA', 'VINCE SU ALTO'][i]), 45, y + 17, 1, k, W - 56); const ic = [[14, y + 19, -.7], [14, y + 10, .55], [25, y + 24, -1.57]][i]; rapier(c, ...ic, 19); c.globalAlpha = 1; });
     }
     c.restore();
   };
