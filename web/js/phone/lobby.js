@@ -4,10 +4,10 @@ import { icon } from '../icons.js';
 import { hills, lights, plantOf } from '../scenery.js';
 import { settingsPanel, summary } from '../settings.js';
 import { confirmSheet } from '../commands.js';
-import { tr } from '../i18n.js';
+import { tr, errorText } from '../i18n.js';
 
 export default function lobby(root, api) {
-  let state, animal = null, color = null, editing = false;
+  let state, animal = null, color = null, editing = false, failed = null;
   const changed = keyed();
   const name = h('input', { id: 'nome', maxlength: 12, autocomplete: 'off', enterkeyhint: 'done' });
   const animals = h('div', { class: 'grid' }), colors = h('div', { class: 'grid' });
@@ -19,6 +19,8 @@ export default function lobby(root, api) {
   const form = h('div', { class: 'screen scroll join' }, logo(), face, nameLabel, name,
     animalTitle, animals, colorTitle, colors, h('div', { class: 'footer' }, error, join));
   const waiting = h('div', { class: 'screen scroll waiting' });
+  const corner = api.langButton(), formCorner = api.langButton();
+  if (formCorner) form.prepend(formCorner);
   root.append(scene, form, waiting);
   // sfondo: colline, due alberi e le lucine
   scene.width = innerWidth; scene.height = innerHeight;
@@ -32,7 +34,7 @@ export default function lobby(root, api) {
   const panel = settingsPanel(api.send);
 
   function submit() {
-    error.textContent = '';
+    error.textContent = ''; failed = null;
     editing = false;
     api.send({ t: 'join', name: name.value, animal, color });
   }
@@ -64,7 +66,7 @@ export default function lobby(root, api) {
         state.startBlock ? tr(state.startBlock[0], state.startBlock[1]) : tr('start'))),
     ] : [lines, h('p', { class: 'muted' }, tr('waitHost'))];
 
-    fill(waiting, 
+    fill(waiting, corner,
       h('div', { class: 'grow', style: 'flex:none' }, avatar(me.animal, me.color, 110), h('h1', null, me.name)),
       h('button', { class: 'small', style: 'align-self:center', onclick: () => { editing = true; name.value = me.name; animal = me.animal; color = me.color; update(state); } }, tr('change')),
       h('div', { class: 'list card' }, state.players.map(p => h('div', { class: 'person' + (p.connected ? '' : ' off') },
@@ -77,6 +79,7 @@ export default function lobby(root, api) {
   function update(s) {
     state = s;
     paint(s.settings.theme);
+    if (failed) error.textContent = errorText(failed);      // anche l'errore già visibile cambia lingua
     const joined = s.you !== null && !editing;
     form.classList.toggle('hidden', joined);
     waiting.classList.toggle('hidden', !joined);
@@ -88,5 +91,5 @@ export default function lobby(root, api) {
     else changed([s.players, s.you, 'form'], drawChoices);
   }
 
-  return { update, error: m => { error.textContent = m; if (state.you !== null) api.toast(m); }, destroy() { panel.close(); } };
+  return { update, error: (m, msg) => { failed = msg; error.textContent = m; if (state.you !== null) api.toast(m); }, destroy() { panel.close(); } };
 }

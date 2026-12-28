@@ -6,7 +6,8 @@ import { LANGS, LANG_NAMES, getLang, saveLang, tr } from '../i18n.js';
 export function langButton(onChange) {
   const button = h('button', { class: 'langbtn', onclick: open });
   button.append(icon('translate', 34));
-  const label = () => button.setAttribute('aria-label', tr('language'));
+  const label = () => document.querySelectorAll('.langbtn').forEach(b => b.setAttribute('aria-label', tr('language')));
+  button.setAttribute('aria-label', tr('language'));
   label();
   function open() {
     const el = h('div', { class: 'overlay' }, h('div', { class: 'sheet' }, h('h1', null, tr('language')),

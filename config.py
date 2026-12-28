@@ -25,8 +25,8 @@ ROUND_CHOICES = tuple(range(1, 31))      # nelle impostazioni si scelgono con �
 TROPHY_CHOICES = tuple(range(1, 16))
 DEFAULT_ROUNDS = 10
 DEFAULT_TROPHIES = 3
-# modalità «Solo minigiochi»: quante sfide, punti dal primo posto in giù (dal sesto 1; chi non partecipa 0)
 LANGS = ("it", "en", "pt", "fr", "de")      # i testi stanno in web/js/i18n.js
+# modalità «Solo minigiochi»: quante sfide, punti dal primo posto in giù (dal sesto 1; chi non partecipa 0)
 SOLO_EACH = 0                # «Uno per tipo»: tanti minigiochi quanti sono quelli scelti e giocabili
 SOLO_CHOICES = (5, 10, 15)
 DEFAULT_SOLO = 5

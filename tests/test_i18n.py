@@ -60,3 +60,21 @@ def test_italian_is_what_the_server_already_says(i18n):
     room = (WEB.parents[1] / "server" / "room.py").read_text(encoding="utf-8")
     for sentence, key in re.findall(r'"m": "([^"]+)", "k": "(\w+)"', room):
         assert italian(key) == sentence
+
+
+def test_every_italian_sentence_has_its_translations():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("serve Node")
+    script = f"const m = await import({json.dumps((WEB / 'frasi.js').as_uri())}); console.log(JSON.stringify(m.FRASI))"
+    frasi = json.loads(subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout)
+    for italian, others in frasi.items():
+        assert len(others) == 3 + 1 and all(others), italian
+        assert all(set(re.findall(r"\{\d\}", o)) == set(re.findall(r"\{\d\}", italian)) for o in others), italian
+    # ogni frase passata a T(...), anche dentro un «se … allora»
+    used = set()
+    for f in WEB.rglob("*.js"):
+        for call in re.findall(r"\bT\(([^()]*(?:\([^()]*\)[^()]*)*)\)", f.read_text(encoding="utf-8")):
+            first = re.split(r",(?=(?:[^']*'[^']*')*[^']*$)", call)[0]
+            used |= {m.replace("\\'", "'") for m in re.findall(r"(?:^|[?:]\s*)'((?:[^'\\]|\\.)*)'", first)}
+    assert used - set(frasi) == set()

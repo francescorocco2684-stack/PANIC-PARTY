@@ -7,7 +7,7 @@ import board from './board.js';
 import { prelobby, play, results, table, end } from './flow.js';
 import { commandPanel } from '../commands.js';
 import { unlock, setVolumes, music } from './sound.js';
-import { setLang, tr } from '../i18n.js';
+import { setLang, tr, T, getLang, errorText } from '../i18n.js';
 
 const stage = document.getElementById('stage');
 function fit() {
@@ -55,10 +55,10 @@ function show(s) {
   soundtrack(s);
   const playing = s.host && !['lobby', 'end'].includes(s.phase);
   if (panel.isOpen) playing ? panel.update(s) : panel.close();
-  if (String(playing) === barKey) return;
-  barKey = String(playing);
+  if (playing + getLang() === barKey) return;
+  barKey = playing + getLang();
   clear(hostbar);
-  if (playing) hostbar.append(h('button', { onclick: () => panel.open(state) }, icon('gear', 26), 'Comandi'));
+  if (playing) hostbar.append(h('button', { onclick: () => panel.open(state) }, icon('gear', 26), T('Comandi')));
 }
 
 keepAwake();                                    // il PC resta sveglio da run.py; questo vale per la scheda della TV
@@ -67,7 +67,7 @@ const net = connect({
   onState: s => { window.partyState = s; show(s); },
   onMessage: msg => {
     if (msg.t === 'static') { data = msg; if (state) show(state); }
-    else if (msg.t === 'error') current?.error?.(msg.k ? tr(msg.k, msg.n).replace(/\.?$/, '.') : msg.m);
+    else if (msg.t === 'error') current?.error?.(errorText(msg));
     else if (msg.t === 'events') current?.events?.(msg.list);
     else current?.message?.(msg);
   },

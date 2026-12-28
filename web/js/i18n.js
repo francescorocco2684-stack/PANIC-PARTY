@@ -1,5 +1,7 @@
 // Le lingue del gioco. Ogni voce: [italiano, inglese, portoghese del Brasile, francese, tedesco]; {0} {1} sono i valori.
 // Si aggiunge a tappe: quello che non è ancora qui resta in italiano.
+import { FRASI } from './frasi.js';
+
 export const LANGS = ['it', 'en', 'pt', 'fr', 'de'];
 export const LANG_NAMES = { it: 'Italiano', en: 'English', pt: 'Português (Brasil)', fr: 'Français', de: 'Deutsch' };
 
@@ -161,7 +163,7 @@ export const TEXTS = {
   'label.glacier': ['Lastra scivolosa', 'Slippery ice', 'Placa escorregadia', 'Plaque glissante', 'Glatteisplatte'],
   'special.glacier': ['Scivoli finché non sbatti contro un giocatore, un bivio, il forziere o una trappola.', 'You slide until you hit a player, a fork, the chest or a trap.', 'Você escorrega até bater num jogador, numa bifurcação, no baú ou numa armadilha.', 'Tu glisses jusqu’à heurter un joueur, un embranchement, le coffre ou un piège.', 'Du rutschst, bis du auf einen Spieler, eine Gabelung, die Truhe oder eine Falle triffst.'],
   'label.volcano': ['Cratere', 'Crater', 'Cratera', 'Cratère', 'Krater'],
-  'special.volcano': ['Fa eruttare il vulcano: per un giro la lava copre alcune caselle, e chi ci si ferma perde {0} HP. Erutta anche da solo, ogni {1} round.', 'The volcano erupts: for one turn lava covers some spaces, and stopping there costs {0} HP. It also erupts by itself every {1} rounds.', 'O vulcão entra em erupção: por uma volta a lava cobre algumas casas, e quem parar nelas perde {0} HP. Ele também explode sozinho a cada {1} rodadas.', 'Le volcan entre en éruption : pendant un tour, la lave couvre des cases et s’y arrêter coûte {0} PV. Il explose aussi tout seul toutes les {1} manches.', 'Der Vulkan bricht aus: Eine Runde lang bedeckt Lava einige Felder, wer dort stoppt, verliert {0} LP. Er bricht auch alle {1} Runden von selbst aus.'],
+  'special.volcano': ['Fa eruttare il vulcano: per un giro la lava copre alcune caselle, e chi ci si ferma perde {0} HP. Erutta anche da solo, ogni {1} round.', 'The volcano erupts: for one round lava covers some spaces, and stopping there costs {0} HP. It also erupts by itself every {1} rounds.', 'O vulcão entra em erupção: por uma volta a lava cobre algumas casas, e quem parar nelas perde {0} HP. Ele também explode sozinho a cada {1} rodadas.', 'Le volcan entre en éruption : pendant un tour, la lave couvre des cases et s’y arrêter coûte {0} PV. Il explose aussi tout seul toutes les {1} manches.', 'Der Vulkan bricht aus: Eine Runde lang bedeckt Lava einige Felder, wer dort stoppt, verliert {0} LP. Er bricht auch alle {1} Runden von selbst aus.'],
   'label.space': ['Buco nero', 'Black hole', 'Buraco negro', 'Trou noir', 'Schwarzes Loch'],
   'special.space': ['Ti risucchia sulla casella di un altro giocatore.', 'It sucks you onto another player’s space.', 'Ele te suga para a casa de outro jogador.', 'Il t’aspire sur la case d’un autre joueur.', 'Es saugt dich auf das Feld eines anderen Spielers.'],
 };
@@ -191,6 +193,16 @@ export function saveLang(value) {
   setLang(value);
   try { localStorage.setItem('party-lang', value); } catch { /* navigazione privata */ }
 }
-export const tr = (key, ...values) => (TEXTS[key]?.[LANGS.indexOf(lang)] ?? key).replace(/\{(\d)\}/g, (_, i) => values[i]);
+const put = (text, values) => text.replace(/\{(\d)\}/g, (_, i) => values[i]);
+export const tr = (key, ...values) => put(TEXTS[key]?.[LANGS.indexOf(lang)] ?? key, values);
+export const T = (italian, ...values) => put(FRASI[italian]?.[LANGS.indexOf(lang) - 1] ?? italian, values);
+export const errorText = msg => msg.k ? tr(msg.k, msg.n).replace(/\.?$/, '.') : msg.m;
+// 1° · 1st · 1º · 1re · 1.
+export function ord(n) {
+  if (lang === 'en') return n + (n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+  return n + { it: '°', pt: 'º', fr: n === 1 ? 're' : 'e', de: '.' }[lang];
+}
+const ONE = { '{0} punti': ['1 point', '1 ponto', '1 point', '1 Punkt'], '+{0} punti': ['+1 point', '+1 ponto', '+1 point', '+1 Punkt'] };
+export const points = (n, text = '{0} punti') => n === 1 && lang !== 'it' ? ONE[text][LANGS.indexOf(lang) - 1] : T(text, n);
 // per i nomi che il server manda già in italiano: se la voce manca si tiene quello
 export const trn = (key, fallback, ...values) => TEXTS[key] ? tr(key, ...values) : fallback;

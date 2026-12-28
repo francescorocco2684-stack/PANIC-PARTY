@@ -18,7 +18,9 @@ Anteprima approvata. Pulsante e lingua della TV restano nascosti fino alla tappa
 principale solo dopo la tappa 4.
 
 1. **Fatta**: pulsante A/文, lingua di ogni telefono e della TV, nome, sala d'attesa e impostazioni.
-2. Tutte le altre scritte, comprese quelle che manda il server. Servono anche gli ordinali per lingua (in francese
+2. **A metà**: tutte le altre scritte. Fatte: preparazione, premi, classifiche, fine partita, comandi (la frase
+   italiana è la chiave, in `web/js/frasi.js`). Mancano: tabellone e turni, dentro i minigiochi e i duelli, e le frasi
+   del server (regole, punteggi, eventi, errori). Servono anche gli ordinali per lingua (in francese
    «1re place», non «1e»), non solo i plurali.
 3. Scene in pixel.
 4. Contenuti dei giochi e risposte accettate.

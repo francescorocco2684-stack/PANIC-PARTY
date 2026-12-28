@@ -4,6 +4,7 @@ body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none
 /* con le lingue: la riga del pulsante è tutta sua, così non copre niente */
 body.langs { display: flex; flex-direction: column; }
 .langbar { position: relative; z-index: 2; flex: none; display: flex; justify-content: flex-end; padding: max(6px, env(safe-area-inset-top)) 10px 0; }
+.langbar.corner { position: absolute; top: 0; right: 0; padding: 6px 10px 0 0; }
 .langbtn { width: 46px; height: 46px; padding: 0; border-radius: 14px; display: grid; place-items: center; }
 body.langs #app { flex: 1; min-height: 0; width: 100%; padding-top: 4px; }
 .scene { position: absolute; left: 0; top: 0; pointer-events: none; }

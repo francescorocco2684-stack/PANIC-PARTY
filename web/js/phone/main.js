@@ -8,14 +8,15 @@ import { createFrost } from './frost.js';
 import { createEffects } from './fx.js';
 import { commandPanel } from '../commands.js';
 import { prelobby, play, results, table, end } from './flow.js';
-import { initPhoneLang, languagesOn, tr } from '../i18n.js';
+import { initPhoneLang, languagesOn, errorText } from '../i18n.js';
 import { langButton } from './lang.js';
 
 initPhoneLang();
 const app = document.getElementById('app');
 // la riga del pulsante è tutta sua: non copre i comandi di nessuna schermata
-const lang = langButton(() => last && show(last));
-if (languagesOn()) { document.body.classList.add('langs'); document.body.insertBefore(lang.el, app); }
+const newLangButton = () => langButton(() => last && show(last)).el;
+const langBar = newLangButton();
+if (languagesOn()) { document.body.classList.add('langs'); document.body.insertBefore(langBar, app); }
 const status = h('div', { class: 'status hidden' }, 'Connessione persa, riprovo…');
 document.body.append(status);
 
@@ -26,6 +27,8 @@ const panel = commandPanel(m => net.send(m));
 const api = {
   commands: () => panel.open(last),
   send: msg => net.send(msg),
+  // in sala d'attesa l'angolo è libero: il pulsante sta sopra la schermata (e scorre con lei), senza togliere spazio
+  langButton: () => { if (!languagesOn()) return null; const el = newLangButton(); el.classList.add('corner'); return el; },
   now: () => net.now(),
   speed: () => net.speed(),
   data: () => data,
@@ -50,6 +53,7 @@ function show(state) {
     currentKey = key;
     current = screens[state.phase](app, api);
   }
+  langBar.classList.toggle('hidden', state.phase === 'lobby');
   document.body.dataset.theme = theme(state);
   current.update(state);
   const me = state.players.find(p => p.id === state.you);
@@ -119,7 +123,7 @@ const net = connect({
       else if (e.pid === last?.you && e.k === 'frozen') frost.skip(e.at);
       else if (e.pid === last?.you && fx.handles(e.k)) fx.hit(e);
     }
-    else if (msg.t === 'error') { const text = msg.k ? tr(msg.k, msg.n).replace(/\.?$/, '.') : msg.m; current?.error ? current.error(text) : api.toast(text); }
+    else if (msg.t === 'error') { const text = errorText(msg); current?.error ? current.error(text, msg) : api.toast(text); }
     else if (msg.t === 'kicked') api.toast('Sei stato tolto dalla partita.');
     else current?.message?.(msg);
   },

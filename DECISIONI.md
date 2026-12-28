@@ -144,6 +144,9 @@ Cinque lingue: italiano (predefinita), inglese, portoghese del Brasile, francese
 scelta dal pulsante A/文 e ricordata; la prima volta segue quella del telefono. La TV ha la sua, scelta dall'host
 nelle impostazioni. Niente bandiere.
 
+In sala d'attesa il pulsante sta sopra la schermata; altrove ha una riga sua in alto. Nelle scene a tutto schermo
+(drago, sumo, torre, porte, intruso, impostore, duelli) è coperto e non si può toccare: così non si preme per sbaglio.
+
 ## Avvio
 
 - Due icone sul Desktop: "Party Panic" (`avvia.bat`) e "Party Panic con 3 bot" (`avvia-con-bot.bat`). Aperto da lì il gioco non dipende da altri programmi: aperto dall'app Claude si era chiuso con un aggiornamento dell'app.
