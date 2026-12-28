@@ -249,8 +249,8 @@ FORBIDDEN_TIME = 60          # per spiegare una parola
 FORBIDDEN_REVEAL = 5
 FORBIDDEN_FOUL = 20          # punti tolti a chi spiega per ogni parola proibita
 
-WHO_TIME = 40                # a turno per la domanda
-WHO_ROUNDS = ((5, 8), (7, 6), (10, 5))       # (fino a quanti giocatori, giri al massimo)
+WHO_TIME = 28                # a turno per la domanda
+WHO_ROUNDS = ((5, 6), (7, 4), (10, 3))       # (fino a quanti giocatori, giri al massimo)
 WHO_REVEAL = 8
 
 ESCAPE_INTRO = 3             # «Pronti!» prima del via

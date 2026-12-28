@@ -7,7 +7,7 @@ semplici file di testo collegati fra loro.
 - **decisioni/**: [[Richieste]] di chi ha commissionato il gioco, [[Metodo]] di lavoro, [[Problemi risolti]] con la causa.
 - **minigiochi/**: una scheda per minigioco, da [[Minigiochi]]; i duelli sono in [[Duelli]].
 - **idee/**: [[Idee approvate]], [[Idee in attesa]], [[Idee scartate]]. Da leggere prima di proporne altre.
-- **diario/**: che cosa è successo, giorno per giorno. L'ultimo è [[2026-12-27]].
+- **diario/**: che cosa è successo, giorno per giorno. L'ultimo è [[2026-12-28]].
 
 Le regole del gioco in vigore stanno in `DECISIONI.md`, numeri e tempi in `config.py`: qui si rimanda, non si copia.
 

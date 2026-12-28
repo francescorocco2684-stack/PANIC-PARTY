@@ -1,6 +1,6 @@
 # Stato
 
-Aggiornato al 27 dicembre 2026. Vedi anche [[Richieste]] e [[Metodo]].
+Aggiornato al 28 dicembre 2026. Vedi anche [[Richieste]] e [[Metodo]].
 
 ## Nella versione principale
 
@@ -11,9 +11,9 @@ pronto, schermi sempre accesi, registro dei tiri di dado, modalità "Solo minigi
 - "Solo minigiochi": pulsanti "Tutti" e "Nessuno", opzione "Uno per tipo", segnati quelli che vogliono più persone.
 - I compagni finti giocano anche i cinque nuovi.
 
-## Da decidere
+## Sul ramo di lavoro, da verificare
 
-- [[Chi sono]] è lungo: proposta di fare meno giri, per restare sotto i 15 minuti. In attesa di risposta.
+- [[Chi sono]] accorciato: sotto i 15 minuti anche nel caso peggiore.
 
 ## Dopo
 

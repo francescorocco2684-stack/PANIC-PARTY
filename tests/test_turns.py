@@ -219,7 +219,7 @@ def test_who_am_i_rounds_end_absent_and_data():
         assert all(judge(name, mine) == "si" for name in mine)
         assert not any(judge(other[0], mine) == "si" for j, other in enumerate(CHARACTERS) if i != j), mine
     assert judge("Leonardo", ("Leonardo da Vinci", "Leonardo")) == "si"
-    for n, rounds in ((3, 8), (5, 8), (7, 6), (10, 5)):
+    for n, rounds in ((3, 6), (5, 6), (7, 4), (10, 3)):
         game = make("who_am_i", n)
         assert game.rounds == rounds and len({c[0] for c in game.cast.values()}) == n
         now = run_until(game, lambda: game.stage == "reveal", 100, step=0.5, limit=game.hard_limit)
@@ -234,3 +234,9 @@ def test_who_am_i_rounds_end_absent_and_data():
     for pid in list(game.pids):
         game.set_connected(pid, False, 103)
     finish(game, 103)
+
+
+@pytest.mark.parametrize("n", range(3, 11))
+def test_who_am_i_is_over_within_a_quarter_hour_even_if_nobody_answers(n):
+    game = make("who_am_i", n)
+    assert finish(game, 100.0) - 100 < 15 * 60
